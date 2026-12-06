@@ -1,0 +1,478 @@
+<div class="ambient-canvas min-h-dvh flex flex-col text-ink transition-colors duration-200">
+  <!-- Single centralized polite live region for accessibility -->
+  <div class="visually-hidden" aria-live="polite" aria-atomic="true">
+    {{ liveAnnouncement() }}
+  </div>
+
+  <!-- Top Header Chrome -->
+  <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div
+        class="h-10 w-10 rounded-xl bg-brand text-brand-ink flex items-center justify-center font-bold text-lg shadow-sm"
+        aria-hidden="true"
+      >
+        JS
+      </div>
+      <div>
+        <p class="font-semibold tracking-tight text-base leading-tight">JSoft System</p>
+        <p class="text-xs text-ink-muted">
+          {{ themeService.activeTheme().name }} · {{ themeService.activeTheme().origin }}
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <a
+        [routerLink]="['/plantilla', themeService.activeThemeId()]"
+        class="touch-target inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-accent shadow-xs hover:bg-accent-soft transition-colors"
+      >
+        <span>Ver plantilla activa</span>
+        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 12h14M13 5l7 7-7 7" />
+        </svg>
+      </a>
+
+      <button
+        type="button"
+        (click)="toggleQuickScheme()"
+        [attr.aria-pressed]="themeService.resolvedColorScheme() === 'dark'"
+        class="touch-target inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink shadow-xs hover:bg-surface-muted transition-colors cursor-pointer"
+      >
+        @if (themeService.resolvedColorScheme() === 'dark') {
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <span>Cambiar a modo claro</span>
+        } @else {
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          <span>Cambiar a modo oscuro</span>
+        }
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 flex items-center">
+    <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+      <!-- Primary Login Card (Placed first in DOM for mobile & keyboard efficiency) -->
+      <section class="lg:col-span-6 theme-card bg-surface border border-border shadow-xl p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent mb-5">
+            <span class="h-2 w-2 rounded-full bg-current" aria-hidden="true"></span>
+            <span>Acceso seguro · {{ themeService.resolvedColorScheme() === 'dark' ? 'Tema Oscuro' : 'Tema Claro' }}</span>
+          </div>
+
+          <h1 id="login-heading" class="text-2xl sm:text-3xl font-bold tracking-tight text-ink">
+            Iniciar sesión
+          </h1>
+          <p class="mt-2 text-sm sm:text-base text-ink-muted">
+            Ingresa tus credenciales para acceder a tu espacio de trabajo.
+          </p>
+
+          @if (signedInUser(); as userEmail) {
+            <div
+              role="status"
+              class="mt-6 rounded-2xl border border-success bg-success-bg p-5 text-ink space-y-4"
+            >
+              <div class="flex items-start gap-3">
+                <span role="img" aria-label="Éxito" class="text-xl leading-none">✅</span>
+                <div class="space-y-1">
+                  <p class="font-semibold text-base">¡Bienvenido de nuevo!</p>
+                  <p class="text-sm text-ink-muted">
+                    Sesión iniciada como <strong class="text-ink">{{ userEmail }}</strong> con el diseño
+                    <strong class="text-ink">{{ themeService.activeTheme().name }}</strong>
+                    ({{ themeService.resolvedColorScheme() === 'dark' ? 'modo oscuro' : 'modo claro' }}).
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <a
+                  [routerLink]="['/plantilla', themeService.activeThemeId()]"
+                  class="touch-target flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-brand text-brand-ink font-semibold px-5 py-3 hover:bg-brand-hover transition-colors"
+                >
+                  <span>Ir a la plantilla</span>
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M5 12h14M13 5l7 7-7 7" />
+                  </svg>
+                </a>
+                <button
+                  type="button"
+                  (click)="signOutDemo()"
+                  class="touch-target rounded-xl border border-border-strong bg-surface text-ink font-semibold px-4 py-3 hover:bg-surface-muted transition-colors cursor-pointer"
+                >
+                  Volver al acceso
+                </button>
+              </div>
+            </div>
+          } @else {
+            <form
+              method="post"
+              action="#"
+              novalidate
+              aria-labelledby="login-heading"
+              (submit)="onSubmit($event)"
+              class="mt-6 space-y-5"
+            >
+              <!-- Email Field -->
+              <div class="field-group flex flex-col gap-1.5">
+                <label for="email" class="text-sm font-semibold text-ink">
+                  Correo electrónico <span aria-hidden="true" class="text-error">*</span>
+                </label>
+                <span id="email-hint" class="text-xs text-ink-muted">
+                  Formato: nombre&#64;empresa.com
+                </span>
+                <input
+                  #emailInput
+                  id="email"
+                  name="email"
+                  type="email"
+                  required
+                  autocomplete="username"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  enterkeyhint="next"
+                  aria-invalid="false"
+                  aria-describedby="email-hint"
+                  data-error="email-error"
+                  [ngModel]="email()"
+                  (ngModelChange)="email.set($event)"
+                  (input)="onControlInput($event)"
+                  (blur)="onControlBlur($event)"
+                  placeholder="tu@empresa.com"
+                  class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-4 py-3 text-ink placeholder:text-ink-muted/70 transition-colors"
+                />
+                <div id="email-error" class="field-error-msg items-center gap-1.5 text-sm font-medium text-error mt-0.5">
+                  <span role="img" aria-label="Error">⚠️</span>
+                  <span>Ingresa un correo electrónico válido (ejemplo: nombre&#64;empresa.com).</span>
+                </div>
+              </div>
+
+              <!-- Password Field -->
+              <div class="field-group flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="password" class="text-sm font-semibold text-ink">
+                    Contraseña <span aria-hidden="true" class="text-error">*</span>
+                  </label>
+                  <a
+                    href="#recuperar"
+                    (click)="openResetDialog($event)"
+                    class="text-xs font-semibold text-accent hover:underline py-1"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </a>
+                </div>
+                <span id="password-hint" class="text-xs text-ink-muted">
+                  Mínimo 8 caracteres. Puedes pegar tu contraseña.
+                </span>
+                <div class="relative flex items-center">
+                  <input
+                    #passwordInput
+                    id="password"
+                    name="password"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    required
+                    minlength="8"
+                    autocomplete="current-password"
+                    enterkeyhint="done"
+                    aria-invalid="false"
+                    aria-describedby="password-hint"
+                    data-error="password-error"
+                    [ngModel]="password()"
+                    (ngModelChange)="password.set($event)"
+                    (input)="onControlInput($event)"
+                    (blur)="onControlBlur($event)"
+                    placeholder="••••••••"
+                    class="login-input w-full rounded-xl border border-border-strong bg-surface-muted ps-4 pe-14 py-3 text-ink placeholder:text-ink-muted/70 transition-colors"
+                  />
+                  <button
+                    type="button"
+                    (click)="togglePasswordVisibility()"
+                    [attr.aria-pressed]="showPassword()"
+                    [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                    aria-describedby="toggle-password-warning"
+                    class="absolute inset-y-1 end-1.5 min-w-11 px-2.5 rounded-lg text-ink-muted hover:text-ink hover:bg-surface transition-colors flex items-center justify-center cursor-pointer"
+                  >
+                    @if (showPassword()) {
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+                        <line x1="1" y1="1" x2="23" y2="23" />
+                      </svg>
+                    } @else {
+                      <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    }
+                  </button>
+                </div>
+                <span id="toggle-password-warning" class="visually-hidden">
+                  Advertencia: esto mostrará tu contraseña en la pantalla.
+                </span>
+                <div id="password-error" class="field-error-msg items-center gap-1.5 text-sm font-medium text-error mt-0.5">
+                  <span role="img" aria-label="Error">⚠️</span>
+                  <span>La contraseña debe tener al menos 8 caracteres.</span>
+                </div>
+              </div>
+
+              <!-- Remember Session -->
+              <div class="branded-checkbox-wrap flex items-center gap-2.5 pt-1">
+                <input
+                  id="remember"
+                  name="remember"
+                  type="checkbox"
+                  [ngModel]="rememberMe()"
+                  (ngModelChange)="rememberMe.set($event)"
+                  class="branded-checkbox-input h-5 w-5 rounded cursor-pointer"
+                />
+                <label for="remember" class="branded-checkbox-label text-sm text-ink cursor-pointer select-none py-1">
+                  <span>Mantener sesión iniciada</span>
+                </label>
+              </div>
+
+              <!-- Submit Action -->
+              <button
+                type="submit"
+                [disabled]="isSubmitting()"
+                class="touch-target w-full rounded-xl bg-brand text-brand-ink font-semibold text-base px-5 py-3.5 shadow-md hover:bg-brand-hover disabled:opacity-70 transition-colors cursor-pointer"
+              >
+                {{ isSubmitting() ? 'Verificando acceso…' : 'Iniciar sesión' }}
+              </button>
+            </form>
+          }
+        </div>
+
+        <div class="mt-8 pt-5 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+          <span>Protegido con validación accesible</span>
+          <span>8 paletas · 8 plantillas UI</span>
+        </div>
+      </section>
+
+      <!-- Visual Theme Studio & Palette Switcher Panel -->
+      <aside
+        aria-label="Personalización de diseño y plantillas"
+        class="lg:col-span-6 theme-card bg-surface border border-border shadow-xl overflow-hidden flex flex-col"
+      >
+        <!-- Dynamic Showcase Banner matching the active palette -->
+        <div class="theme-panel-card p-6 sm:p-7 text-white flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1 text-xs font-semibold tracking-wide uppercase">
+              {{ themeService.activeTheme().origin }}
+            </span>
+            <a
+              [routerLink]="['/plantilla', themeService.activeThemeId()]"
+              class="inline-flex items-center gap-1.5 rounded-full bg-white text-neutral-950 px-3.5 py-1.5 text-xs font-bold shadow-xs hover:bg-white/90 transition-colors"
+            >
+              <span>Abrir plantilla</span>
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7" />
+              </svg>
+            </a>
+          </div>
+
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold tracking-tight">
+              {{ themeService.activeTheme().name }}
+            </h2>
+            <p class="mt-1 text-sm text-white/85">
+              {{ themeService.activeTheme().tagline }}
+            </p>
+          </div>
+
+          <!-- Active Tailwind Palette Breakdown -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+            @for (swatch of themeService.activeTheme().swatches; track swatch.tailwindToken) {
+              <div class="rounded-xl bg-black/35 px-2.5 py-2 flex items-center gap-2 border border-white/15">
+                <span
+                  class="palette-swatch-dot h-4 w-4 shrink-0 rounded-full border border-white/40"
+                  [style.background-color]="swatch.hex"
+                  aria-hidden="true"
+                ></span>
+                <span class="text-[11px] font-medium leading-tight text-white whitespace-nowrap">
+                  {{ swatch.tailwindToken }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Interactive Theme + Mode Switchers -->
+        <div class="p-6 sm:p-7 flex-1 flex flex-col gap-6">
+          <!-- 3-State Color Scheme Selector (Sistema / Claro / Oscuro) -->
+          <fieldset class="space-y-2.5">
+            <legend class="text-sm font-semibold text-ink">
+              Modo de apariencia (Claro / Oscuro)
+            </legend>
+            <div class="grid grid-cols-3 gap-2 rounded-xl bg-surface-muted p-1.5 border border-border">
+              @for (opt of schemeOptions; track opt.value) {
+                <label
+                  [for]="'scheme-' + opt.value"
+                  class="radio-card-label touch-target relative flex items-center justify-center rounded-lg px-2.5 py-2 text-xs sm:text-sm font-medium cursor-pointer transition-colors text-center"
+                  [class]="
+                    themeService.colorSchemePreference() === opt.value
+                      ? 'bg-brand text-brand-ink shadow-xs'
+                      : 'text-ink-muted hover:text-ink hover:bg-surface'
+                  "
+                >
+                  <input
+                    [id]="'scheme-' + opt.value"
+                    type="radio"
+                    name="color-scheme-mode"
+                    [value]="opt.value"
+                    [checked]="themeService.colorSchemePreference() === opt.value"
+                    (change)="selectColorScheme(opt.value)"
+                    class="visually-hidden-input"
+                  />
+                  <span>
+                    {{ opt.label }}
+                    @if (opt.value === 'system') {
+                      <span class="hidden sm:inline opacity-85">
+                        ({{ themeService.systemColorScheme() === 'dark' ? 'Oscuro' : 'Claro' }})
+                      </span>
+                    }
+                  </span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <!-- 8 Palette Themes Selector with Direct Template Redirect Button -->
+          <fieldset class="space-y-3">
+            <legend class="text-sm font-semibold text-ink">
+              Paletas y acceso directo a plantillas
+            </legend>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              @for (theme of themeService.themes; track theme.id) {
+                <div
+                  class="flex items-stretch rounded-xl border overflow-hidden transition-all"
+                  [class]="
+                    themeService.activeThemeId() === theme.id
+                      ? 'border-brand bg-accent-soft theme-chip-selected'
+                      : 'border-border bg-surface-muted hover:border-border-strong'
+                  "
+                >
+                  <label
+                    [for]="'theme-' + theme.id"
+                    class="radio-card-label flex-1 min-w-0 flex items-center justify-between gap-2 p-2.5 cursor-pointer"
+                  >
+                    <input
+                      [id]="'theme-' + theme.id"
+                      type="radio"
+                      name="login-theme"
+                      [value]="theme.id"
+                      [checked]="themeService.activeThemeId() === theme.id"
+                      (change)="selectTheme(theme.id)"
+                      class="visually-hidden-input"
+                    />
+                    <div class="min-w-0">
+                      <p class="text-[13px] font-semibold text-ink leading-snug">
+                        {{ theme.name }}
+                      </p>
+                      <p class="text-[11px] text-ink-muted truncate">
+                        {{ theme.origin }}
+                      </p>
+                    </div>
+
+                    <div class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
+                      @for (dot of theme.swatches.slice(0, 2); track dot.tailwindToken) {
+                        <span
+                          class="palette-swatch-dot h-3.5 w-3.5 rounded-full border border-black/15 shadow-xs"
+                          [style.background-color]="dot.hex"
+                        ></span>
+                      }
+                    </div>
+                  </label>
+
+                  <a
+                    [routerLink]="['/plantilla', theme.id]"
+                    [attr.aria-label]="'Abrir plantilla de ' + theme.name"
+                    title="Abrir plantilla"
+                    class="shrink-0 border-s border-border px-2.5 flex items-center justify-center gap-1 text-[11px] font-semibold text-accent hover:bg-surface transition-colors"
+                  >
+                    <span>Ver</span>
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                      <path d="M7 17L17 7M9 7h8v8" />
+                    </svg>
+                  </a>
+                </div>
+              }
+            </div>
+          </fieldset>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Native Accessible Dialog for Forgot Password -->
+  <dialog
+    #resetDialog
+    aria-labelledby="reset-dialog-title"
+    (click)="onResetBackdropClick($event)"
+    class="m-auto w-[min(92vw,28rem)] rounded-2xl border border-border bg-surface p-6 text-ink shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-xs"
+  >
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h2 id="reset-dialog-title" class="text-lg font-bold text-ink">
+          Recuperar contraseña
+        </h2>
+        <p class="mt-1 text-sm text-ink-muted">
+          Te enviaremos un enlace temporal para restablecer tu acceso.
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="closeResetDialog()"
+        aria-label="Cerrar diálogo"
+        class="h-9 w-9 rounded-lg border border-border text-ink-muted hover:text-ink hover:bg-surface-muted flex items-center justify-center cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+
+    <form (submit)="submitResetRequest($event)" class="mt-5 space-y-4">
+      <div class="flex flex-col gap-1.5">
+        <label for="reset-email" class="text-sm font-semibold text-ink">
+          Correo de recuperación
+        </label>
+        <input
+          id="reset-email"
+          name="resetEmail"
+          type="email"
+          required
+          autocomplete="email"
+          [ngModel]="resetEmail()"
+          (ngModelChange)="resetEmail.set($event)"
+          placeholder="tu@empresa.com"
+          class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-ink"
+        />
+      </div>
+
+      @if (resetNotice(); as notice) {
+        <div role="status" class="rounded-xl border border-success bg-success-bg p-3 text-xs text-ink flex items-center gap-2">
+          <span role="img" aria-label="Enviado">✅</span>
+          <span>{{ notice }}</span>
+        </div>
+      }
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          (click)="closeResetDialog()"
+          class="touch-target rounded-xl border border-border-strong px-4 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted cursor-pointer"
+        >
+          Cerrar
+        </button>
+        <button
+          type="submit"
+          class="touch-target rounded-xl bg-brand text-brand-ink px-4 py-2.5 text-sm font-semibold hover:bg-brand-hover cursor-pointer"
+        >
+          Enviar enlace
+        </button>
+      </div>
+    </form>
+  </dialog>
+</div>
