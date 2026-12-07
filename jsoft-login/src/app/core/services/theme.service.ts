@@ -6,7 +6,7 @@ import {
   LoginTheme,
   ResolvedColorScheme,
   ThemeId,
-} from './theme.models';
+} from '../models/theme.model';
 
 const COLOR_SCHEME_STORAGE_KEY = 'color-scheme';
 const THEME_STORAGE_KEY = 'jsoft-theme-id';

@@ -3,17 +3,21 @@ import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@a
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
-import { ColorSchemePreference, ThemeId } from '../../themes/theme.models';
-import { ThemeService } from '../../themes/theme.service';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { ColorSchemePreference, ThemeId } from '../../../../core/models/theme.model';
+import { ThemeService } from '../../../../core/services/theme.service';
+import { SchemeToggleComponent } from '../../../../shared/components/scheme-toggle/scheme-toggle.component';
+import { clearControlValidity, syncControlValidity } from '../../../../shared/utils/form-validation.util';
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, SchemeToggleComponent],
   selector: 'app-login-page',
-  styleUrl: './login.css',
-  templateUrl: './login.html',
+  styleUrl: './login.page.css',
+  templateUrl: './login.page.html',
 })
 export class LoginPage {
   protected readonly themeService = inject(ThemeService);
+  protected readonly authService = inject(AuthService);
   private readonly doc = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pageTitle = inject(Title);
@@ -27,7 +31,6 @@ export class LoginPage {
   protected readonly rememberMe = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly isSubmitting = signal(false);
-  protected readonly signedInUser = signal<string | null>(null);
   protected readonly liveAnnouncement = signal('');
   protected readonly resetNotice = signal<string | null>(null);
   protected readonly resetEmail = signal('');
@@ -64,10 +67,6 @@ export class LoginPage {
 
   protected selectColorScheme(scheme: ColorSchemePreference): void {
     this.themeService.setColorScheme(scheme);
-  }
-
-  protected toggleQuickScheme(): void {
-    this.themeService.toggleOppositeColorScheme();
   }
 
   protected togglePasswordVisibility(): void {
@@ -126,13 +125,13 @@ export class LoginPage {
     this.isSubmitting.set(true);
     this.submitTimer = setTimeout(() => {
       this.isSubmitting.set(false);
-      this.signedInUser.set(this.email().trim());
+      this.authService.signInDemo(this.email());
       this.liveAnnouncement.set(`Sesión iniciada como ${this.email().trim()}`);
     }, 350);
   }
 
   protected signOutDemo(): void {
-    this.signedInUser.set(null);
+    this.authService.signOut();
     this.password.set('');
     this.showPassword.set(false);
 
@@ -144,9 +143,7 @@ export class LoginPage {
     for (const control of controls) {
       this.dirtyControls.delete(control);
       this.announcedErrors.delete(control);
-      control.classList.remove('user-invalid-fallback', 'user-valid-fallback');
-      control.setAttribute('aria-invalid', 'false');
-      this.linkErrorDescription(control, false);
+      clearControlValidity(control);
     }
   }
 
@@ -178,11 +175,7 @@ export class LoginPage {
   }
 
   private syncFieldValidity(input: HTMLInputElement, announceOnError: boolean): boolean {
-    const isValid = input.validity.valid;
-    input.classList.toggle('user-invalid-fallback', !isValid);
-    input.classList.toggle('user-valid-fallback', isValid);
-    input.setAttribute('aria-invalid', isValid ? 'false' : 'true');
-    this.linkErrorDescription(input, !isValid);
+    const isValid = syncControlValidity(input);
 
     if (!isValid) {
       if (announceOnError && !this.announcedErrors.has(input)) {
@@ -198,20 +191,6 @@ export class LoginPage {
     }
 
     return isValid;
-  }
-
-  private linkErrorDescription(input: HTMLInputElement, showError: boolean): void {
-    const errorId = input.dataset['error'];
-    if (!errorId) return;
-    const ids = (input.getAttribute('aria-describedby') ?? '')
-      .split(/\s+/)
-      .filter((id) => id && id !== errorId);
-    if (showError) ids.push(errorId);
-    if (ids.length > 0) {
-      input.setAttribute('aria-describedby', ids.join(' '));
-    } else {
-      input.removeAttribute('aria-describedby');
-    }
   }
 
   private scheduleErrorAnnouncement(input: HTMLInputElement): void {

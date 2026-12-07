@@ -3,12 +3,12 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage),
+    loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
   {
-    path: 'plantilla/:themeId',
-    loadComponent: () =>
-      import('./pages/template-showcase/template-showcase').then((m) => m.TemplateShowcasePage),
+    path: 'plantilla',
+    loadChildren: () =>
+      import('./features/templates/templates.routes').then((m) => m.TEMPLATES_ROUTES),
   },
   {
     path: '**',

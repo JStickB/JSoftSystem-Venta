@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
-import { App } from './app';
+import { AppComponent } from './app.component';
 import { routes } from './app.routes';
-import { LOGIN_THEMES } from './themes/theme.models';
+import { LOGIN_THEMES } from './core/models/theme.model';
 
-describe('App', () => {
+describe('AppComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     if (!window.matchMedia) {
@@ -24,14 +24,14 @@ describe('App', () => {
     }
 
     await TestBed.configureTestingModule({
-      imports: [App],
+      imports: [AppComponent],
       providers: [provideRouter(routes, withComponentInputBinding())],
     }).compileComponents();
   });
 
   it('should create the app and render login with links to all 8 templates', async () => {
     const router = TestBed.inject(Router);
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(AppComponent);
     await router.navigateByUrl('/');
     fixture.detectChanges();
     await fixture.whenStable();
@@ -48,7 +48,7 @@ describe('App', () => {
 
   it('should switch theme and color scheme mode on login', async () => {
     const router = TestBed.inject(Router);
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(AppComponent);
     await router.navigateByUrl('/');
     fixture.detectChanges();
     await fixture.whenStable();
@@ -68,7 +68,7 @@ describe('App', () => {
 
   it('should navigate to a theme template and render controls + sortable table', async () => {
     const router = TestBed.inject(Router);
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(AppComponent);
     await router.navigateByUrl('/plantilla/crimson-rose');
     fixture.detectChanges();
     await fixture.whenStable();
@@ -83,13 +83,15 @@ describe('App', () => {
     const latencyBtn = compiled.querySelectorAll('table.template-table thead th button')[3] as HTMLButtonElement;
     latencyBtn.click();
     fixture.detectChanges();
-    const firstRowLatency = compiled.querySelector('table.template-table tbody tr td[data-value]')?.getAttribute('data-value');
+    const firstRowLatency = compiled
+      .querySelector('table.template-table tbody tr td[data-value]')
+      ?.getAttribute('data-value');
     expect(firstRowLatency).toBe('8');
   });
 
   it('should toggle password visibility on login with aria-pressed', async () => {
     const router = TestBed.inject(Router);
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(AppComponent);
     await router.navigateByUrl('/');
     fixture.detectChanges();
     await fixture.whenStable();
