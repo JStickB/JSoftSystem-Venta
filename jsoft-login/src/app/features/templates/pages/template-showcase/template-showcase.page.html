@@ -1,0 +1,673 @@
+<div class="ambient-canvas min-h-dvh flex flex-col text-ink">
+  <!-- Single polite live region for sortable table announcements -->
+  <div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
+    {{ sortStatusAnnouncement() }}
+  </div>
+
+  <!-- Responsive Navigation Header -->
+  <header
+    class="site-header w-full border-b border-border bg-surface/90 backdrop-blur-md sticky top-0 z-20"
+    [class.is-wide]="isWideNav()"
+  >
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a
+          routerLink="/"
+          class="touch-target inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface-muted px-3.5 py-2 text-sm font-semibold text-ink hover:bg-accent-soft hover:text-accent transition-colors"
+        >
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+          <span>Volver al Login</span>
+        </a>
+
+        <div class="hidden sm:block">
+          <p class="text-sm font-bold leading-tight text-ink">
+            {{ themeService.activeTheme().name }}
+          </p>
+          <p class="text-xs text-ink-muted">
+            Plantilla de controles · {{ themeService.resolvedColorScheme() === 'dark' ? 'Oscuro' : 'Claro' }}
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <app-scheme-toggle [compactOnMobile]="true" />
+
+        <!-- Semantic single-tree navigation across all 8 templates -->
+        <nav aria-label="Plantillas por estilo">
+          <button
+            type="button"
+            class="nav-menu-button touch-target inline-flex items-center gap-2 rounded-xl bg-brand text-brand-ink px-3.5 py-2 text-sm font-semibold cursor-pointer"
+            popovertarget="templates-nav-menu"
+            popovertargetaction="toggle"
+            aria-controls="templates-nav-menu"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+            <span>Plantillas (8)</span>
+          </button>
+
+          <ul
+            #navMenu
+            id="templates-nav-menu"
+            [attr.popover]="isWideNav() ? null : 'auto'"
+            class="nav-popover-menu rounded-2xl border border-border bg-surface p-2 text-ink shadow-2xl space-y-1 lg:space-y-0"
+          >
+            @for (theme of themeService.themes; track theme.id) {
+              <li>
+                <a
+                  [routerLink]="['/plantilla', theme.id]"
+                  [attr.aria-current]="themeService.activeThemeId() === theme.id ? 'page' : null"
+                  (click)="closeMobilePopover()"
+                  class="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
+                  [class]="
+                    themeService.activeThemeId() === theme.id
+                      ? 'bg-brand text-brand-ink shadow-xs'
+                      : 'text-ink-muted hover:text-ink hover:bg-surface-muted'
+                  "
+                >
+                  <span
+                    class="palette-swatch-dot h-2.5 w-2.5 rounded-full border border-black/20 shrink-0"
+                    [style.background-color]="theme.swatches[2].hex"
+                    aria-hidden="true"
+                  ></span>
+                  <span>{{ theme.name }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Template Content -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+    <!-- Hero Style Banner -->
+    <section class="theme-card theme-panel-card p-6 sm:p-8 text-white shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
+              {{ themeService.activeTheme().origin }}
+            </span>
+            <span class="rounded-full bg-black/30 px-3 py-1 text-xs font-medium">
+              Estilo: {{ themeService.activeTheme().styleVariant }}
+            </span>
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight">
+            Plantilla {{ themeService.activeTheme().name }}
+          </h1>
+          <p class="text-sm sm:text-base text-white/85">
+            {{ themeService.activeTheme().templateDescription }}
+          </p>
+        </div>
+
+        <!-- 3-State Color Scheme Switcher inside Template -->
+        <div class="rounded-2xl bg-black/30 border border-white/15 p-3.5 space-y-2.5 shrink-0">
+          <p class="text-xs font-semibold text-white/95">Modo Claro / Oscuro / Sistema</p>
+          <div class="grid grid-cols-3 gap-1.5">
+            @for (opt of schemeOptions; track opt.value) {
+              <label
+                [for]="'tpl-scheme-' + opt.value"
+                class="radio-card-label rounded-lg px-3 py-2 text-xs font-semibold text-center cursor-pointer"
+                [class]="
+                  themeService.colorSchemePreference() === opt.value
+                    ? 'bg-white text-neutral-950 shadow-xs'
+                    : 'bg-black/35 text-white hover:bg-black/50'
+                "
+              >
+                <input
+                  [id]="'tpl-scheme-' + opt.value"
+                  type="radio"
+                  name="tpl-color-scheme"
+                  [value]="opt.value"
+                  [checked]="themeService.colorSchemePreference() === opt.value"
+                  (change)="selectColorScheme(opt.value)"
+                  class="visually-hidden-input"
+                />
+                <span>{{ opt.label }}</span>
+              </label>
+            }
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            @for (swatch of themeService.activeTheme().swatches; track swatch.tailwindToken) {
+              <span class="inline-flex items-center gap-1.5 rounded-md bg-black/35 px-2 py-1 text-[11px] font-medium text-white">
+                <span
+                  class="palette-swatch-dot h-2.5 w-2.5 rounded-full border border-white/40"
+                  [style.background-color]="swatch.hex"
+                  aria-hidden="true"
+                ></span>
+                {{ swatch.tailwindToken }}
+              </span>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid of UI Control Sections -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Section 1: Text Inputs, Validation & Branded Select -->
+      <section class="lg:col-span-6 theme-card bg-surface border border-border shadow-lg p-6 sm:p-7 space-y-5">
+        <div class="border-b border-border pb-3">
+          <h2 class="text-lg font-bold text-ink">1. Campos de texto y selector</h2>
+          <p class="text-xs text-ink-muted mt-0.5">
+            Inputs accesibles, validación tras interacción y selector adaptado al diseño.
+          </p>
+        </div>
+
+        <form (submit)="saveTemplateForm($event)" novalidate class="space-y-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="tpl-project" class="text-sm font-semibold text-ink">
+              Nombre del proyecto
+            </label>
+            <span id="tpl-project-hint" class="text-xs text-ink-muted">
+              Texto libre para identificar tu espacio de trabajo.
+            </span>
+            <input
+              id="tpl-project"
+              name="projectName"
+              type="text"
+              required
+              aria-describedby="tpl-project-hint"
+              [ngModel]="projectName()"
+              (ngModelChange)="projectName.set($event)"
+              class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-ink"
+            />
+          </div>
+
+          <div class="field-group flex flex-col gap-1.5">
+            <label for="tpl-email" class="text-sm font-semibold text-ink">
+              Correo de contacto <span aria-hidden="true" class="text-error">*</span>
+            </label>
+            <span id="tpl-email-hint" class="text-xs text-ink-muted">
+              Formato: equipo&#64;empresa.com (se valida al salir del campo).
+            </span>
+            <input
+              id="tpl-email"
+              name="contactEmail"
+              type="email"
+              required
+              autocomplete="email"
+              spellcheck="false"
+              aria-invalid="false"
+              aria-describedby="tpl-email-hint"
+              data-error="tpl-email-error"
+              [ngModel]="contactEmail()"
+              (ngModelChange)="contactEmail.set($event)"
+              (blur)="onTemplateEmailBlur($event)"
+              (input)="onTemplateEmailInput($event)"
+              class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-ink"
+            />
+            <div id="tpl-email-error" class="field-error-msg items-center gap-1.5 text-sm font-medium text-error">
+              <span role="img" aria-label="Error">⚠️</span>
+              <span>Ingresa un correo electrónico válido.</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="tpl-env" class="text-sm font-semibold text-ink">
+              Entorno de despliegue (Select estilizado)
+            </label>
+            <select
+              id="tpl-env"
+              name="environment"
+              [ngModel]="environment()"
+              (ngModelChange)="environment.set($event)"
+              class="brand-select w-full"
+            >
+              <option value="production">Producción (Alta disponibilidad)</option>
+              <option value="staging">Staging (Pre-lanzamiento)</option>
+              <option value="sandbox">Sandbox (Pruebas internas)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="tpl-notes" class="text-sm font-semibold text-ink">
+              Notas técnicas
+            </label>
+            <textarea
+              id="tpl-notes"
+              name="projectNotes"
+              rows="3"
+              [ngModel]="projectNotes()"
+              (ngModelChange)="projectNotes.set($event)"
+              class="w-full rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-base text-ink resize-y"
+            ></textarea>
+          </div>
+
+          @if (formSavedNotice(); as saved) {
+            <div role="status" class="rounded-xl border border-success bg-success-bg p-3.5 text-sm text-ink flex items-start gap-2">
+              <span role="img" aria-label="Guardado">✅</span>
+              <span>{{ saved }}</span>
+            </div>
+          }
+
+          <button
+            type="submit"
+            class="touch-target w-full sm:w-auto rounded-xl bg-brand text-brand-ink font-semibold px-6 py-3 hover:bg-brand-hover cursor-pointer"
+          >
+            Guardar configuración
+          </button>
+        </form>
+      </section>
+
+      <!-- Section 2: Checkboxes, Radios, Switches & Range/Progress -->
+      <section class="lg:col-span-6 theme-card bg-surface border border-border shadow-lg p-6 sm:p-7 space-y-6">
+        <div class="border-b border-border pb-3">
+          <h2 class="text-lg font-bold text-ink">2. Checkboxes, Radios, Switches y Rango</h2>
+          <p class="text-xs text-ink-muted mt-0.5">
+            Controles nativos con estado indeterminado, grupos semánticos y color de marca.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <!-- Checkboxes (with indeterminate parent) -->
+          <fieldset class="space-y-2">
+            <legend class="text-sm font-semibold text-ink mb-1">
+              Permisos (Checkbox indeterminado)
+            </legend>
+
+            <label class="flex items-center gap-3 min-h-11 cursor-pointer font-semibold text-sm text-ink">
+              <input
+                type="checkbox"
+                class="checkbox-custom"
+                [checked]="permissionsSummary() === 'all'"
+                [indeterminate]="permissionsSummary() === 'mixed'"
+                (change)="toggleAllPermissions($event)"
+              />
+              <span>Seleccionar todos</span>
+            </label>
+
+            <div class="ps-4 border-s-2 border-border space-y-1">
+              <label class="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <input
+                  type="checkbox"
+                  class="checkbox-custom"
+                  [checked]="permRead()"
+                  (change)="permRead.set(!permRead())"
+                />
+                <span>Lectura de métricas</span>
+              </label>
+
+              <label class="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <input
+                  type="checkbox"
+                  class="checkbox-custom"
+                  [checked]="permWrite()"
+                  (change)="permWrite.set(!permWrite())"
+                />
+                <span>Edición de registros</span>
+              </label>
+
+              <label class="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <input
+                  type="checkbox"
+                  class="checkbox-custom"
+                  [checked]="permDeploy()"
+                  (change)="permDeploy.set(!permDeploy())"
+                />
+                <span>Despliegue a producción</span>
+              </label>
+            </div>
+
+            <label class="branded-checkbox-wrap flex items-center gap-3 min-h-11 cursor-pointer text-sm text-ink pt-1">
+              <input
+                type="checkbox"
+                class="branded-checkbox-input h-5 w-5 cursor-pointer"
+                [checked]="auditEnabled()"
+                (change)="auditEnabled.set(!auditEnabled())"
+              />
+              <span class="branded-checkbox-label">Auditoría nativa (accent-color)</span>
+            </label>
+          </fieldset>
+
+          <!-- Radio Buttons + Switches -->
+          <div class="space-y-5">
+            <fieldset class="space-y-1">
+              <legend class="text-sm font-semibold text-ink mb-1">
+                Prioridad (Radio buttons)
+              </legend>
+
+              <label class="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <input
+                  type="radio"
+                  name="deploy-priority"
+                  value="low"
+                  [checked]="deployPriority() === 'low'"
+                  (change)="deployPriority.set('low')"
+                  class="h-4.5 w-4.5 cursor-pointer"
+                />
+                <span>Baja — Ventana nocturna</span>
+              </label>
+
+              <label class="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <input
+                  type="radio"
+                  name="deploy-priority"
+                  value="standard"
+                  [checked]="deployPriority() === 'standard'"
+                  (change)="deployPriority.set('standard')"
+                  class="h-4.5 w-4.5 cursor-pointer"
+                />
+                <span>Estándar — Flujo normal</span>
+              </label>
+
+              <label class="flex items-center gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <input
+                  type="radio"
+                  name="deploy-priority"
+                  value="critical"
+                  [checked]="deployPriority() === 'critical'"
+                  (change)="deployPriority.set('critical')"
+                  class="h-4.5 w-4.5 cursor-pointer"
+                />
+                <span>Crítica — Prioridad máxima</span>
+              </label>
+            </fieldset>
+
+            <fieldset class="space-y-2">
+              <legend class="text-sm font-semibold text-ink mb-1">
+                Interruptores (Switch)
+              </legend>
+
+              <label class="flex items-center justify-between gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <span>Notificaciones en vivo</span>
+                <input
+                  type="checkbox"
+                  switch
+                  class="native-switch"
+                  [class.switch-fallback]="!supportsNativeSwitch"
+                  [attr.role]="supportsNativeSwitch ? null : 'switch'"
+                  [attr.aria-checked]="supportsNativeSwitch ? null : switchRealtime()"
+                  [checked]="switchRealtime()"
+                  (change)="switchRealtime.set(!switchRealtime())"
+                />
+              </label>
+
+              <label class="flex items-center justify-between gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <span>Autenticación 2FA</span>
+                <input
+                  type="checkbox"
+                  switch
+                  class="native-switch"
+                  [class.switch-fallback]="!supportsNativeSwitch"
+                  [attr.role]="supportsNativeSwitch ? null : 'switch'"
+                  [attr.aria-checked]="supportsNativeSwitch ? null : switchTwoFactor()"
+                  [checked]="switchTwoFactor()"
+                  (change)="switchTwoFactor.set(!switchTwoFactor())"
+                />
+              </label>
+
+              <label class="flex items-center justify-between gap-3 min-h-11 cursor-pointer text-sm text-ink">
+                <span>Respaldo automático</span>
+                <input
+                  type="checkbox"
+                  switch
+                  class="native-switch"
+                  [class.switch-fallback]="!supportsNativeSwitch"
+                  [attr.role]="supportsNativeSwitch ? null : 'switch'"
+                  [attr.aria-checked]="supportsNativeSwitch ? null : switchBackup()"
+                  [checked]="switchBackup()"
+                  (change)="switchBackup.set(!switchBackup())"
+                />
+              </label>
+            </fieldset>
+          </div>
+        </div>
+
+        <!-- Range Slider & Progress -->
+        <div class="rounded-2xl border border-border bg-surface-muted p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="tpl-range" class="text-sm font-semibold text-ink">
+              Capacidad asignada (Range y Progress)
+            </label>
+            <output for="tpl-range" class="text-sm font-mono font-bold text-accent">
+              {{ throughputLimit() }}%
+            </output>
+          </div>
+          <input
+            id="tpl-range"
+            type="range"
+            min="10"
+            max="100"
+            [ngModel]="throughputLimit()"
+            (ngModelChange)="throughputLimit.set(+$event)"
+            class="branded-range w-full cursor-pointer"
+          />
+          <progress
+            aria-label="Uso de capacidad"
+            max="100"
+            [value]="throughputLimit()"
+            class="branded-progress w-full h-2.5 rounded-full overflow-hidden"
+          >
+            {{ throughputLimit() }}%
+          </progress>
+        </div>
+      </section>
+    </div>
+
+    <!-- Section 3: Responsive & Sortable Data Table -->
+    <section class="theme-card bg-surface border border-border shadow-lg p-6 sm:p-7 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
+        <div>
+          <h2 class="text-lg font-bold text-ink">3. Tabla responsiva y ordenable</h2>
+          <p class="text-xs text-ink-muted mt-0.5">
+            Ordenamiento por columna con encabezados fijos y transformación automática a tarjetas en pantallas estrechas.
+          </p>
+        </div>
+
+        <search class="w-full sm:w-80">
+          <label for="table-search" class="visually-hidden">Filtrar módulos de la tabla</label>
+          <input
+            id="table-search"
+            type="search"
+            [ngModel]="tableQuery()"
+            (ngModelChange)="tableQuery.set($event)"
+            placeholder="Buscar módulo, categoría o persona..."
+            class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm text-ink"
+          />
+        </search>
+      </div>
+
+      <p class="text-xs text-ink-muted">
+        Mostrando <strong class="text-ink">{{ visibleRowsCount() }}</strong> de {{ tableRows.length }} módulos. Haz clic en los encabezados para ordenar.
+      </p>
+
+      <div tabindex="0" role="region" aria-labelledby="modules-table-caption" class="table-wrapper">
+        <table #modulesTable class="template-table text-sm">
+          <caption id="modules-table-caption" class="visually-hidden">
+            Registro de módulos y accesos del sistema
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" data-type="text">
+                <button
+                  type="button"
+                  aria-description="Ordenable"
+                  (click)="sortByColumn($event)"
+                >
+                  <span>Módulo</span>
+                  <span class="sort-icon" aria-hidden="true">↑</span>
+                </button>
+              </th>
+              <th scope="col" data-type="text">
+                <button
+                  type="button"
+                  aria-description="Ordenable"
+                  (click)="sortByColumn($event)"
+                >
+                  <span>Categoría</span>
+                  <span class="sort-icon" aria-hidden="true">↑</span>
+                </button>
+              </th>
+              <th scope="col" data-type="text">
+                <button
+                  type="button"
+                  aria-description="Ordenable"
+                  (click)="sortByColumn($event)"
+                >
+                  <span>Responsable</span>
+                  <span class="sort-icon" aria-hidden="true">↑</span>
+                </button>
+              </th>
+              <th scope="col" data-type="number">
+                <button
+                  type="button"
+                  aria-description="Ordenable"
+                  (click)="sortByColumn($event)"
+                >
+                  <span>Latencia</span>
+                  <span class="sort-icon" aria-hidden="true">↑</span>
+                </button>
+              </th>
+              <th scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody #modulesBody>
+            @for (row of tableRows; track row.id) {
+              <tr [hidden]="!matchesFilter(row)">
+                <th scope="row">{{ row.module }}</th>
+                <td>{{ row.category }}</td>
+                <td>{{ row.owner }}</td>
+                <td [attr.data-value]="row.latencyMs" class="font-mono">{{ row.latencyMs }} ms</td>
+                <td>
+                  <span
+                    class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold border"
+                    [class]="
+                      row.status === 'Activo'
+                        ? 'bg-success-bg text-success border-success/40'
+                        : row.status === 'Mantenimiento'
+                          ? 'bg-error-bg text-error border-error/40'
+                          : 'bg-accent-soft text-accent border-border-strong'
+                    "
+                  >
+                    <span aria-hidden="true">{{ row.statusIcon }}</span>
+                    <span>{{ row.status }}</span>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 4: Buttons, Alerts & Native Modal -->
+    <section class="theme-card bg-surface border border-border shadow-lg p-6 sm:p-7 space-y-6">
+      <div class="border-b border-border pb-3">
+        <h2 class="text-lg font-bold text-ink">4. Botones, alertas y diálogo modal</h2>
+        <p class="text-xs text-ink-muted mt-0.5">
+          Jerarquía de acciones y estados con contraste accesible en modo claro y oscuro.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          (click)="openPreviewDialog()"
+          class="touch-target rounded-xl bg-brand text-brand-ink font-semibold px-5 py-2.5 hover:bg-brand-hover transition-colors cursor-pointer"
+        >
+          Acción primaria (Abrir modal)
+        </button>
+
+        <button
+          type="button"
+          class="touch-target rounded-xl bg-accent-soft text-accent font-semibold px-5 py-2.5 border border-border hover:border-border-strong transition-colors cursor-pointer"
+        >
+          Acción secundaria
+        </button>
+
+        <button
+          type="button"
+          class="touch-target rounded-xl border border-border-strong bg-surface text-ink font-semibold px-5 py-2.5 hover:bg-surface-muted transition-colors cursor-pointer"
+        >
+          Botón contorno
+        </button>
+
+        <button
+          type="button"
+          disabled
+          class="touch-target rounded-xl bg-surface-muted text-ink-muted font-semibold px-5 py-2.5 border border-border opacity-60 cursor-not-allowed"
+        >
+          Deshabilitado
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="rounded-xl border border-border-strong bg-accent-soft p-4 flex items-start gap-3">
+          <span role="img" aria-label="Información" class="text-lg leading-none">ℹ️</span>
+          <div class="text-sm">
+            <p class="font-semibold text-ink">Estado informativo</p>
+            <p class="text-xs text-ink-muted mt-0.5">Tokens adaptados al diseño {{ themeService.activeTheme().name }}.</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-success bg-success-bg p-4 flex items-start gap-3">
+          <span role="img" aria-label="Éxito" class="text-lg leading-none">✅</span>
+          <div class="text-sm">
+            <p class="font-semibold text-ink">Operación completada</p>
+            <p class="text-xs text-ink-muted mt-0.5">Contraste validado para modo claro y oscuro.</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-error bg-error-bg p-4 flex items-start gap-3">
+          <span role="img" aria-label="Alerta" class="text-lg leading-none">⚠️</span>
+          <div class="text-sm">
+            <p class="font-semibold text-ink">Atención requerida</p>
+            <p class="text-xs text-ink-muted mt-0.5">Los estados nunca dependen solo del color.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Modal Preview Dialog -->
+  <dialog
+    #previewDialog
+    aria-labelledby="tpl-dialog-title"
+    (click)="onDialogBackdropClick($event)"
+    class="m-auto w-[min(92vw,30rem)] rounded-2xl border border-border bg-surface p-6 text-ink shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-xs"
+  >
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <h2 id="tpl-dialog-title" class="text-lg font-bold text-ink">
+          Vista previa modal — {{ themeService.activeTheme().name }}
+        </h2>
+        <p class="mt-1 text-sm text-ink-muted">
+          Diálogo nativo con bloqueo de fondo automático y cierre con Escape o clic fuera.
+        </p>
+      </div>
+      <button
+        type="button"
+        (click)="closePreviewDialog()"
+        aria-label="Cerrar diálogo"
+        class="h-9 w-9 rounded-lg border border-border text-ink-muted hover:text-ink hover:bg-surface-muted flex items-center justify-center cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+
+    <div class="mt-4 rounded-xl border border-border bg-surface-muted p-4 text-sm space-y-1">
+      <p><strong>Proyecto:</strong> {{ projectName() }}</p>
+      <p><strong>Entorno:</strong> {{ environment() }}</p>
+      <p><strong>Modo actual:</strong> {{ themeService.resolvedColorScheme() === 'dark' ? 'Oscuro' : 'Claro' }}</p>
+    </div>
+
+    <div class="mt-5 flex justify-end gap-2">
+      <button
+        type="button"
+        (click)="closePreviewDialog()"
+        class="touch-target rounded-xl bg-brand text-brand-ink px-5 py-2.5 text-sm font-semibold hover:bg-brand-hover cursor-pointer"
+      >
+        Entendido
+      </button>
+    </div>
+  </dialog>
+</div>
