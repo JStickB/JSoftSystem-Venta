@@ -63,14 +63,19 @@ export class ThemeService {
     }
   }
 
-  setTheme(themeId: ThemeId): void {
-    this.activeThemeId.set(themeId);
-    this.applyThemeAttribute(themeId);
+  setTheme(_themeId: ThemeId): void {
+    // Locked to final Aurora Cobalto design; restore line below to re-enable multi-theme switching:
+    // this.activeThemeId.set(_themeId);
+    // this.applyThemeAttribute(_themeId);
+    this.activeThemeId.set(DEFAULT_THEME_ID);
+    this.applyThemeAttribute(DEFAULT_THEME_ID);
+    /*
     try {
-      this.win?.localStorage.setItem(THEME_STORAGE_KEY, themeId);
+      this.win?.localStorage.setItem(THEME_STORAGE_KEY, _themeId);
     } catch {
       // Ignore storage failures in restricted contexts
     }
+    */
   }
 
   setColorScheme(preference: ColorSchemePreference): void {
@@ -122,11 +127,14 @@ export class ThemeService {
   }
 
   private readStoredThemeId(): ThemeId {
+    return DEFAULT_THEME_ID;
+    /* Restore to allow persisted multi-theme selection:
     try {
       return this.parseThemeId(this.win?.localStorage.getItem(THEME_STORAGE_KEY) ?? null);
     } catch {
       return DEFAULT_THEME_ID;
     }
+    */
   }
 
   private parseColorScheme(raw: string | null): ColorSchemePreference {

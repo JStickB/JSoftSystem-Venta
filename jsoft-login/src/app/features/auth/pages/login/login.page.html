@@ -16,12 +16,13 @@
       <div>
         <p class="font-semibold tracking-tight text-base leading-tight">JSoft System</p>
         <p class="text-xs text-ink-muted">
-          {{ themeService.activeTheme().name }} · {{ themeService.activeTheme().origin }}
+          Sistema Comercial y Ventas
         </p>
       </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
+      <!-- Selector/enlace a catálogo de plantillas ocultado para diseño final
       <a
         [routerLink]="['/plantilla', themeService.activeThemeId()]"
         class="touch-target inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-accent shadow-xs hover:bg-accent-soft transition-colors"
@@ -31,6 +32,7 @@
           <path d="M5 12h14M13 5l7 7-7 7" />
         </svg>
       </a>
+      -->
 
       <app-scheme-toggle
         darkActionLabel="Cambiar a modo claro"
@@ -76,14 +78,22 @@
 
               <div class="flex flex-col sm:flex-row gap-2.5">
                 <a
-                  [routerLink]="['/plantilla', themeService.activeThemeId()]"
+                  routerLink="/dashboard"
                   class="touch-target flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-brand text-brand-ink font-semibold px-5 py-3 hover:bg-brand-hover transition-colors"
                 >
-                  <span>Ir a la plantilla</span>
+                  <span>Ir al Dashboard de Ventas</span>
                   <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <path d="M5 12h14M13 5l7 7-7 7" />
                   </svg>
                 </a>
+                <!--
+                <a
+                  [routerLink]="['/plantilla', themeService.activeThemeId()]"
+                  class="touch-target rounded-xl border border-border-strong bg-surface text-ink font-semibold px-4 py-3 hover:bg-surface-muted transition-colors text-center"
+                >
+                  Ver plantilla
+                </a>
+                -->
                 <button
                   type="button"
                   (click)="signOutDemo()"
@@ -233,21 +243,23 @@
 
         <div class="mt-8 pt-5 border-t border-border flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
           <span>Protegido con validación accesible</span>
-          <span>8 paletas · 8 plantillas UI</span>
+          <span>JSoft Ventas · v1.0</span>
+          <!-- <span>8 paletas · 8 plantillas UI</span> -->
         </div>
       </section>
 
-      <!-- Visual Theme Studio & Palette Switcher Panel -->
+      <!-- Production Brand & Appearance Panel -->
       <aside
-        aria-label="Personalización de diseño y plantillas"
+        aria-label="Información del sistema y apariencia"
         class="lg:col-span-6 theme-card bg-surface border border-border shadow-xl overflow-hidden flex flex-col"
       >
-        <!-- Dynamic Showcase Banner matching the active palette -->
-        <div class="theme-panel-card p-6 sm:p-7 text-white flex flex-col gap-4">
+        <!-- Brand Banner (Aurora Cobalto) -->
+        <div class="theme-panel-card p-6 sm:p-8 text-white flex flex-col gap-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1 text-xs font-semibold tracking-wide uppercase">
-              {{ themeService.activeTheme().origin }}
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1 text-xs font-semibold tracking-wide">
+              JSoft Ventas · ERP Comercial
             </span>
+            <!--
             <a
               [routerLink]="['/plantilla', themeService.activeThemeId()]"
               class="inline-flex items-center gap-1.5 rounded-full bg-white text-neutral-950 px-3.5 py-1.5 text-xs font-bold shadow-xs hover:bg-white/90 transition-colors"
@@ -257,36 +269,47 @@
                 <path d="M5 12h14M13 5l7 7-7 7" />
               </svg>
             </a>
+            -->
           </div>
 
           <div>
             <h2 class="text-xl sm:text-2xl font-bold tracking-tight">
-              {{ themeService.activeTheme().name }}
+              Control integral de ventas, inventario y cobranzas
             </h2>
-            <p class="mt-1 text-sm text-white/85">
-              {{ themeService.activeTheme().tagline }}
+            <p class="mt-2 text-sm text-white/85 leading-relaxed">
+              Gestiona facturación electrónica, stock multialmacén con Kardex valorizado, cronogramas de cuotas y compras a proveedores en un solo panel.
             </p>
           </div>
 
-          <!-- Active Tailwind Palette Breakdown -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+            <div class="rounded-xl bg-black/30 px-3.5 py-3 border border-white/15">
+              <p class="text-xs font-bold text-white">Comprobantes</p>
+              <p class="text-[11px] text-white/80 mt-0.5">Boletas, Facturas e IGV</p>
+            </div>
+            <div class="rounded-xl bg-black/30 px-3.5 py-3 border border-white/15">
+              <p class="text-xs font-bold text-white">Kardex & Stock</p>
+              <p class="text-[11px] text-white/80 mt-0.5">Alertas por almacén</p>
+            </div>
+            <div class="rounded-xl bg-black/30 px-3.5 py-3 border border-white/15">
+              <p class="text-xs font-bold text-white">Créditos y Mora</p>
+              <p class="text-[11px] text-white/80 mt-0.5">Control de cuotas y QR</p>
+            </div>
+          </div>
+
+          <!-- Paletas de diseño ocultadas para versión final:
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
             @for (swatch of themeService.activeTheme().swatches; track swatch.tailwindToken) {
               <div class="rounded-xl bg-black/35 px-2.5 py-2 flex items-center gap-2 border border-white/15">
-                <span
-                  class="palette-swatch-dot h-4 w-4 shrink-0 rounded-full border border-white/40"
-                  [style.background-color]="swatch.hex"
-                  aria-hidden="true"
-                ></span>
-                <span class="text-[11px] font-medium leading-tight text-white whitespace-nowrap">
-                  {{ swatch.tailwindToken }}
-                </span>
+                <span class="palette-swatch-dot h-4 w-4 shrink-0 rounded-full border border-white/40" [style.background-color]="swatch.hex" aria-hidden="true"></span>
+                <span class="text-[11px] font-medium leading-tight text-white whitespace-nowrap">{{ swatch.tailwindToken }}</span>
               </div>
             }
           </div>
+          -->
         </div>
 
-        <!-- Interactive Theme + Mode Switchers -->
-        <div class="p-6 sm:p-7 flex-1 flex flex-col gap-6">
+        <!-- Mode Switcher & Security Summary -->
+        <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
           <!-- 3-State Color Scheme Selector (Sistema / Claro / Oscuro) -->
           <fieldset class="space-y-2.5">
             <legend class="text-sm font-semibold text-ink">
@@ -325,7 +348,14 @@
             </div>
           </fieldset>
 
-          <!-- 8 Palette Themes Selector with Direct Template Redirect Button -->
+          <div class="rounded-xl border border-border bg-surface-muted p-4 space-y-2">
+            <p class="text-xs font-semibold text-ink">Acceso rápido de demostración</p>
+            <p class="text-xs text-ink-muted leading-relaxed">
+              Las credenciales de administrador ya están precargadas para que puedas ingresar directamente al Panel Comercial haciendo clic en <strong class="text-ink">Iniciar sesión</strong>.
+            </p>
+          </div>
+
+          <!-- Selector de 8 diseños ocultado (comentado para futura referencia):
           <fieldset class="space-y-3">
             <legend class="text-sm font-semibold text-ink">
               Paletas y acceso directo a plantillas
@@ -354,39 +384,16 @@
                       class="visually-hidden-input"
                     />
                     <div class="min-w-0">
-                      <p class="text-[13px] font-semibold text-ink leading-snug">
-                        {{ theme.name }}
-                      </p>
-                      <p class="text-[11px] text-ink-muted truncate">
-                        {{ theme.origin }}
-                      </p>
-                    </div>
-
-                    <div class="flex items-center -space-x-1 shrink-0" aria-hidden="true">
-                      @for (dot of theme.swatches.slice(0, 2); track dot.tailwindToken) {
-                        <span
-                          class="palette-swatch-dot h-3.5 w-3.5 rounded-full border border-black/15 shadow-xs"
-                          [style.background-color]="dot.hex"
-                        ></span>
-                      }
+                      <p class="text-[13px] font-semibold text-ink leading-snug">{{ theme.name }}</p>
+                      <p class="text-[11px] text-ink-muted truncate">{{ theme.origin }}</p>
                     </div>
                   </label>
-
-                  <a
-                    [routerLink]="['/plantilla', theme.id]"
-                    [attr.aria-label]="'Abrir plantilla de ' + theme.name"
-                    title="Abrir plantilla"
-                    class="shrink-0 border-s border-border px-2.5 flex items-center justify-center gap-1 text-[11px] font-semibold text-accent hover:bg-surface transition-colors"
-                  >
-                    <span>Ver</span>
-                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                      <path d="M7 17L17 7M9 7h8v8" />
-                    </svg>
-                  </a>
+                  <a [routerLink]="['/plantilla', theme.id]">Ver</a>
                 </div>
               }
             </div>
           </fieldset>
+          -->
         </div>
       </aside>
     </div>

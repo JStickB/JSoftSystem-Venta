@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ColorSchemePreference, ThemeId } from '../../../../core/models/theme.model';
 import { ThemeService } from '../../../../core/services/theme.service';
@@ -21,13 +21,14 @@ export class LoginPage {
   private readonly doc = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pageTitle = inject(Title);
+  private readonly router = inject(Router);
 
   protected readonly emailInput = viewChild<ElementRef<HTMLInputElement>>('emailInput');
   protected readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
   protected readonly resetDialog = viewChild<ElementRef<HTMLDialogElement>>('resetDialog');
 
-  protected readonly email = signal('');
-  protected readonly password = signal('');
+  protected readonly email = signal('admin@jsoft.pe');
+  protected readonly password = signal('jsoft2026');
   protected readonly rememberMe = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly isSubmitting = signal(false);
@@ -127,7 +128,8 @@ export class LoginPage {
       this.isSubmitting.set(false);
       this.authService.signInDemo(this.email());
       this.liveAnnouncement.set(`Sesión iniciada como ${this.email().trim()}`);
-    }, 350);
+      void this.router.navigateByUrl('/dashboard');
+    }, 250);
   }
 
   protected signOutDemo(): void {

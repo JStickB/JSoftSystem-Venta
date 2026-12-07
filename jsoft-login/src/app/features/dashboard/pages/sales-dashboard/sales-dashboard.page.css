@@ -1,0 +1,205 @@
+.dashboard-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  min-block-size: 100dvh;
+}
+
+@media (min-width: 1024px) {
+  .dashboard-shell {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+
+  .dashboard-shell.sidebar-hidden {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dashboard-sidebar {
+  overscroll-behavior: contain;
+}
+
+.dashboard-main {
+  min-inline-size: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Responsive + Sortable Sales Table (responsive-table + sortable-table guides) */
+.sales-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(500px, 72dvh);
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  border-radius: 1rem;
+  border: 1px solid var(--theme-border);
+  background-color: var(--theme-surface);
+}
+
+.sales-table {
+  inline-size: 100%;
+  min-inline-size: 660px;
+  border-collapse: separate;
+  border-spacing: 0;
+  --col-1: 'Comprobante';
+  --col-2: 'Cliente';
+  --col-3: 'Pago / Local';
+  --col-4: 'Total';
+  --col-5: 'Pendiente';
+  --col-6: 'Estado';
+}
+
+.sales-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--theme-surface-muted);
+}
+
+.sales-table th,
+.sales-table td {
+  border-block-end: 1px solid var(--theme-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.sales-table thead th:not(:has(> button)),
+.sales-table td {
+  padding: 0.75rem 0.9rem;
+}
+
+.sales-table thead th:has(> button) {
+  padding: 0;
+}
+
+.sales-table thead th > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0.75rem 0.9rem;
+  font-weight: 700;
+  text-align: start;
+  cursor: pointer;
+}
+
+.sales-table thead th > button:hover {
+  background-color: var(--theme-accent-soft);
+}
+
+.sales-table thead th .sort-icon {
+  opacity: 0.45;
+  transition: transform 150ms ease, opacity 150ms ease;
+}
+
+.sales-table thead th[aria-sort] .sort-icon {
+  opacity: 1;
+  color: var(--theme-accent);
+}
+
+.sales-table thead th[aria-sort='descending'] .sort-icon {
+  transform: rotate(180deg);
+}
+
+.sales-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  padding: 0.75rem 0.9rem;
+  background-color: var(--theme-surface);
+  font-weight: 600;
+}
+
+.sales-table tbody tr:hover td,
+.sales-table tbody tr:hover th {
+  background-color: var(--theme-surface-muted);
+}
+
+@container (width < 600px) {
+  .sales-table {
+    min-inline-size: 0;
+  }
+
+  .sales-table,
+  .sales-table thead,
+  .sales-table tbody,
+  .sales-table tr,
+  .sales-table th,
+  .sales-table td {
+    display: block;
+  }
+
+  .sales-table thead {
+    display: none;
+  }
+
+  .sales-table tbody tr {
+    margin: 0.75rem;
+    border: 1px solid var(--theme-border);
+    border-radius: 0.875rem;
+    overflow: hidden;
+    background-color: var(--theme-surface);
+  }
+
+  .sales-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--theme-surface-muted);
+    border-block-end: 1px solid var(--theme-border);
+  }
+
+  .sales-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0.9rem;
+  }
+
+  .sales-table td:last-child {
+    border-block-end: 0;
+  }
+
+  .sales-table td:nth-child(2)::before {
+    content: var(--col-2) ': ';
+    font-weight: 600;
+    color: var(--theme-ink-muted);
+  }
+
+  .sales-table td:nth-child(3)::before {
+    content: var(--col-3) ': ';
+    font-weight: 600;
+    color: var(--theme-ink-muted);
+  }
+
+  .sales-table td:nth-child(4)::before {
+    content: var(--col-4) ': ';
+    font-weight: 600;
+    color: var(--theme-ink-muted);
+  }
+
+  .sales-table td:nth-child(5)::before {
+    content: var(--col-5) ': ';
+    font-weight: 600;
+    color: var(--theme-ink-muted);
+  }
+
+  .sales-table td:nth-child(6)::before {
+    content: var(--col-6) ': ';
+    font-weight: 600;
+    color: var(--theme-ink-muted);
+  }
+}
+
+@media (forced-colors: active) {
+  .sales-table-wrapper {
+    border: 1px solid ButtonBorder !important;
+  }
+}

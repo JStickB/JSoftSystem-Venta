@@ -12,10 +12,13 @@
       if (scheme === 'light' || scheme === 'dark') {
         document.querySelector('meta[name="color-scheme"]').content = scheme;
       }
+      /* Multi-theme storage restoration commented for final Aurora Cobalto design:
       var savedTheme = localStorage.getItem('jsoft-theme-id');
       if (savedTheme) {
         document.documentElement.dataset.theme = savedTheme;
       }
+      */
+      document.documentElement.dataset.theme = 'aurora-cobalt';
     } catch (e) {}
   </script>
   <link rel="icon" type="image/x-icon" href="favicon.ico">

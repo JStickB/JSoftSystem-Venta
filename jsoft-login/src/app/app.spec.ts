@@ -29,7 +29,7 @@ describe('AppComponent', () => {
     }).compileComponents();
   });
 
-  it('should create the app and render login with links to all 8 templates', async () => {
+  it('should create the app and render final Aurora Cobalto login without theme selector', async () => {
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(AppComponent);
     await router.navigateByUrl('/');
@@ -38,15 +38,11 @@ describe('AppComponent', () => {
 
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Iniciar sesión');
-    expect(compiled.querySelectorAll('input[name="login-theme"]').length).toBe(LOGIN_THEMES.length);
-
-    for (const theme of LOGIN_THEMES) {
-      const link = compiled.querySelector(`a[href="/plantilla/${theme.id}"]`);
-      expect(link).toBeTruthy();
-    }
+    expect(document.documentElement.dataset['theme']).toBe('aurora-cobalt');
+    expect(compiled.querySelectorAll('input[name="login-theme"]').length).toBe(0);
   });
 
-  it('should switch theme and color scheme mode on login', async () => {
+  it('should switch color scheme mode on login while keeping Aurora Cobalto locked', async () => {
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(AppComponent);
     await router.navigateByUrl('/');
@@ -54,28 +50,24 @@ describe('AppComponent', () => {
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    const violetRadio = compiled.querySelector('#theme-electric-violet') as HTMLInputElement;
-    violetRadio.click();
-    fixture.detectChanges();
-    expect(document.documentElement.dataset['theme']).toBe('electric-violet');
-
     const darkRadio = compiled.querySelector('#scheme-dark') as HTMLInputElement;
     darkRadio.click();
     fixture.detectChanges();
+    expect(document.documentElement.dataset['theme']).toBe('aurora-cobalt');
     const meta = document.querySelector('meta[name="color-scheme"]') as HTMLMetaElement | null;
     expect(meta?.content).toBe('dark');
   });
 
-  it('should navigate to a theme template and render controls + sortable table', async () => {
+  it('should keep Aurora Cobalto locked when visiting template route and render controls + sortable table', async () => {
     const router = TestBed.inject(Router);
     const fixture = TestBed.createComponent(AppComponent);
-    await router.navigateByUrl('/plantilla/crimson-rose');
+    await router.navigateByUrl('/plantilla/aurora-cobalt');
     fixture.detectChanges();
     await fixture.whenStable();
 
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(document.documentElement.dataset['theme']).toBe('crimson-rose');
-    expect(compiled.querySelector('h1')?.textContent).toContain('Plantilla Carmesí Rosa');
+    expect(document.documentElement.dataset['theme']).toBe('aurora-cobalt');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Plantilla Aurora Cobalto');
     expect(compiled.querySelector('select#tpl-env')).toBeTruthy();
     expect(compiled.querySelector('input[type="range"]#tpl-range')).toBeTruthy();
     expect(compiled.querySelector('table.template-table')).toBeTruthy();
@@ -107,5 +99,33 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     expect(passwordInput.type).toBe('text');
     expect(showPasswordBtn.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('should navigate from login to sales dashboard on submit and render schema metrics', async () => {
+    const router = TestBed.inject(Router);
+    const fixture = TestBed.createComponent(AppComponent);
+    await router.navigateByUrl('/');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    const submitBtn = compiled.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(submitBtn).toBeTruthy();
+
+    submitBtn.click();
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(router.url).toBe('/dashboard');
+    expect(compiled.querySelector('h1')?.textContent).toContain('Panel de Control Comercial');
+    expect(compiled.querySelector('table.sales-table')).toBeTruthy();
+
+    const toggleBtn = compiled.querySelector('header button[aria-controls="dashboard-sidebar"]:not(.lg\\:hidden)') as HTMLButtonElement;
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+    toggleBtn.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('.dashboard-shell')?.classList.contains('sidebar-hidden')).toBe(true);
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
   });
 });

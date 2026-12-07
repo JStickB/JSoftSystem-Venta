@@ -473,6 +473,30 @@ body {
   outline-offset: 2px;
 }
 
+.ambient-canvas {
+  background-color: var(--theme-canvas);
+  background-image:
+    radial-gradient(48rem 48rem at 12% 8%, var(--theme-glow-a), transparent 65%),
+    radial-gradient(42rem 42rem at 90% 92%, var(--theme-glow-b), transparent 65%);
+}
+
+.theme-card {
+  border-radius: var(--t-card-radius, 1.5rem);
+}
+
+.theme-panel-card {
+  background: var(--theme-panel-gradient);
+}
+
+.brand-select-compact {
+  min-height: 40px !important;
+  inline-size: max-content;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
 :where(a:any-link, button, input, select, textarea, summary):focus-visible {
   outline: 3px solid var(--theme-ring);
   outline-offset: 2px;

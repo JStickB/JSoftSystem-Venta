@@ -1,0 +1,1075 @@
+import { computed, Injectable, signal } from '@angular/core';
+import {
+  DailySeriesPoint,
+  DeprecatedTableSummary,
+  InstallmentRecord,
+  KardexMovement,
+  PaymentMethodInfo,
+  PaymentTransaction,
+  PeriodFilter,
+  ProductInventoryItem,
+  PurchaseOrderRecord,
+  SalesReceipt,
+  SchemaTableSummary,
+  StoreBranch,
+} from '../models/sales-schema.model';
+
+const INITIAL_BRANCHES: readonly StoreBranch[] = [
+  {
+    idLocal: 1,
+    descLocal: 'Sede Central Miraflores',
+    distrito: 'Miraflores, Lima',
+    direccion: 'Av. José Pardo 640',
+    almacenId: 101,
+    descAlmacen: 'Almacén Central Lima',
+  },
+  {
+    idLocal: 2,
+    descLocal: 'Tienda MegaPlaza Norte',
+    distrito: 'Independencia, Lima',
+    direccion: 'Av. Alfredo Mendiola 3698',
+    almacenId: 102,
+    descAlmacen: 'Almacén Norte',
+  },
+  {
+    idLocal: 3,
+    descLocal: 'Sucursal Arequipa Cayma',
+    distrito: 'Cayma, Arequipa',
+    direccion: 'Av. Ejército 793',
+    almacenId: 103,
+    descAlmacen: 'Almacén Sur',
+  },
+];
+
+const INITIAL_PAYMENT_METHODS: readonly PaymentMethodInfo[] = [
+  { idMediPago: 1, descMedioPago: 'Yape / Plin QR', hasQr: true, isDefault: true },
+  { idMediPago: 2, descMedioPago: 'Transferencia Bancaria', hasQr: false, isDefault: false },
+  { idMediPago: 3, descMedioPago: 'Tarjeta POS Visa/MC', hasQr: false, isDefault: false },
+  { idMediPago: 4, descMedioPago: 'Efectivo Caja', hasQr: false, isDefault: false },
+];
+
+const INITIAL_PRODUCTS: readonly ProductInventoryItem[] = [
+  {
+    idProducto: 'prod-001',
+    codigoProducto: 'LAP-LEN-T14',
+    codigoBarra: '7751200011042',
+    descProducto: 'Laptop Lenovo ThinkPad E14 Gen 6',
+    categoriaPadre: 'Tecnología',
+    categoriaHija: 'Cómputo Empresarial',
+    marca: 'Lenovo',
+    unidadMedida: 'UND',
+    tallaOEspecificacion: '14" / 16GB',
+    color: 'Negro Grafito',
+    precioVenta: 3490.0,
+    precioCosto: 2740.0,
+    idLocal: 1,
+    idAlmacen: 101,
+    stockActual: 4,
+    stockMinimo: 6,
+    ofertaActiva: 'Campaña Corporativa Q4',
+    porcentajeOferta: 8,
+  },
+  {
+    idProducto: 'prod-002',
+    codigoProducto: 'MON-DEL-27Q',
+    codigoBarra: '7751200011097',
+    descProducto: 'Monitor Dell UltraSharp 27" QHD',
+    categoriaPadre: 'Tecnología',
+    categoriaHija: 'Monitores',
+    marca: 'Dell',
+    unidadMedida: 'UND',
+    tallaOEspecificacion: '27 pulgadas',
+    color: 'Plata / Negro',
+    precioVenta: 1680.0,
+    precioCosto: 1290.0,
+    idLocal: 1,
+    idAlmacen: 101,
+    stockActual: 14,
+    stockMinimo: 5,
+  },
+  {
+    idProducto: 'prod-003',
+    codigoProducto: 'IMP-EPS-L55',
+    codigoBarra: '7751200011189',
+    descProducto: 'Impresora Multifunción Epson EcoTank L5590',
+    categoriaPadre: 'Redes y POS',
+    categoriaHija: 'Impresión y POS',
+    marca: 'Epson',
+    unidadMedida: 'UND',
+    tallaOEspecificacion: 'Wi-Fi / ADF',
+    color: 'Negro',
+    precioVenta: 1120.0,
+    precioCosto: 860.0,
+    idLocal: 2,
+    idAlmacen: 102,
+    stockActual: 3,
+    stockMinimo: 5,
+    ofertaActiva: 'Bono Proveedor Epson',
+    porcentajeOferta: 5,
+  },
+  {
+    idProducto: 'prod-004',
+    codigoProducto: 'SIL-ERG-PRO',
+    codigoBarra: '7751200011226',
+    descProducto: 'Silla Ergonómica ErgonPro Mesh Lumbar',
+    categoriaPadre: 'Mobiliario',
+    categoriaHija: 'Sillas Ejecutivas',
+    marca: 'ErgonPro',
+    unidadMedida: 'UND',
+    tallaOEspecificacion: 'Estándar',
+    color: 'Azul Cobalto',
+    precioVenta: 790.0,
+    precioCosto: 510.0,
+    idLocal: 1,
+    idAlmacen: 101,
+    stockActual: 19,
+    stockMinimo: 8,
+  },
+  {
+    idProducto: 'prod-005',
+    codigoProducto: 'PER-LOG-MX3',
+    codigoBarra: '7751200011349',
+    descProducto: 'Mouse Inalámbrico Logitech MX Master 3S',
+    categoriaPadre: 'Tecnología',
+    categoriaHija: 'Periféricos',
+    marca: 'Logitech',
+    unidadMedida: 'UND',
+    tallaOEspecificacion: '8000 DPI',
+    color: 'Grafito',
+    precioVenta: 429.0,
+    precioCosto: 305.0,
+    idLocal: 2,
+    idAlmacen: 102,
+    stockActual: 2,
+    stockMinimo: 10,
+  },
+  {
+    idProducto: 'prod-006',
+    codigoProducto: 'POS-TER-80M',
+    codigoBarra: '7751200011479',
+    descProducto: 'Impresora Térmica POS 80mm USB + Red',
+    categoriaPadre: 'Redes y POS',
+    categoriaHija: 'Puntos de Venta',
+    marca: 'Epson',
+    unidadMedida: 'UND',
+    tallaOEspecificacion: '80 mm',
+    color: 'Negro Mate',
+    precioVenta: 640.0,
+    precioCosto: 445.0,
+    idLocal: 3,
+    idAlmacen: 103,
+    stockActual: 5,
+    stockMinimo: 6,
+  },
+  {
+    idProducto: 'prod-007',
+    codigoProducto: 'RED-TPL-AX5',
+    codigoBarra: '7751200011585',
+    descProducto: 'Router Empresarial TP-Link Omada Wi-Fi 6',
+    categoriaPadre: 'Redes y POS',
+    categoriaHija: 'Conectividad',
+    marca: 'TP-Link',
+    unidadMedida: 'CJA',
+    tallaOEspecificacion: 'AX3000',
+    color: 'Blanco',
+    precioVenta: 560.0,
+    precioCosto: 400.0,
+    idLocal: 3,
+    idAlmacen: 103,
+    stockActual: 12,
+    stockMinimo: 4,
+  },
+];
+
+const INITIAL_RECEIPTS: readonly SalesReceipt[] = [
+  {
+    idComprobante: 'comp-2026-0841',
+    tipoDocumento: 'FAC',
+    tipoDocumentoDesc: 'Factura Electrónica',
+    numeroComprobante: 'F001-000841',
+    idCliente: 'cli-01',
+    clienteNombre: 'Inversiones Andinas S.A.C.',
+    clienteDocumento: '20548912031',
+    tipoPersona: 'JUR',
+    fechaEmision: '2026-12-06',
+    horaEmision: '19:42',
+    periodBucket: 'today',
+    importeSubTotal: 7850.85,
+    importeIgv: 1413.15,
+    importeTotal: 9264.0,
+    idMediPago: 2,
+    medioPagoNombre: 'Transferencia Bancaria',
+    tipoPago: 'CRE',
+    montoInicial: 3264.0,
+    importePendiente: 6000.0,
+    estado: 'ACT',
+    idLocal: 1,
+    localNombre: 'Sede Central Miraflores',
+    vendedorCodigo: 'VEND-01',
+    detalles: [
+      {
+        idProducto: 'prod-001',
+        codigoProducto: 'LAP-LEN-T14',
+        descProducto: 'Laptop Lenovo ThinkPad E14 Gen 6',
+        cantidad: 2,
+        precioUnitario: 3490.0,
+        porcentajeDescuento: 5,
+        importeDescuento: 349.0,
+        porcentajeDescuentoProveedor: 3,
+        importeDescuentoProveedor: 209.4,
+        importeDescuentoTotal: 558.4,
+        importeFinal: 6421.6,
+      },
+      {
+        idProducto: 'prod-004',
+        codigoProducto: 'SIL-ERG-PRO',
+        descProducto: 'Silla Ergonómica ErgonPro Mesh Lumbar',
+        cantidad: 4,
+        precioUnitario: 790.0,
+        porcentajeDescuento: 10,
+        importeDescuento: 317.6,
+        porcentajeDescuentoProveedor: 0,
+        importeDescuentoProveedor: 0,
+        importeDescuentoTotal: 317.6,
+        importeFinal: 2842.4,
+      },
+    ],
+  },
+  {
+    idComprobante: 'comp-2026-0840',
+    tipoDocumento: 'BOL',
+    tipoDocumentoDesc: 'Boleta de Venta',
+    numeroComprobante: 'B001-002319',
+    idCliente: 'cli-02',
+    clienteNombre: 'Valeria Mendoza Paredes',
+    clienteDocumento: '46819204',
+    tipoPersona: 'NAT',
+    fechaEmision: '2026-12-06',
+    horaEmision: '17:15',
+    periodBucket: 'today',
+    importeSubTotal: 1423.73,
+    importeIgv: 256.27,
+    importeTotal: 1680.0,
+    idMediPago: 1,
+    medioPagoNombre: 'Yape / Plin QR',
+    tipoPago: 'CON',
+    montoInicial: 1680.0,
+    importePendiente: 0,
+    estado: 'PAG',
+    idLocal: 1,
+    localNombre: 'Sede Central Miraflores',
+    vendedorCodigo: 'VEND-02',
+    detalles: [
+      {
+        idProducto: 'prod-002',
+        codigoProducto: 'MON-DEL-27Q',
+        descProducto: 'Monitor Dell UltraSharp 27" QHD',
+        cantidad: 1,
+        precioUnitario: 1680.0,
+        porcentajeDescuento: 0,
+        importeDescuento: 0,
+        porcentajeDescuentoProveedor: 0,
+        importeDescuentoProveedor: 0,
+        importeDescuentoTotal: 0,
+        importeFinal: 1680.0,
+      },
+    ],
+  },
+  {
+    idComprobante: 'comp-2026-0839',
+    tipoDocumento: 'FAC',
+    tipoDocumentoDesc: 'Factura Electrónica',
+    numeroComprobante: 'F002-000514',
+    idCliente: 'cli-03',
+    clienteNombre: 'Clínica San Gabriel E.I.R.L.',
+    clienteDocumento: '20601944218',
+    tipoPersona: 'JUR',
+    fechaEmision: '2026-12-06',
+    horaEmision: '14:08',
+    periodBucket: 'today',
+    importeSubTotal: 2561.02,
+    importeIgv: 460.98,
+    importeTotal: 3022.0,
+    idMediPago: 3,
+    medioPagoNombre: 'Tarjeta POS Visa/MC',
+    tipoPago: 'CON',
+    montoInicial: 3022.0,
+    importePendiente: 0,
+    estado: 'PAG',
+    idLocal: 2,
+    localNombre: 'Tienda MegaPlaza Norte',
+    vendedorCodigo: 'VEND-04',
+    detalles: [
+      {
+        idProducto: 'prod-003',
+        codigoProducto: 'IMP-EPS-L55',
+        descProducto: 'Impresora Multifunción Epson EcoTank L5590',
+        cantidad: 2,
+        precioUnitario: 1120.0,
+        porcentajeDescuento: 0,
+        importeDescuento: 0,
+        porcentajeDescuentoProveedor: 5,
+        importeDescuentoProveedor: 112.0,
+        importeDescuentoTotal: 112.0,
+        importeFinal: 2128.0,
+      },
+      {
+        idProducto: 'prod-005',
+        codigoProducto: 'PER-LOG-MX3',
+        descProducto: 'Mouse Inalámbrico Logitech MX Master 3S',
+        cantidad: 2,
+        precioUnitario: 429.0,
+        porcentajeDescuento: 0,
+        importeDescuento: 0,
+        porcentajeDescuentoProveedor: 0,
+        importeDescuentoProveedor: 0,
+        importeDescuentoTotal: 0,
+        importeFinal: 858.0,
+      },
+    ],
+  },
+  {
+    idComprobante: 'comp-2026-0838',
+    tipoDocumento: 'FAC',
+    tipoDocumentoDesc: 'Factura Electrónica',
+    numeroComprobante: 'F003-000192',
+    idCliente: 'cli-04',
+    clienteNombre: 'Distribuidora Sur Logistics S.A.',
+    clienteDocumento: '20451988341',
+    tipoPersona: 'JUR',
+    fechaEmision: '2026-12-05',
+    horaEmision: '16:50',
+    periodBucket: 'week',
+    importeSubTotal: 3050.85,
+    importeIgv: 549.15,
+    importeTotal: 3600.0,
+    idMediPago: 2,
+    medioPagoNombre: 'Transferencia Bancaria',
+    tipoPago: 'CRE',
+    montoInicial: 1200.0,
+    importePendiente: 2400.0,
+    estado: 'ACT',
+    idLocal: 3,
+    localNombre: 'Sucursal Arequipa Cayma',
+    vendedorCodigo: 'VEND-05',
+    detalles: [
+      {
+        idProducto: 'prod-006',
+        codigoProducto: 'POS-TER-80M',
+        descProducto: 'Impresora Térmica POS 80mm USB + Red',
+        cantidad: 3,
+        precioUnitario: 640.0,
+        porcentajeDescuento: 0,
+        importeDescuento: 0,
+        porcentajeDescuentoProveedor: 0,
+        importeDescuentoProveedor: 0,
+        importeDescuentoTotal: 0,
+        importeFinal: 1920.0,
+      },
+      {
+        idProducto: 'prod-007',
+        codigoProducto: 'RED-TPL-AX5',
+        descProducto: 'Router Empresarial TP-Link Omada Wi-Fi 6',
+        cantidad: 3,
+        precioUnitario: 560.0,
+        porcentajeDescuento: 0,
+        importeDescuento: 0,
+        porcentajeDescuentoProveedor: 0,
+        importeDescuentoProveedor: 0,
+        importeDescuentoTotal: 0,
+        importeFinal: 1680.0,
+      },
+    ],
+  },
+  {
+    idComprobante: 'comp-2026-0837',
+    tipoDocumento: 'BOL',
+    tipoDocumentoDesc: 'Boleta de Venta',
+    numeroComprobante: 'B002-001804',
+    idCliente: 'cli-05',
+    clienteNombre: 'Carlos Quiroz Navarro',
+    clienteDocumento: '71904412',
+    tipoPersona: 'NAT',
+    fechaEmision: '2026-12-04',
+    horaEmision: '11:25',
+    periodBucket: 'week',
+    importeSubTotal: 1032.2,
+    importeIgv: 185.8,
+    importeTotal: 1218.0,
+    idMediPago: 4,
+    medioPagoNombre: 'Efectivo Caja',
+    tipoPago: 'CON',
+    montoInicial: 1218.0,
+    importePendiente: 0,
+    estado: 'PAG',
+    idLocal: 2,
+    localNombre: 'Tienda MegaPlaza Norte',
+    vendedorCodigo: 'VEND-04',
+    detalles: [
+      {
+        idProducto: 'prod-004',
+        codigoProducto: 'SIL-ERG-PRO',
+        descProducto: 'Silla Ergonómica ErgonPro Mesh Lumbar',
+        cantidad: 1,
+        precioUnitario: 790.0,
+        porcentajeDescuento: 0,
+        importeDescuento: 0,
+        porcentajeDescuentoProveedor: 0,
+        importeDescuentoProveedor: 0,
+        importeDescuentoTotal: 0,
+        importeFinal: 790.0,
+      },
+      {
+        idProducto: 'prod-005',
+        codigoProducto: 'PER-LOG-MX3',
+        descProducto: 'Mouse Inalámbrico Logitech MX Master 3S',
+        cantidad: 1,
+        precioUnitario: 429.0,
+        porcentajeDescuento: 0,
+        importeDescuento: 1.0,
+        porcentajeDescuentoProveedor: 0,
+        importeDescuentoProveedor: 0,
+        importeDescuentoTotal: 1.0,
+        importeFinal: 428.0,
+      },
+    ],
+  },
+  {
+    idComprobante: 'comp-2026-0825',
+    tipoDocumento: 'FAC',
+    tipoDocumentoDesc: 'Factura Electrónica',
+    numeroComprobante: 'F001-000825',
+    idCliente: 'cli-06',
+    clienteNombre: 'Constructora Horizonte S.A.',
+    clienteDocumento: '20118745009',
+    tipoPersona: 'JUR',
+    fechaEmision: '2026-11-24',
+    horaEmision: '10:15',
+    periodBucket: 'month',
+    importeSubTotal: 8872.88,
+    importeIgv: 1597.12,
+    importeTotal: 10470.0,
+    idMediPago: 2,
+    medioPagoNombre: 'Transferencia Bancaria',
+    tipoPago: 'CRE',
+    montoInicial: 4470.0,
+    importePendiente: 3000.0,
+    estado: 'ACT',
+    idLocal: 1,
+    localNombre: 'Sede Central Miraflores',
+    vendedorCodigo: 'VEND-01',
+    detalles: [
+      {
+        idProducto: 'prod-001',
+        codigoProducto: 'LAP-LEN-T14',
+        descProducto: 'Laptop Lenovo ThinkPad E14 Gen 6',
+        cantidad: 3,
+        precioUnitario: 3490.0,
+        porcentajeDescuento: 0,
+        importeDescuento: 0,
+        porcentajeDescuentoProveedor: 0,
+        importeDescuentoProveedor: 0,
+        importeDescuentoTotal: 0,
+        importeFinal: 10470.0,
+      },
+    ],
+  },
+];
+
+const INITIAL_INSTALLMENTS: readonly InstallmentRecord[] = [
+  {
+    idCuota: 'cuo-01',
+    idComprobante: 'comp-2026-0825',
+    numeroComprobante: 'F001-000825',
+    clienteNombre: 'Constructora Horizonte S.A.',
+    numeroCuota: 1,
+    importeValorCuota: 3000.0,
+    fechaEmision: '2026-11-24',
+    fechaVencimiento: '2026-12-01',
+    estado: 'VEN',
+    mora: 45.0,
+  },
+  {
+    idCuota: 'cuo-02',
+    idComprobante: 'comp-2026-0841',
+    numeroComprobante: 'F001-000841',
+    clienteNombre: 'Inversiones Andinas S.A.C.',
+    numeroCuota: 1,
+    importeValorCuota: 3000.0,
+    fechaEmision: '2026-12-06',
+    fechaVencimiento: '2026-12-20',
+    estado: 'PEN',
+    mora: 0,
+  },
+  {
+    idCuota: 'cuo-03',
+    idComprobante: 'comp-2026-0841',
+    numeroComprobante: 'F001-000841',
+    clienteNombre: 'Inversiones Andinas S.A.C.',
+    numeroCuota: 2,
+    importeValorCuota: 3000.0,
+    fechaEmision: '2026-12-06',
+    fechaVencimiento: '2027-01-05',
+    estado: 'PEN',
+    mora: 0,
+  },
+  {
+    idCuota: 'cuo-04',
+    idComprobante: 'comp-2026-0838',
+    numeroComprobante: 'F003-000192',
+    clienteNombre: 'Distribuidora Sur Logistics S.A.',
+    numeroCuota: 1,
+    importeValorCuota: 1200.0,
+    fechaEmision: '2026-12-05',
+    fechaVencimiento: '2026-12-19',
+    estado: 'PEN',
+    mora: 0,
+  },
+  {
+    idCuota: 'cuo-05',
+    idComprobante: 'comp-2026-0838',
+    numeroComprobante: 'F003-000192',
+    clienteNombre: 'Distribuidora Sur Logistics S.A.',
+    numeroCuota: 2,
+    importeValorCuota: 1200.0,
+    fechaEmision: '2026-12-05',
+    fechaVencimiento: '2027-01-04',
+    estado: 'PEN',
+    mora: 0,
+  },
+  {
+    idCuota: 'cuo-06',
+    idComprobante: 'comp-2026-0825',
+    numeroComprobante: 'F001-000825',
+    clienteNombre: 'Constructora Horizonte S.A.',
+    numeroCuota: 0,
+    importeValorCuota: 3000.0,
+    fechaEmision: '2026-11-24',
+    fechaVencimiento: '2026-11-28',
+    estado: 'PAG',
+    mora: 0,
+  },
+];
+
+const INITIAL_PAYMENTS: readonly PaymentTransaction[] = [
+  {
+    idPago: 'pag-901',
+    idComprobante: 'comp-2026-0840',
+    idCuota: null,
+    numeroComprobante: 'B001-002319',
+    importePago: 1680.0,
+    fechaPago: '2026-12-06 17:15',
+    idMediPago: 1,
+    medioPagoNombre: 'Yape / Plin QR',
+    nroOperacion: 'YP-88349201',
+  },
+  {
+    idPago: 'pag-902',
+    idComprobante: 'comp-2026-0839',
+    idCuota: null,
+    numeroComprobante: 'F002-000514',
+    importePago: 3022.0,
+    fechaPago: '2026-12-06 14:09',
+    idMediPago: 3,
+    medioPagoNombre: 'Tarjeta POS Visa/MC',
+    nroOperacion: 'POS-441029',
+  },
+  {
+    idPago: 'pag-903',
+    idComprobante: 'comp-2026-0841',
+    idCuota: null,
+    numeroComprobante: 'F001-000841',
+    importePago: 3264.0,
+    fechaPago: '2026-12-06 19:45',
+    idMediPago: 2,
+    medioPagoNombre: 'Transferencia Bancaria',
+    nroOperacion: 'BCP-193-8829104',
+  },
+  {
+    idPago: 'pag-904',
+    idComprobante: 'comp-2026-0825',
+    idCuota: 'cuo-06',
+    numeroComprobante: 'F001-000825',
+    importePago: 3000.0,
+    fechaPago: '2026-11-28 11:10',
+    idMediPago: 2,
+    medioPagoNombre: 'Transferencia Bancaria',
+    nroOperacion: 'BBVA-7721903',
+  },
+];
+
+const INITIAL_KARDEX: readonly KardexMovement[] = [
+  {
+    idKardex: 512,
+    idLocal: 1,
+    localNombre: 'Sede Central Miraflores',
+    idProducto: 'prod-001',
+    productoDesc: 'Laptop Lenovo ThinkPad E14 Gen 6',
+    tipoKardex: 'S',
+    motivo: 'Salida por Venta Factura',
+    tipoDocumento: 'FAC',
+    numeroDocumento: 'F001-000841',
+    fechaMovimiento: '2026-12-06 19:42',
+    cantidad: 2,
+    precioCosto: 2740.0,
+    precioTotal: 5480.0,
+    existenciaResultante: 4,
+  },
+  {
+    idKardex: 511,
+    idLocal: 1,
+    localNombre: 'Sede Central Miraflores',
+    idProducto: 'prod-004',
+    productoDesc: 'Silla Ergonómica ErgonPro Mesh Lumbar',
+    tipoKardex: 'S',
+    motivo: 'Salida por Venta Factura',
+    tipoDocumento: 'FAC',
+    numeroDocumento: 'F001-000841',
+    fechaMovimiento: '2026-12-06 19:42',
+    cantidad: 4,
+    precioCosto: 510.0,
+    precioTotal: 2040.0,
+    existenciaResultante: 19,
+  },
+  {
+    idKardex: 510,
+    idLocal: 2,
+    localNombre: 'Tienda MegaPlaza Norte',
+    idProducto: 'prod-003',
+    productoDesc: 'Impresora Multifunción Epson EcoTank L5590',
+    tipoKardex: 'S',
+    motivo: 'Salida por Venta Factura',
+    tipoDocumento: 'FAC',
+    numeroDocumento: 'F002-000514',
+    fechaMovimiento: '2026-12-06 14:08',
+    cantidad: 2,
+    precioCosto: 860.0,
+    precioTotal: 1720.0,
+    existenciaResultante: 3,
+  },
+  {
+    idKardex: 509,
+    idLocal: 1,
+    localNombre: 'Sede Central Miraflores',
+    idProducto: 'prod-002',
+    productoDesc: 'Monitor Dell UltraSharp 27" QHD',
+    tipoKardex: 'E',
+    motivo: 'Ingreso por Orden de Compra',
+    tipoDocumento: 'OC',
+    numeroDocumento: 'OC01-000148',
+    fechaMovimiento: '2026-12-05 09:30',
+    cantidad: 8,
+    precioCosto: 1290.0,
+    precioTotal: 10320.0,
+    existenciaResultante: 15,
+  },
+  {
+    idKardex: 508,
+    idLocal: 3,
+    localNombre: 'Sucursal Arequipa Cayma',
+    idProducto: 'prod-007',
+    productoDesc: 'Router Empresarial TP-Link Omada Wi-Fi 6',
+    tipoKardex: 'E',
+    motivo: 'Ingreso por Orden de Compra',
+    tipoDocumento: 'OC',
+    numeroDocumento: 'OC03-000042',
+    fechaMovimiento: '2026-12-04 16:00',
+    cantidad: 10,
+    precioCosto: 400.0,
+    precioTotal: 4000.0,
+    existenciaResultante: 15,
+  },
+];
+
+const INITIAL_PURCHASE_ORDERS: readonly PurchaseOrderRecord[] = [
+  {
+    idOrdenCompra: 'oc-149',
+    numeroDocumento: 'OC01-000149',
+    proveedorNombre: 'TechWholesale Perú S.A.C.',
+    proveedorRuc: '20512890334',
+    contactoNombre: 'Ricardo Salinas',
+    contactoTelefono: '987451203',
+    distrito: 'San Isidro, Lima',
+    idLocal: 1,
+    almacenNombre: 'Almacén Central Lima',
+    fechaEmision: '2026-12-06',
+    tipoPago: 'Crédito 30 días',
+    subTotal: 13932.2,
+    igv: 2507.8,
+    descuento: 450.0,
+    total: 15990.0,
+    estado: 'APR',
+    itemsCount: 6,
+  },
+  {
+    idOrdenCompra: 'oc-148',
+    numeroDocumento: 'OC01-000148',
+    proveedorNombre: 'Dell Partner Distribution S.A.',
+    proveedorRuc: '20499812011',
+    contactoNombre: 'Lucía Chávez',
+    contactoTelefono: '994120554',
+    distrito: 'Miraflores, Lima',
+    idLocal: 1,
+    almacenNombre: 'Almacén Central Lima',
+    fechaEmision: '2026-12-05',
+    tipoPago: 'Transferencia',
+    subTotal: 8745.76,
+    igv: 1574.24,
+    descuento: 0,
+    total: 10320.0,
+    estado: 'REC',
+    itemsCount: 8,
+  },
+  {
+    idOrdenCompra: 'oc-043',
+    numeroDocumento: 'OC02-000088',
+    proveedorNombre: 'Importadora Global Periféricos S.R.L.',
+    proveedorRuc: '20603318920',
+    contactoNombre: 'Marco Paredes',
+    contactoTelefono: '955801239',
+    distrito: 'Los Olivos, Lima',
+    idLocal: 2,
+    almacenNombre: 'Almacén Norte',
+    fechaEmision: '2026-12-06',
+    tipoPago: 'Contado',
+    subTotal: 4237.29,
+    igv: 762.71,
+    descuento: 180.0,
+    total: 4820.0,
+    estado: 'PEN',
+    itemsCount: 14,
+  },
+];
+
+const DAILY_SERIES: readonly DailySeriesPoint[] = [
+  { label: 'Lun', fullDate: '30 Nov', ventas: 6420, compras: 3100, comprobantesCount: 9 },
+  { label: 'Mar', fullDate: '01 Dic', ventas: 8150, compras: 4200, comprobantesCount: 12 },
+  { label: 'Mié', fullDate: '02 Dic', ventas: 7390, compras: 2800, comprobantesCount: 10 },
+  { label: 'Jue', fullDate: '03 Dic', ventas: 9840, compras: 5400, comprobantesCount: 15 },
+  { label: 'Vie', fullDate: '04 Dic', ventas: 11420, compras: 4000, comprobantesCount: 18 },
+  { label: 'Sáb', fullDate: '05 Dic', ventas: 12960, compras: 10320, comprobantesCount: 21 },
+  { label: 'Hoy', fullDate: '06 Dic', ventas: 13966, compras: 5200, comprobantesCount: 16 },
+];
+
+export const ACTIVE_SCHEMA_TABLES: readonly SchemaTableSummary[] = [
+  {
+    name: 'comprobante',
+    domain: 'Ventas y Facturación',
+    role: 'Cabecera de boletas, facturas y notas con cálculo de subtotal, IGV, total, pago inicial y saldo pendiente.',
+    keyColumns: ['ID_COMPROBANTE', 'TIPO_DOCUMENTO', 'IMPORTE_TOTAL', 'IMPORTE_PENDIENTE', 'ID_LOCAL'],
+    status: 'active',
+  },
+  {
+    name: 'detalle_comprobante',
+    domain: 'Ventas y Facturación',
+    role: 'Ítems vendidos por comprobante con doble trazabilidad de descuento: tienda y descuento asumido por proveedor.',
+    keyColumns: ['ID_COMPROBANTE', 'ID_PRODUCTO', 'IMPORTE_DESCUENTO', 'IMPORTE_DESCUENTO_PROVEEDOR', 'IMPORTE_FINAL'],
+    status: 'active',
+  },
+  {
+    name: 'tipo_documento / categoria_documento',
+    domain: 'Ventas y Facturación',
+    role: 'Series y correlativos automáticos por tipo de documento tributario o identidad.',
+    keyColumns: ['TIPO_DOCUMENTO', 'NUMERO_SERIE', 'NUMERO_CORRELATIVO', 'OP_CATEGORIA_DOCUMENTO'],
+    status: 'active',
+  },
+  {
+    name: 'moneda / factor_conversion_moneda',
+    domain: 'Ventas y Facturación',
+    role: 'Soporte multimoneda (PEN/USD) con tasa de cambio configurable.',
+    keyColumns: ['CO_MONEDA', 'DESC_SIMBOLO_MONEDA', 'IMPORTE_FACTOR_CONVERSION'],
+    status: 'active',
+  },
+  {
+    name: 'cuota / pago',
+    domain: 'Cobranza y Pagos',
+    role: 'Cronograma de créditos por comprobante, control de mora vencida y registro de abonos con nro. de operación.',
+    keyColumns: ['ID_CUOTA', 'FE_VENCIMIENTO', 'MORA', 'IMPORTE_PAGO', 'NRO_OPERACION'],
+    status: 'active',
+  },
+  {
+    name: 'medio_pago / tipo_pago',
+    domain: 'Cobranza y Pagos',
+    role: 'Condición Contado/Crédito y canales de pago incluyendo QR digital (`DESC_IMAGEN_QR`).',
+    keyColumns: ['ID_MEDI_PAGO', 'DESC_IMAGEN_QR', 'CODIGO_TIPO_PAGO'],
+    status: 'active',
+  },
+  {
+    name: 'producto / categoria / marca / unidad_medida',
+    domain: 'Catálogo e Inventario',
+    role: 'Maestro de SKU con código de barras, categoría jerárquica (`ID_CATEGORIA_PADRE`), costo y precio de venta.',
+    keyColumns: ['ID_PRODUCTO', 'CODIGO_BARRA_PRODUCTO', 'IMPORTE_PRECIO_VENTA', 'IMPORTE_PRECIO_COSTO'],
+    status: 'active',
+  },
+  {
+    name: 'oferta / ofertas_productos',
+    domain: 'Catálogo e Inventario',
+    role: 'Descuentos por volumen y rango de fechas sobre productos del catálogo de ventas.',
+    keyColumns: ['ID_OFERTA', 'NUMERO_CANTIDAD_0001', 'NUMERO_PORCENTAJE', 'FE_FINAL'],
+    status: 'active',
+  },
+  {
+    name: 'almacen / local_empresa / local_almacen / producto_almacen',
+    domain: 'Catálogo e Inventario',
+    role: 'Control de existencias por sucursal y almacén con umbral de alerta (`STOCK_MININO` vs `STOCK_ACTUAL`).',
+    keyColumns: ['ID_LOCAL', 'ID_ALMACEN', 'STOCK_ACTUAL', 'STOCK_MININO'],
+    status: 'active',
+  },
+  {
+    name: 'kardex / motivo_movimiento',
+    domain: 'Catálogo e Inventario',
+    role: 'Libro histórico valorizado de entradas, salidas y saldo físico por local y documento.',
+    keyColumns: ['ID_KARDEX', 'TIPO_KARDEX', 'IMPORTE_PRECIO_COSTO', 'LOCAL_CANTIDAD_EXISTENCIA'],
+    status: 'active',
+  },
+  {
+    name: 'proveedor / orden_compra / detalle_orden_compra',
+    domain: 'Compras y Proveedores',
+    role: 'Abastecimiento hacia almacenes locales con costos, IGV y contacto comercial del proveedor.',
+    keyColumns: ['ID_ORDEN_COMPRA', 'ID_PROVEEDOR', 'ID_ALMACEN', 'IMPORTE_TOTAL'],
+    status: 'active',
+  },
+  {
+    name: 'persona / tipo_persona / cliente / telefono / compania_telefonia',
+    domain: 'Personas y Ubicación',
+    role: 'Modelo unificado de persona natural/jurídica para clientes, usuarios y auditoría.',
+    keyColumns: ['ID_PERSONA', 'NUMERO_DOCUMENTO', 'NUMERO_RUC', 'CO_CLIENTE'],
+    status: 'active',
+  },
+  {
+    name: 'departamento / provincia / distrito / cargo / profesion',
+    domain: 'Personas y Ubicación',
+    role: 'Ubigeo jerárquico y catálogos laborales para clientes, locales y contactos.',
+    keyColumns: ['ID_DEPARTAMENTO', 'ID_PROVINCIA', 'ID_DISTRITO'],
+    status: 'active',
+  },
+  {
+    name: 'usuario / perfil / modulo / opcion / operacion / estado',
+    domain: 'Seguridad y Auditoría',
+    role: 'RBAC completo (Módulo → Opción → Operación → Perfil → Usuario) y auditoría global en todas las tablas.',
+    keyColumns: ['ID_USUARIO', 'ID_PERFIL', 'ID_MODULO', 'TI_ESTADO'],
+    status: 'active',
+  },
+];
+
+export const DEPRECATED_SCHEMA_TABLES: readonly DeprecatedTableSummary[] = [
+  { name: 'evento', reason: 'Gestión de eventos/agenda ajena al flujo comercial de ventas.' },
+  { name: 'evento_turno', reason: 'Capacidad y horarios de turnos vinculados únicamente a eventos.' },
+  { name: 'reservacion', reason: 'Reservas por turno y tarifa horaria de atención presencial.' },
+  { name: 'reservacion_detalle', reason: 'Detalle de turnos reservados por reservación.' },
+  { name: 'usuario_evento', reason: 'Tarifario por turno de usuario asignado a eventos.' },
+  { name: 'maid_promocion', reason: 'Asignación de promociones de turnos a personal de atención.' },
+  {
+    name: 'promocion',
+    reason: 'Orientada a paquetes de turnos (`NUMERO_TURNOS_MINIMO`, `IMPORTE_TARIFA_PAQUETE`); para ventas se mantiene `oferta` + `ofertas_productos`.',
+  },
+];
+
+@Injectable({ providedIn: 'root' })
+export class SalesDataService {
+  readonly branches = INITIAL_BRANCHES;
+  readonly paymentMethods = INITIAL_PAYMENT_METHODS;
+  readonly dailySeries = DAILY_SERIES;
+  readonly activeSchemaTables = ACTIVE_SCHEMA_TABLES;
+  readonly deprecatedSchemaTables = DEPRECATED_SCHEMA_TABLES;
+
+  readonly selectedLocalId = signal<number | 'all'>('all');
+  readonly selectedPeriod = signal<PeriodFilter>('month');
+
+  readonly products = signal<ProductInventoryItem[]>([...INITIAL_PRODUCTS]);
+  readonly receipts = signal<SalesReceipt[]>([...INITIAL_RECEIPTS]);
+  readonly installments = signal<InstallmentRecord[]>([...INITIAL_INSTALLMENTS]);
+  readonly payments = signal<PaymentTransaction[]>([...INITIAL_PAYMENTS]);
+  readonly kardex = signal<KardexMovement[]>([...INITIAL_KARDEX]);
+  readonly purchaseOrders = signal<PurchaseOrderRecord[]>([...INITIAL_PURCHASE_ORDERS]);
+
+  readonly filteredReceipts = computed(() => {
+    const localId = this.selectedLocalId();
+    const period = this.selectedPeriod();
+
+    return this.receipts().filter((receipt) => {
+      const matchesLocal = localId === 'all' || receipt.idLocal === localId;
+      const matchesPeriod =
+        period === 'month' ||
+        (period === 'week' && (receipt.periodBucket === 'today' || receipt.periodBucket === 'week')) ||
+        (period === 'today' && receipt.periodBucket === 'today');
+      return matchesLocal && matchesPeriod;
+    });
+  });
+
+  readonly filteredProducts = computed(() => {
+    const localId = this.selectedLocalId();
+    return this.products().filter((p) => localId === 'all' || p.idLocal === localId);
+  });
+
+  readonly lowStockProducts = computed(() =>
+    this.filteredProducts()
+      .filter((p) => p.stockActual <= p.stockMinimo)
+      .sort((a, b) => a.stockActual - a.stockMinimo - (b.stockActual - b.stockMinimo)),
+  );
+
+  readonly filteredKardex = computed(() => {
+    const localId = this.selectedLocalId();
+    return this.kardex().filter((k) => localId === 'all' || k.idLocal === localId);
+  });
+
+  readonly filteredPurchaseOrders = computed(() => {
+    const localId = this.selectedLocalId();
+    return this.purchaseOrders().filter((po) => localId === 'all' || po.idLocal === localId);
+  });
+
+  readonly kpiSummary = computed(() => {
+    const list = this.filteredReceipts();
+    const productMap = new Map(this.products().map((p) => [p.idProducto, p]));
+
+    let totalVentas = 0;
+    let totalIgv = 0;
+    let totalPendiente = 0;
+    let totalDescuentos = 0;
+    let costoEstimado = 0;
+
+    for (const receipt of list) {
+      totalVentas += receipt.importeTotal;
+      totalIgv += receipt.importeIgv;
+      totalPendiente += receipt.importePendiente;
+      for (const item of receipt.detalles) {
+        totalDescuentos += item.importeDescuentoTotal;
+        const prod = productMap.get(item.idProducto);
+        if (prod) {
+          costoEstimado += prod.precioCosto * item.cantidad;
+        }
+      }
+    }
+
+    const baseSinIgv = list.reduce((sum, r) => sum + r.importeSubTotal, 0);
+    const margenBruto = Math.max(0, baseSinIgv - costoEstimado);
+    const margenPorcentaje = baseSinIgv > 0 ? Math.round((margenBruto / baseSinIgv) * 1000) / 10 : 0;
+    const ticketPromedio = list.length > 0 ? totalVentas / list.length : 0;
+
+    return {
+      totalVentas,
+      totalIgv,
+      totalPendiente,
+      totalDescuentos,
+      margenBruto,
+      margenPorcentaje,
+      ticketPromedio,
+      comprobantesCount: list.length,
+    };
+  });
+
+  readonly paymentMethodMix = computed(() => {
+    const list = this.filteredReceipts();
+    const totals = new Map<string, { label: string; amount: number; count: number }>();
+
+    for (const receipt of list) {
+      const current = totals.get(receipt.medioPagoNombre) ?? {
+        label: receipt.medioPagoNombre,
+        amount: 0,
+        count: 0,
+      };
+      current.amount += receipt.importeTotal;
+      current.count += 1;
+      totals.set(receipt.medioPagoNombre, current);
+    }
+
+    const grandTotal = Array.from(totals.values()).reduce((sum, x) => sum + x.amount, 0) || 1;
+    return Array.from(totals.values())
+      .map((entry) => ({
+        ...entry,
+        share: Math.round((entry.amount / grandTotal) * 100),
+      }))
+      .sort((a, b) => b.amount - a.amount);
+  });
+
+  readonly creditHealth = computed(() => {
+    const all = this.installments();
+    const overdue = all.filter((c) => c.estado === 'VEN');
+    const pending = all.filter((c) => c.estado === 'PEN');
+    const paid = all.filter((c) => c.estado === 'PAG');
+
+    return {
+      overdueCount: overdue.length,
+      overdueAmount: overdue.reduce((s, c) => s + c.importeValorCuota + c.mora, 0),
+      moraTotal: overdue.reduce((s, c) => s + c.mora, 0),
+      pendingCount: pending.length,
+      pendingAmount: pending.reduce((s, c) => s + c.importeValorCuota, 0),
+      paidCount: paid.length,
+    };
+  });
+
+  registerInstallmentPayment(idCuota: string, idMediPago: number, nroOperacion: string): void {
+    const target = this.installments().find((c) => c.idCuota === idCuota);
+    if (!target || target.estado === 'PAG') return;
+
+    const method = this.paymentMethods.find((m) => m.idMediPago === idMediPago) ?? this.paymentMethods[0];
+    const paidAmount = target.importeValorCuota + target.mora;
+
+    this.installments.update((items) =>
+      items.map((item) =>
+        item.idCuota === idCuota ? { ...item, estado: 'PAG', mora: 0 } : item,
+      ),
+    );
+
+    this.receipts.update((items) =>
+      items.map((rec) => {
+        if (rec.idComprobante !== target.idComprobante) return rec;
+        const nextPending = Math.max(0, Number((rec.importePendiente - target.importeValorCuota).toFixed(2)));
+        return {
+          ...rec,
+          importePendiente: nextPending,
+          estado: nextPending === 0 ? 'PAG' : rec.estado,
+        };
+      }),
+    );
+
+    const nowLabel = '2026-12-06 22:05';
+    this.payments.update((list) => [
+      {
+        idPago: `pag-${Date.now()}`,
+        idComprobante: target.idComprobante,
+        idCuota: target.idCuota,
+        numeroComprobante: target.numeroComprobante,
+        importePago: paidAmount,
+        fechaPago: nowLabel,
+        idMediPago: method.idMediPago,
+        medioPagoNombre: method.descMedioPago,
+        nroOperacion: nroOperacion.trim() || `OP-${Math.floor(100000 + Math.random() * 900000)}`,
+      },
+      ...list,
+    ]);
+  }
+
+  restockProduct(idProducto: string, qty = 8): void {
+    const product = this.products().find((p) => p.idProducto === idProducto);
+    if (!product) return;
+
+    const nextStock = product.stockActual + qty;
+    this.products.update((items) =>
+      items.map((item) =>
+        item.idProducto === idProducto ? { ...item, stockActual: nextStock } : item,
+      ),
+    );
+
+    const branch = this.branches.find((b) => b.idLocal === product.idLocal);
+    this.kardex.update((entries) => [
+      {
+        idKardex: (entries[0]?.idKardex ?? 512) + 1,
+        idLocal: product.idLocal,
+        localNombre: branch?.descLocal ?? 'Sede Central',
+        idProducto: product.idProducto,
+        productoDesc: product.descProducto,
+        tipoKardex: 'E',
+        motivo: 'Reposición Rápida desde Alerta',
+        tipoDocumento: 'OC',
+        numeroDocumento: `OC0${product.idLocal}-REP`,
+        fechaMovimiento: '2026-12-06 22:05',
+        cantidad: qty,
+        precioCosto: product.precioCosto,
+        precioTotal: product.precioCosto * qty,
+        existenciaResultante: nextStock,
+      },
+      ...entries,
+    ]);
+  }
+}
