@@ -5,6 +5,10 @@ export type DashboardSectionId =
   | 'collections'
   | 'inventory'
   | 'purchases'
+  | 'customers'
+  | 'offers'
+  | 'users'
+  | 'settings'
   | 'schema';
 
 export interface CustomerRecord {

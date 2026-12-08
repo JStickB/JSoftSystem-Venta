@@ -122,9 +122,11 @@ describe('AppComponent', () => {
     expect(compiled.querySelector('h1')?.textContent).toContain('Panel de Control Comercial');
     expect(compiled.querySelector('table.sales-table')).toBeTruthy();
 
-    // Sidebar should have 6 core items (without Registrar venta) and header should have profile + alerts popovers
+    // Sidebar should have 5 grouped sections (9 items) and header should have profile + alerts popovers
+    const sidebarGroupHeaders = compiled.querySelectorAll('#dashboard-sidebar nav p');
     const sidebarNavButtons = compiled.querySelectorAll('#dashboard-sidebar nav button');
-    expect(sidebarNavButtons.length).toBe(6);
+    expect(sidebarGroupHeaders.length).toBe(5);
+    expect(sidebarNavButtons.length).toBe(9);
     expect(compiled.querySelector('header button[popovertarget="user-profile-panel"]')).toBeTruthy();
     expect(compiled.querySelector('header button[popovertarget="header-alerts-panel"]')).toBeTruthy();
     expect(compiled.querySelector('header select')).toBeNull();

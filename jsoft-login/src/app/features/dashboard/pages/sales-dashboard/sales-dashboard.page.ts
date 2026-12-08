@@ -22,7 +22,13 @@ import { SalesDataService } from '../../services/sales-data.service';
 interface NavItem {
   id: DashboardSectionId;
   label: string;
-  tablesHint: string;
+  badge?: string;
+}
+
+interface NavGroup {
+  id: string;
+  label: string;
+  items: readonly NavItem[];
 }
 
 const COLLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
@@ -76,14 +82,75 @@ export class SalesDashboardPage {
   // Schema explorer filter
   protected readonly schemaDomainFilter = signal<string>('ALL');
 
-  protected readonly navItems: readonly NavItem[] = [
-    { id: 'overview', label: 'Resumen comercial', tablesHint: 'comprobante · kardex · cuota' },
-    { id: 'invoices', label: 'Comprobantes y caja', tablesHint: 'comprobante · detalle_comprobante' },
-    { id: 'collections', label: 'Cobranzas y cuotas', tablesHint: 'cuota · pago · medio_pago' },
-    { id: 'inventory', label: 'Inventario y kardex', tablesHint: 'producto_almacen · oferta' },
-    { id: 'purchases', label: 'Compras y proveedores', tablesHint: 'orden_compra · proveedor' },
-    { id: 'schema', label: 'Análisis BD (27 tablas)', tablesHint: 'jsoftsystemventa depurada' },
+  // Customers search filter
+  protected readonly customerSearchQuery = signal('');
+
+  protected readonly navGroups: readonly NavGroup[] = [
+    {
+      id: 'main',
+      label: 'Principal',
+      items: [{ id: 'overview', label: 'Resumen comercial' }],
+    },
+    {
+      id: 'sales',
+      label: 'Ventas y caja',
+      items: [
+        { id: 'invoices', label: 'Comprobantes y caja' },
+        { id: 'collections', label: 'Cobranzas y cuotas' },
+      ],
+    },
+    {
+      id: 'warehouse',
+      label: 'Almacén y compras',
+      items: [
+        { id: 'inventory', label: 'Inventario y kardex' },
+        { id: 'purchases', label: 'Compras y proveedores' },
+      ],
+    },
+    {
+      id: 'commercial',
+      label: 'Gestión comercial',
+      items: [
+        { id: 'customers', label: 'Clientes' },
+        { id: 'offers', label: 'Ofertas y descuentos' },
+      ],
+    },
+    {
+      id: 'system',
+      label: 'Configuración y sistema',
+      items: [
+        { id: 'users', label: 'Usuarios y perfiles' },
+        { id: 'settings', label: 'Locales y catálogos' },
+      ],
+    },
   ];
+
+  protected readonly systemOperators = [
+    {
+      codigo: 'ADMIN01',
+      nombre: 'Carlos Alberto Becerra Rojas',
+      correo: 'admin@jsoft.pe',
+      perfil: 'Administrador General',
+      local: 'Sede Central Miraflores',
+      estado: 'ACT',
+    },
+    {
+      codigo: 'VEND04',
+      nombre: 'Andrea Lucía Paredes Quispe',
+      correo: 'aparedes@jsoft.pe',
+      perfil: 'Cajero / Vendedor de Tienda',
+      local: 'Tienda MegaPlaza Norte',
+      estado: 'ACT',
+    },
+    {
+      codigo: 'VEND05',
+      nombre: 'Diego Martín Huamán Torres',
+      correo: 'dhuaman@jsoft.pe',
+      perfil: 'Cajero / Vendedor de Tienda',
+      local: 'Sucursal Arequipa Cayma',
+      estado: 'ACT',
+    },
+  ] as const;
 
   protected readonly periodOptions: readonly { value: PeriodFilter; label: string }[] = [
     { value: 'today', label: 'Hoy' },
@@ -145,6 +212,26 @@ export class SalesDashboardPage {
           title: 'Compras y proveedores',
           subtitle: 'Órdenes de compra dirigidas a cada almacén',
         };
+      case 'customers':
+        return {
+          title: 'Clientes',
+          subtitle: 'Maestro de personas naturales y jurídicas (DNI / RUC)',
+        };
+      case 'offers':
+        return {
+          title: 'Ofertas y descuentos',
+          subtitle: 'Campañas activas por volumen y bonos de proveedor',
+        };
+      case 'users':
+        return {
+          title: 'Usuarios y perfiles',
+          subtitle: 'Control de acceso RBAC por módulo, opción y operación',
+        };
+      case 'settings':
+        return {
+          title: 'Locales y catálogos',
+          subtitle: 'Sucursales, almacenes, monedas, series y medios de pago',
+        };
       case 'schema':
         return {
           title: 'Análisis BD (27 tablas)',
@@ -195,6 +282,23 @@ export class SalesDashboardPage {
     ...Array.from(new Set(this.salesData.activeSchemaTables.map((t) => t.domain))),
   ]);
 
+  protected readonly filteredCustomers = computed(() => {
+    const q = this.customerSearchQuery().trim().toLowerCase();
+    return this.salesData.customers().filter((c) => {
+      if (!q) return true;
+      return (
+        c.razonSocial.toLowerCase().includes(q) ||
+        c.numeroDocumento.toLowerCase().includes(q) ||
+        c.codigoCliente.toLowerCase().includes(q) ||
+        c.distrito.toLowerCase().includes(q)
+      );
+    });
+  });
+
+  protected readonly activeOfferProducts = computed(() =>
+    this.salesData.products().filter((p) => !!p.ofertaActiva),
+  );
+
   protected readonly filteredSchemaTables = computed(() => {
     const domain = this.schemaDomainFilter();
     if (domain === 'ALL') return this.salesData.activeSchemaTables;
@@ -227,7 +331,8 @@ export class SalesDashboardPage {
   protected selectSection(sectionId: DashboardSectionId): void {
     this.activeSection.set(sectionId);
     this.mobileNavOpen.set(false);
-    const label = this.navItems.find((n) => n.id === sectionId)?.label ?? sectionId;
+    const label =
+      this.navGroups.flatMap((g) => g.items).find((n) => n.id === sectionId)?.label ?? sectionId;
     this.liveAnnouncement.set(`Vista cambiada a ${label}`);
   }
 
