@@ -1,0 +1,835 @@
+<div class="space-y-6">
+  <!-- Single polite live region for POS updates -->
+  <div class="visually-hidden" aria-live="polite" aria-atomic="true">
+    {{ statusAnnouncement() }}
+  </div>
+
+  <!-- Confirmation Banner after emitting a sale -->
+  @if (lastEmittedReceipt(); as emitted) {
+    <section
+      role="status"
+      aria-label="Comprobante emitido correctamente"
+      class="theme-card border border-success bg-success-bg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md"
+    >
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center rounded-full bg-success text-white px-2.5 py-0.5 text-xs font-bold">
+            Venta registrada
+          </span>
+          <span class="font-bold text-base tabular-nums text-ink">
+            {{ emitted.numeroComprobante }}
+          </span>
+          <span class="text-xs text-ink-muted">
+            {{ emitted.tipoDocumentoDesc }} · {{ emitted.localNombre }}
+          </span>
+        </div>
+        <p class="text-sm text-ink">
+          Cliente: <strong>{{ emitted.clienteNombre }}</strong> · Total:
+          <strong class="tabular-nums">{{ emitted.importeTotal | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
+          @if (emitted.tipoPago === 'CRE') {
+            · Inicial:
+            <strong class="tabular-nums">{{ emitted.montoInicial | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
+            · Saldo en cuotas:
+            <strong class="tabular-nums text-error">{{ emitted.importePendiente | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
+          } @else {
+            · Pagado al contado ({{ emitted.medioPagoNombre }})
+          }
+        </p>
+        <p class="text-xs text-ink-muted">
+          Se descontó el stock en <code>producto_almacen</code> y se registraron las salidas en <code>kardex</code>.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button
+          type="button"
+          (click)="inspectReceipt.emit(emitted)"
+          class="touch-target rounded-xl bg-brand text-brand-ink px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-brand-hover transition-colors cursor-pointer"
+        >
+          Ver comprobante
+        </button>
+        <button
+          type="button"
+          (click)="navigateToInvoices.emit()"
+          class="touch-target rounded-xl border border-border-strong bg-surface px-4 py-2 text-xs sm:text-sm font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+        >
+          Ir a Comprobantes
+        </button>
+        <button
+          type="button"
+          (click)="startAnotherSale()"
+          class="touch-target rounded-xl border border-border bg-surface px-3.5 py-2 text-xs sm:text-sm font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
+        >
+          Ocultar aviso
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- Main POS Workspace Grid -->
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <!-- ==================== LEFT COLUMN: RECEIPT CONFIG, CUSTOMER & CATALOG ==================== -->
+    <div class="xl:col-span-7 space-y-6">
+      <!-- 1. Branch & Document Type -->
+      <section
+        aria-labelledby="new-sale-heading"
+        class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-5"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+          <div class="space-y-1.5">
+            <button
+              type="button"
+              (click)="navigateToInvoices.emit()"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-accent hover:underline cursor-pointer"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              <span>Volver a Comprobantes y caja</span>
+            </button>
+            <h2 id="new-sale-heading" class="text-xl font-bold tracking-tight text-ink">
+              Registrar nueva venta
+            </h2>
+            <p class="text-sm text-ink-muted">
+              Emite comprobantes vinculados a stock por almacén, Kardex, pagos y cronograma de cuotas.
+            </p>
+          </div>
+
+          <div class="rounded-xl border border-border-strong bg-surface-muted px-3.5 py-2 text-end">
+            <p class="text-[11px] font-semibold text-ink-muted">Correlativo siguiente</p>
+            <p class="text-base font-bold tabular-nums text-brand">{{ nextReceiptNumber() }}</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Branch selector -->
+          <div class="flex flex-col gap-1.5">
+            <label for="sale-branch" class="text-sm font-semibold text-ink">
+              Local de emisión <span aria-hidden="true" class="text-error">*</span>
+            </label>
+            <select
+              id="sale-branch"
+              name="saleBranch"
+              [ngModel]="selectedLocalId()"
+              (ngModelChange)="onBranchChange(+$event)"
+              class="brand-select w-full text-sm"
+            >
+              @for (branch of salesData.branches; track branch.idLocal) {
+                <option [value]="branch.idLocal">
+                  {{ branch.descLocal }} — {{ branch.descAlmacen }}
+                </option>
+              }
+            </select>
+            <span class="text-xs text-ink-muted">
+              Dirección: {{ selectedBranch().direccion }} ({{ selectedBranch().distrito }})
+            </span>
+          </div>
+
+          <!-- Document Type (2 exclusive options -> radio buttons) -->
+          <fieldset class="space-y-1.5">
+            <legend class="text-sm font-semibold text-ink">
+              Tipo de comprobante <span aria-hidden="true" class="text-error">*</span>
+            </legend>
+            <div class="grid grid-cols-2 gap-2.5">
+              <label
+                for="doc-type-bol"
+                class="radio-card-label touch-target rounded-xl border px-3.5 py-2.5 flex flex-col justify-center cursor-pointer transition-colors"
+                [class]="
+                  tipoDocumento() === 'BOL'
+                    ? 'border-brand bg-accent-soft text-ink shadow-xs'
+                    : 'border-border-strong bg-surface-muted text-ink-muted hover:text-ink'
+                "
+              >
+                <input
+                  id="doc-type-bol"
+                  type="radio"
+                  name="tipoDocumento"
+                  value="BOL"
+                  [checked]="tipoDocumento() === 'BOL'"
+                  (change)="onDocumentTypeChange('BOL')"
+                  class="visually-hidden-input"
+                />
+                <span class="text-sm font-bold text-ink">Boleta (BOL)</span>
+                <span class="text-[11px] text-ink-muted">DNI o consumidor final</span>
+              </label>
+
+              <label
+                for="doc-type-fac"
+                class="radio-card-label touch-target rounded-xl border px-3.5 py-2.5 flex flex-col justify-center cursor-pointer transition-colors"
+                [class]="
+                  tipoDocumento() === 'FAC'
+                    ? 'border-brand bg-accent-soft text-ink shadow-xs'
+                    : 'border-border-strong bg-surface-muted text-ink-muted hover:text-ink'
+                "
+              >
+                <input
+                  id="doc-type-fac"
+                  type="radio"
+                  name="tipoDocumento"
+                  value="FAC"
+                  [checked]="tipoDocumento() === 'FAC'"
+                  (change)="onDocumentTypeChange('FAC')"
+                  class="visually-hidden-input"
+                />
+                <span class="text-sm font-bold text-ink">Factura (FAC)</span>
+                <span class="text-[11px] text-ink-muted">Requiere RUC (11 dígitos)</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- 2. Customer Selector -->
+        <div class="pt-2 border-t border-border space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-sm font-bold text-ink">Datos del cliente</h3>
+
+            <fieldset class="inline-flex rounded-xl border border-border bg-surface-muted p-1">
+              <legend class="visually-hidden">Origen del cliente</legend>
+              <label
+                for="cust-mode-existing"
+                class="radio-card-label rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors"
+                [class]="
+                  customerMode() === 'existing'
+                    ? 'bg-brand text-brand-ink shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
+                "
+              >
+                <input
+                  id="cust-mode-existing"
+                  type="radio"
+                  name="customerMode"
+                  value="existing"
+                  [checked]="customerMode() === 'existing'"
+                  (change)="onCustomerModeChange('existing')"
+                  class="visually-hidden-input"
+                />
+                <span>Cliente registrado</span>
+              </label>
+
+              <label
+                for="cust-mode-new"
+                class="radio-card-label rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors"
+                [class]="
+                  customerMode() === 'new'
+                    ? 'bg-brand text-brand-ink shadow-xs'
+                    : 'text-ink-muted hover:text-ink'
+                "
+              >
+                <input
+                  id="cust-mode-new"
+                  type="radio"
+                  name="customerMode"
+                  value="new"
+                  [checked]="customerMode() === 'new'"
+                  (change)="onCustomerModeChange('new')"
+                  class="visually-hidden-input"
+                />
+                <span>Cliente nuevo</span>
+              </label>
+            </fieldset>
+          </div>
+
+          @if (customerMode() === 'existing') {
+            <div class="flex flex-col gap-1.5">
+              <label for="sale-customer-select" class="text-xs font-semibold text-ink-muted">
+                Seleccionar cliente del maestro (<code>cliente</code>)
+              </label>
+              <select
+                id="sale-customer-select"
+                name="selectedCustomer"
+                [ngModel]="selectedCustomerId()"
+                (ngModelChange)="selectedCustomerId.set($event)"
+                class="brand-select w-full text-sm"
+              >
+                @for (cust of salesData.customers(); track cust.idCliente) {
+                  <option [value]="cust.idCliente">
+                    {{ cust.razonSocial }} — {{ cust.tipoPersona === 'JUR' ? 'RUC' : 'DNI' }} {{ cust.numeroDocumento }}
+                  </option>
+                }
+              </select>
+            </div>
+          } @else {
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+              <div class="sm:col-span-5 field-group flex flex-col gap-1.5">
+                <label for="new-client-name" class="text-xs font-semibold text-ink">
+                  Nombre o razón social <span aria-hidden="true" class="text-error">*</span>
+                </label>
+                <input
+                  #newClientNameInput
+                  id="new-client-name"
+                  name="newCustomerName"
+                  type="text"
+                  required
+                  minlength="3"
+                  autocomplete="name"
+                  aria-invalid="false"
+                  data-error="new-client-name-error"
+                  [ngModel]="newCustomerName()"
+                  (ngModelChange)="newCustomerName.set($event)"
+                  (blur)="onControlBlur($event)"
+                  (input)="onControlInput($event)"
+                  placeholder="Ej. Corporación Lima Sur S.A.C."
+                  class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-3.5 py-2 text-sm text-ink"
+                />
+                <div id="new-client-name-error" class="field-error-msg items-center gap-1.5 text-xs font-medium text-error">
+                  <span>Ingresa al menos 3 caracteres.</span>
+                </div>
+              </div>
+
+              <fieldset class="sm:col-span-3 space-y-1.5">
+                <legend class="text-xs font-semibold text-ink">Tipo persona</legend>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <label
+                    for="new-type-nat"
+                    class="radio-card-label touch-target rounded-xl border px-2 py-2 text-xs font-semibold text-center cursor-pointer"
+                    [class]="
+                      newCustomerType() === 'NAT'
+                        ? 'border-brand bg-accent-soft text-ink'
+                        : 'border-border-strong bg-surface-muted text-ink-muted'
+                    "
+                  >
+                    <input
+                      id="new-type-nat"
+                      type="radio"
+                      name="newCustomerType"
+                      value="NAT"
+                      [checked]="newCustomerType() === 'NAT'"
+                      (change)="newCustomerType.set('NAT')"
+                      class="visually-hidden-input"
+                    />
+                    <span>DNI</span>
+                  </label>
+                  <label
+                    for="new-type-jur"
+                    class="radio-card-label touch-target rounded-xl border px-2 py-2 text-xs font-semibold text-center cursor-pointer"
+                    [class]="
+                      newCustomerType() === 'JUR'
+                        ? 'border-brand bg-accent-soft text-ink'
+                        : 'border-border-strong bg-surface-muted text-ink-muted'
+                    "
+                  >
+                    <input
+                      id="new-type-jur"
+                      type="radio"
+                      name="newCustomerType"
+                      value="JUR"
+                      [checked]="newCustomerType() === 'JUR'"
+                      (change)="newCustomerType.set('JUR')"
+                      class="visually-hidden-input"
+                    />
+                    <span>RUC</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="sm:col-span-4 field-group flex flex-col gap-1.5">
+                <label for="new-client-doc" class="text-xs font-semibold text-ink">
+                  {{ newCustomerType() === 'JUR' ? 'RUC (11 dígitos)' : 'DNI (8 dígitos)' }}
+                  <span aria-hidden="true" class="text-error">*</span>
+                </label>
+                <input
+                  #newClientDocInput
+                  id="new-client-doc"
+                  name="newCustomerDoc"
+                  type="text"
+                  inputmode="numeric"
+                  required
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  [attr.maxlength]="newCustomerType() === 'JUR' ? 11 : 8"
+                  [attr.pattern]="newCustomerType() === 'JUR' ? '\\d{11}' : '\\d{8}'"
+                  aria-invalid="false"
+                  data-error="new-client-doc-error"
+                  [ngModel]="newCustomerDoc()"
+                  (ngModelChange)="newCustomerDoc.set($event)"
+                  (blur)="onControlBlur($event)"
+                  (input)="onControlInput($event)"
+                  [placeholder]="newCustomerType() === 'JUR' ? '20601234567' : '45891234'"
+                  class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-3.5 py-2 text-sm tabular-nums text-ink"
+                />
+                <div id="new-client-doc-error" class="field-error-msg items-center gap-1.5 text-xs font-medium text-error">
+                  <span>
+                    {{ newCustomerType() === 'JUR' ? 'Ingresa 11 dígitos de RUC.' : 'Ingresa 8 dígitos de DNI.' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (isInvoiceCustomerMismatch()) {
+            <div class="rounded-xl border border-error bg-error-bg p-3 text-xs text-error font-medium">
+              Aviso SUNAT: una Factura Electrónica (FAC) requiere un cliente Persona Jurídica con RUC de 11 dígitos.
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- 3. Product Catalog Search & Picker -->
+      <section
+        aria-labelledby="catalog-picker-heading"
+        class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 id="catalog-picker-heading" class="text-lg font-bold tracking-tight text-ink">
+              Catálogo de productos disponibles
+            </h3>
+            <p class="text-xs text-ink-muted">
+              Mostrando existencias de {{ showAllBranchesCatalog() ? 'todos los almacenes' : selectedBranch().descAlmacen }}.
+            </p>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer select-none">
+            <input
+              type="checkbox"
+              class="checkbox-custom"
+              [checked]="showAllBranchesCatalog()"
+              (change)="showAllBranchesCatalog.set(!showAllBranchesCatalog())"
+            />
+            <span>Ver todos los locales</span>
+          </label>
+        </div>
+
+        <search>
+          <label for="pos-catalog-search" class="visually-hidden">Buscar producto por nombre, SKU o código de barras</label>
+          <input
+            id="pos-catalog-search"
+            name="catalogQuery"
+            type="search"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            [ngModel]="catalogQuery()"
+            (ngModelChange)="catalogQuery.set($event)"
+            placeholder="Buscar por nombre, SKU, marca o código de barras…"
+            class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm text-ink"
+          />
+        </search>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          @if (filteredCatalog().length === 0) {
+            <div class="md:col-span-2 rounded-xl border border-border bg-surface-muted p-6 text-center text-sm text-ink-muted">
+              No se encontraron productos con ese criterio. Prueba activar "Ver todos los locales" o limpiar la búsqueda.
+            </div>
+          } @else {
+            @for (prod of filteredCatalog(); track prod.idProducto) {
+              <article
+                class="rounded-2xl border p-4 flex flex-col justify-between gap-3 transition-colors"
+                [class]="
+                  cartQuantityFor(prod.idProducto) > 0
+                    ? 'border-brand bg-accent-soft/40'
+                    : 'border-border bg-surface-muted/70'
+                "
+              >
+                <div class="space-y-1.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-bold tabular-nums text-brand">
+                      {{ prod.codigoProducto }}
+                    </span>
+                    <span
+                      class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums"
+                      [class]="
+                        prod.stockActual === 0
+                          ? 'bg-error text-white'
+                          : prod.stockActual <= prod.stockMinimo
+                            ? 'bg-error-bg text-error'
+                            : 'bg-success-bg text-success'
+                      "
+                    >
+                      Stock: {{ prod.stockActual }} {{ prod.unidadMedida }}
+                    </span>
+                  </div>
+
+                  <p class="font-semibold text-sm text-ink leading-snug">{{ prod.descProducto }}</p>
+                  <p class="text-[11px] text-ink-muted">
+                    {{ prod.marca }} · {{ prod.categoriaHija }}
+                    @if (prod.ofertaActiva) {
+                      <span class="ms-1 inline-flex rounded-full bg-accent-soft text-accent px-2 py-0.5 font-semibold">
+                        -{{ prod.porcentajeOferta }}% oferta
+                      </span>
+                    }
+                  </p>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-border/70">
+                  <span class="text-base font-bold tabular-nums text-ink">
+                    {{ prod.precioVenta | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+                  </span>
+
+                  <button
+                    type="button"
+                    [disabled]="prod.stockActual === 0 || cartQuantityFor(prod.idProducto) >= prod.stockActual"
+                    (click)="addProductToCart(prod)"
+                    class="touch-target rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    [class]="
+                      cartQuantityFor(prod.idProducto) > 0
+                        ? 'bg-brand text-brand-ink hover:bg-brand-hover'
+                        : 'border border-border-strong bg-surface text-ink hover:bg-brand hover:text-brand-ink hover:border-brand'
+                    "
+                  >
+                    @if (prod.stockActual === 0) {
+                      Sin stock
+                    } @else if (cartQuantityFor(prod.idProducto) > 0) {
+                      Agregar (+1) · {{ cartQuantityFor(prod.idProducto) }} en carrito
+                    } @else {
+                      + Agregar
+                    }
+                  </button>
+                </div>
+              </article>
+            }
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== RIGHT COLUMN: CHECKOUT FORM & SUMMARY ==================== -->
+    <form
+      method="post"
+      action="#"
+      novalidate
+      aria-labelledby="checkout-heading"
+      (submit)="onSubmitSale($event)"
+      class="xl:col-span-5 xl:sticky xl:top-20 theme-card bg-surface border border-border shadow-xl p-5 sm:p-6 space-y-5"
+    >
+      <div class="flex items-center justify-between gap-2 border-b border-border pb-3.5">
+        <div>
+          <h3 id="checkout-heading" class="text-lg font-bold tracking-tight text-ink">
+            Detalle y cobro
+          </h3>
+          <p class="text-xs text-ink-muted tabular-nums">
+            {{ totalUnits() }} unidad(es) · IGV (18%) incluido
+          </p>
+        </div>
+
+        @if (cartLines().length > 0) {
+          <button
+            type="button"
+            (click)="clearCart()"
+            class="text-xs font-semibold text-error hover:underline cursor-pointer"
+          >
+            Vaciar detalle
+          </button>
+        }
+      </div>
+
+      <!-- Error summary (focusable on failed submit) -->
+      @if (validationErrors().length > 0) {
+        <div
+          #errorSummary
+          tabindex="-1"
+          role="alert"
+          class="rounded-xl border border-error bg-error-bg p-3.5 space-y-1 text-xs text-error"
+        >
+          <p class="font-bold">Revisa los siguientes datos antes de emitir:</p>
+          <ul class="list-disc ps-4 space-y-0.5">
+            @for (err of validationErrors(); track err) {
+              <li>{{ err }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <!-- Cart Items List -->
+      @if (cartLines().length === 0) {
+        <div class="rounded-2xl border border-dashed border-border-strong bg-surface-muted/60 p-6 text-center space-y-1.5">
+          <p class="text-sm font-semibold text-ink">El comprobante aún no tiene productos</p>
+          <p class="text-xs text-ink-muted">
+            Selecciona uno o más artículos del catálogo para calcular el IGV, descuentos y forma de pago.
+          </p>
+        </div>
+      } @else {
+        <div class="space-y-3 max-h-[340px] overflow-y-auto pe-1">
+          @for (line of cartLines(); track line.product.idProducto) {
+            <div class="rounded-2xl border border-border bg-surface-muted p-3.5 space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-ink leading-snug truncate">
+                    {{ line.product.descProducto }}
+                  </p>
+                  <p class="text-[11px] text-ink-muted tabular-nums">
+                    {{ line.product.codigoProducto }} · P. Unit. {{ line.product.precioVenta | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  (click)="removeFromCart(line.product.idProducto)"
+                  [attr.aria-label]="'Quitar ' + line.product.descProducto"
+                  class="h-7 w-7 shrink-0 rounded-lg border border-border text-ink-muted hover:text-error hover:border-error flex items-center justify-center text-xs cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- Quantity stepper -->
+                <div class="inline-flex items-center rounded-xl border border-border-strong bg-surface">
+                  <button
+                    type="button"
+                    (click)="updateCartQuantity(line.product.idProducto, -1)"
+                    [attr.aria-label]="'Reducir cantidad de ' + line.product.descProducto"
+                    class="h-9 w-9 flex items-center justify-center font-bold text-ink hover:bg-surface-muted rounded-s-xl cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <span class="px-3 text-sm font-bold tabular-nums text-ink">{{ line.cantidad }}</span>
+                  <button
+                    type="button"
+                    [disabled]="line.cantidad >= line.product.stockActual"
+                    (click)="updateCartQuantity(line.product.idProducto, 1)"
+                    [attr.aria-label]="'Aumentar cantidad de ' + line.product.descProducto"
+                    class="h-9 w-9 flex items-center justify-center font-bold text-ink hover:bg-surface-muted rounded-e-xl cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <!-- Store & Supplier discount % -->
+                <div class="flex items-center gap-2">
+                  <label class="flex items-center gap-1 text-[11px] text-ink-muted">
+                    <span>Dscto %</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="50"
+                      step="1"
+                      [name]="'desc-store-' + line.product.idProducto"
+                      [ngModel]="line.porcentajeDescuento"
+                      (ngModelChange)="updateLineDiscount(line.product.idProducto, 'porcentajeDescuento', $event)"
+                      class="w-14 rounded-lg border border-border-strong bg-surface px-2 py-1 text-xs font-semibold tabular-nums text-ink text-center"
+                    />
+                  </label>
+                  <label class="flex items-center gap-1 text-[11px] text-ink-muted">
+                    <span>Prov %</span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="50"
+                      step="1"
+                      [name]="'desc-prov-' + line.product.idProducto"
+                      [ngModel]="line.porcentajeDescuentoProveedor"
+                      (ngModelChange)="updateLineDiscount(line.product.idProducto, 'porcentajeDescuentoProveedor', $event)"
+                      class="w-14 rounded-lg border border-border-strong bg-surface px-2 py-1 text-xs font-semibold tabular-nums text-ink text-center"
+                    />
+                  </label>
+                </div>
+
+                <span class="text-sm font-bold tabular-nums text-ink ms-auto">
+                  {{ line.importeFinal | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Payment Condition (Contado / Crédito -> 2 radios) -->
+      <fieldset class="space-y-2 pt-2 border-t border-border">
+        <legend class="text-xs font-bold text-ink">Condición de pago (<code>tipo_pago</code>)</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <label
+            for="term-con"
+            class="radio-card-label touch-target rounded-xl border px-3 py-2 text-xs font-semibold text-center cursor-pointer transition-colors"
+            [class]="
+              tipoPago() === 'CON'
+                ? 'border-brand bg-brand text-brand-ink shadow-xs'
+                : 'border-border-strong bg-surface-muted text-ink hover:bg-accent-soft'
+            "
+          >
+            <input
+              id="term-con"
+              type="radio"
+              name="tipoPago"
+              value="CON"
+              [checked]="tipoPago() === 'CON'"
+              (change)="onPaymentTermChange('CON')"
+              class="visually-hidden-input"
+            />
+            <span>Al Contado</span>
+          </label>
+
+          <label
+            for="term-cre"
+            class="radio-card-label touch-target rounded-xl border px-3 py-2 text-xs font-semibold text-center cursor-pointer transition-colors"
+            [class]="
+              tipoPago() === 'CRE'
+                ? 'border-brand bg-brand text-brand-ink shadow-xs'
+                : 'border-border-strong bg-surface-muted text-ink hover:bg-accent-soft'
+            "
+          >
+            <input
+              id="term-cre"
+              type="radio"
+              name="tipoPago"
+              value="CRE"
+              [checked]="tipoPago() === 'CRE'"
+              (change)="onPaymentTermChange('CRE')"
+              class="visually-hidden-input"
+            />
+            <span>Crédito en cuotas</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- Payment Method (4 radios) -->
+      <fieldset class="space-y-2">
+        <legend class="text-xs font-bold text-ink">Medio de pago (<code>medio_pago</code>)</legend>
+        <div class="grid grid-cols-2 gap-2">
+          @for (method of salesData.paymentMethods; track method.idMediPago) {
+            <label
+              [for]="'pos-pay-method-' + method.idMediPago"
+              class="radio-card-label touch-target rounded-xl border px-3 py-2 text-xs font-semibold flex items-center justify-center text-center cursor-pointer transition-colors"
+              [class]="
+                selectedPayMethodId() === method.idMediPago
+                  ? 'border-brand bg-accent-soft text-accent'
+                  : 'border-border bg-surface-muted text-ink-muted hover:text-ink'
+              "
+            >
+              <input
+                [id]="'pos-pay-method-' + method.idMediPago"
+                type="radio"
+                name="posPayMethod"
+                [value]="method.idMediPago"
+                [checked]="selectedPayMethodId() === method.idMediPago"
+                (change)="selectedPayMethodId.set(method.idMediPago)"
+                class="visually-hidden-input"
+              />
+              <span>{{ method.descMedioPago }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <!-- Operation Number -->
+      <div class="flex flex-col gap-1.5">
+        <label for="pos-op-number" class="text-xs font-semibold text-ink">
+          Nro. de operación / voucher (opcional)
+        </label>
+        <input
+          id="pos-op-number"
+          name="nroOperacion"
+          type="text"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          [ngModel]="nroOperacion()"
+          (ngModelChange)="nroOperacion.set($event)"
+          placeholder="Se genera automáticamente si lo dejas vacío"
+          class="login-input w-full rounded-xl border border-border-strong bg-surface-muted px-3.5 py-2 text-sm text-ink"
+        />
+      </div>
+
+      <!-- Credit Plan Configuration (when CRE) -->
+      @if (tipoPago() === 'CRE') {
+        <div class="rounded-2xl border border-border-strong bg-surface-muted p-4 space-y-3">
+          <p class="text-xs font-bold text-ink">Configuración de crédito (<code>cuota</code>)</p>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div class="flex flex-col gap-1">
+              <label for="pos-initial-amount" class="text-[11px] font-semibold text-ink-muted">
+                Inicial (S/)
+              </label>
+              <input
+                id="pos-initial-amount"
+                name="montoInicial"
+                type="number"
+                min="0"
+                step="0.01"
+                [ngModel]="montoInicial()"
+                (ngModelChange)="montoInicial.set(+$event)"
+                class="login-input w-full rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm font-semibold tabular-nums text-ink"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="pos-installments-count" class="text-[11px] font-semibold text-ink-muted">
+                Nro. cuotas
+              </label>
+              <select
+                id="pos-installments-count"
+                name="numeroCuotas"
+                [ngModel]="numeroCuotas()"
+                (ngModelChange)="numeroCuotas.set(+$event)"
+                class="brand-select w-full !bg-surface text-sm px-3 py-2"
+              >
+                <option [value]="1">1 cuota</option>
+                <option [value]="2">2 cuotas</option>
+                <option [value]="3">3 cuotas</option>
+                <option [value]="4">4 cuotas</option>
+                <option [value]="6">6 cuotas</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="pos-installments-days" class="text-[11px] font-semibold text-ink-muted">
+                Frecuencia
+              </label>
+              <select
+                id="pos-installments-days"
+                name="diasEntreCuotas"
+                [ngModel]="diasEntreCuotas()"
+                (ngModelChange)="diasEntreCuotas.set(+$event)"
+                class="brand-select w-full !bg-surface text-sm px-3 py-2"
+              >
+                <option [value]="15">Cada 15 días</option>
+                <option [value]="30">Cada 30 días</option>
+              </select>
+            </div>
+          </div>
+
+          @if (installmentPreview().length > 0) {
+            <div class="pt-2 border-t border-border space-y-1">
+              <p class="text-[11px] font-semibold text-ink-muted">
+                Cronograma estimado (Saldo: {{ pendingCreditAmount() | currency: 'PEN' : 'S/ ' : '1.2-2' }})
+              </p>
+              @for (row of installmentPreview(); track row.numeroCuota) {
+                <div class="flex items-center justify-between text-xs tabular-nums">
+                  <span class="text-ink-muted">Cuota #{{ row.numeroCuota }} · Vence {{ row.fechaVencimiento }}</span>
+                  <span class="font-semibold text-ink">
+                    {{ row.importeValorCuota | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+                  </span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Tax & Totals Summary -->
+      <div class="rounded-2xl border border-border bg-surface-muted p-4 space-y-2 text-sm tabular-nums">
+        <div class="flex items-center justify-between text-ink-muted">
+          <span>Op. Gravada (Subtotal)</span>
+          <span>{{ subTotalAmount() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</span>
+        </div>
+        <div class="flex items-center justify-between text-ink-muted">
+          <span>IGV (18%)</span>
+          <span>{{ igvAmount() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</span>
+        </div>
+        @if (totalDescuentos() > 0) {
+          <div class="flex items-center justify-between text-success">
+            <span>Descuentos aplicados</span>
+            <span>− {{ totalDescuentos() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</span>
+          </div>
+        }
+        <div class="pt-2 border-t border-border flex items-center justify-between text-base font-bold text-ink">
+          <span>Total a cobrar</span>
+          <span class="text-xl text-brand">{{ totalAmount() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</span>
+        </div>
+      </div>
+
+      <!-- Primary Submit Action (Exact Amount per forms guide) -->
+      <button
+        type="submit"
+        [disabled]="isSubmitting()"
+        class="touch-target w-full rounded-xl bg-brand text-brand-ink font-bold text-sm sm:text-base px-5 py-3.5 shadow-md hover:bg-brand-hover disabled:opacity-70 transition-colors cursor-pointer"
+      >
+        @if (isSubmitting()) {
+          Registrando venta…
+        } @else {
+          Emitir comprobante · {{ totalAmount() | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+        }
+      </button>
+    </form>
+  </div>
+</div>

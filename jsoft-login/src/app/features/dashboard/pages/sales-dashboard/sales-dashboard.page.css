@@ -203,3 +203,24 @@
     border: 1px solid ButtonBorder !important;
   }
 }
+
+/* Viewport-Aware Header Popovers (Profile & Alerts) */
+@supports (position-area: block-end) {
+  [popover].header-popover {
+    inset: auto;
+    margin: 0;
+    margin-block-start: 0.5rem;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  [popover].header-popover {
+    position: fixed;
+    inset-block-start: 4.5rem;
+    inset-inline-end: 1.5rem;
+    inset-inline-start: auto;
+    margin: 0;
+  }
+}

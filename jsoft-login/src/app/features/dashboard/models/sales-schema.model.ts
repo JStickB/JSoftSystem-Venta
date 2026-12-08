@@ -1,10 +1,45 @@
 export type DashboardSectionId =
   | 'overview'
+  | 'new-sale'
   | 'invoices'
   | 'collections'
   | 'inventory'
   | 'purchases'
   | 'schema';
+
+export interface CustomerRecord {
+  idCliente: string;
+  codigoCliente: string;
+  razonSocial: string;
+  numeroDocumento: string;
+  tipoPersona: 'NAT' | 'JUR';
+  distrito: string;
+  correo: string;
+}
+
+export interface NewSaleCartItemInput {
+  idProducto: string;
+  cantidad: number;
+  porcentajeDescuento: number;
+  porcentajeDescuentoProveedor: number;
+}
+
+export interface RegisterSalePayload {
+  idLocal: number;
+  tipoDocumento: 'FAC' | 'BOL';
+  idCliente: string;
+  clienteNombre: string;
+  clienteDocumento: string;
+  tipoPersona: 'NAT' | 'JUR';
+  idMediPago: number;
+  tipoPago: PaymentTermCode;
+  montoInicial: number;
+  numeroCuotas: number;
+  diasEntreCuotas: number;
+  nroOperacion: string;
+  vendedorCodigo: string;
+  items: NewSaleCartItemInput[];
+}
 
 export type PeriodFilter = 'today' | 'week' | 'month';
 

@@ -1,5 +1,6 @@
 import { computed, Injectable, signal } from '@angular/core';
 import {
+  CustomerRecord,
   DailySeriesPoint,
   DeprecatedTableSummary,
   InstallmentRecord,
@@ -9,10 +10,69 @@ import {
   PeriodFilter,
   ProductInventoryItem,
   PurchaseOrderRecord,
+  ReceiptLineItem,
+  RegisterSalePayload,
   SalesReceipt,
   SchemaTableSummary,
   StoreBranch,
 } from '../models/sales-schema.model';
+
+const INITIAL_CUSTOMERS: readonly CustomerRecord[] = [
+  {
+    idCliente: 'cli-01',
+    codigoCliente: 'CLI-2026-001',
+    razonSocial: 'Inversiones Andinas S.A.C.',
+    numeroDocumento: '20548912031',
+    tipoPersona: 'JUR',
+    distrito: 'San Isidro, Lima',
+    correo: 'compras@andinas.pe',
+  },
+  {
+    idCliente: 'cli-02',
+    codigoCliente: 'CLI-2026-002',
+    razonSocial: 'Valeria Mendoza Paredes',
+    numeroDocumento: '46819204',
+    tipoPersona: 'NAT',
+    distrito: 'Miraflores, Lima',
+    correo: 'valeria.mendoza@gmail.com',
+  },
+  {
+    idCliente: 'cli-03',
+    codigoCliente: 'CLI-2026-003',
+    razonSocial: 'Clínica San Gabriel E.I.R.L.',
+    numeroDocumento: '20601944218',
+    tipoPersona: 'JUR',
+    distrito: 'Los Olivos, Lima',
+    correo: 'logistica@clinicasangabriel.pe',
+  },
+  {
+    idCliente: 'cli-04',
+    codigoCliente: 'CLI-2026-004',
+    razonSocial: 'Distribuidora Sur Logistics S.A.',
+    numeroDocumento: '20451988341',
+    tipoPersona: 'JUR',
+    distrito: 'Cayma, Arequipa',
+    correo: 'finanzas@surlogistics.pe',
+  },
+  {
+    idCliente: 'cli-05',
+    codigoCliente: 'CLI-2026-005',
+    razonSocial: 'Carlos Quiroz Navarro',
+    numeroDocumento: '71904412',
+    tipoPersona: 'NAT',
+    distrito: 'Santiago de Surco, Lima',
+    correo: 'carlos.quiroz@outlook.com',
+  },
+  {
+    idCliente: 'cli-06',
+    codigoCliente: 'CLI-2026-006',
+    razonSocial: 'Constructora Horizonte S.A.',
+    numeroDocumento: '20118745009',
+    tipoPersona: 'JUR',
+    distrito: 'San Borja, Lima',
+    correo: 'gerencia@constructorahorizonte.pe',
+  },
+];
 
 const INITIAL_BRANCHES: readonly StoreBranch[] = [
   {
@@ -869,13 +929,14 @@ export const DEPRECATED_SCHEMA_TABLES: readonly DeprecatedTableSummary[] = [
 export class SalesDataService {
   readonly branches = INITIAL_BRANCHES;
   readonly paymentMethods = INITIAL_PAYMENT_METHODS;
-  readonly dailySeries = DAILY_SERIES;
+  readonly dailySeries = signal<DailySeriesPoint[]>([...DAILY_SERIES]);
   readonly activeSchemaTables = ACTIVE_SCHEMA_TABLES;
   readonly deprecatedSchemaTables = DEPRECATED_SCHEMA_TABLES;
 
   readonly selectedLocalId = signal<number | 'all'>('all');
   readonly selectedPeriod = signal<PeriodFilter>('month');
 
+  readonly customers = signal<CustomerRecord[]>([...INITIAL_CUSTOMERS]);
   readonly products = signal<ProductInventoryItem[]>([...INITIAL_PRODUCTS]);
   readonly receipts = signal<SalesReceipt[]>([...INITIAL_RECEIPTS]);
   readonly installments = signal<InstallmentRecord[]>([...INITIAL_INSTALLMENTS]);
@@ -1071,5 +1132,233 @@ export class SalesDataService {
       },
       ...entries,
     ]);
+  }
+
+  getNextReceiptNumber(tipoDocumento: 'FAC' | 'BOL', idLocal: number): string {
+    const prefix = tipoDocumento === 'FAC' ? `F00${idLocal}` : `B00${idLocal}`;
+    let maxCorrelative = tipoDocumento === 'FAC' ? (idLocal === 1 ? 841 : idLocal === 2 ? 514 : 192) : (idLocal === 1 ? 2319 : idLocal === 2 ? 1804 : 100);
+
+    for (const rec of this.receipts()) {
+      if (rec.numeroComprobante.startsWith(`${prefix}-`)) {
+        const numericPart = Number(rec.numeroComprobante.split('-')[1]);
+        if (!Number.isNaN(numericPart) && numericPart > maxCorrelative) {
+          maxCorrelative = numericPart;
+        }
+      }
+    }
+
+    return `${prefix}-${String(maxCorrelative + 1).padStart(6, '0')}`;
+  }
+
+  registerSale(payload: RegisterSalePayload): SalesReceipt {
+    const branch = this.branches.find((b) => b.idLocal === payload.idLocal) ?? this.branches[0];
+    const method = this.paymentMethods.find((m) => m.idMediPago === payload.idMediPago) ?? this.paymentMethods[0];
+    const numeroComprobante = this.getNextReceiptNumber(payload.tipoDocumento, branch.idLocal);
+    const idComprobante = `comp-${Date.now()}`;
+
+    const now = new Date();
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const fechaEmision = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    const horaEmision = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+    const fechaHora = `${fechaEmision} ${horaEmision}`;
+
+    const productMap = new Map(this.products().map((p) => [p.idProducto, p]));
+    const detalles: ReceiptLineItem[] = [];
+
+    for (const item of payload.items) {
+      const prod = productMap.get(item.idProducto);
+      if (!prod || item.cantidad <= 0) continue;
+
+      const gross = prod.precioVenta * item.cantidad;
+      const pctStore = Math.min(100, Math.max(0, item.porcentajeDescuento));
+      const pctProv = Math.min(100 - pctStore, Math.max(0, item.porcentajeDescuentoProveedor));
+      const impStore = Number(((gross * pctStore) / 100).toFixed(2));
+      const impProv = Number(((gross * pctProv) / 100).toFixed(2));
+      const impTotalDesc = Number((impStore + impProv).toFixed(2));
+      const impFinal = Math.max(0, Number((gross - impTotalDesc).toFixed(2)));
+
+      detalles.push({
+        idProducto: prod.idProducto,
+        codigoProducto: prod.codigoProducto,
+        descProducto: prod.descProducto,
+        cantidad: item.cantidad,
+        precioUnitario: prod.precioVenta,
+        porcentajeDescuento: pctStore,
+        importeDescuento: impStore,
+        porcentajeDescuentoProveedor: pctProv,
+        importeDescuentoProveedor: impProv,
+        importeDescuentoTotal: impTotalDesc,
+        importeFinal: impFinal,
+      });
+    }
+
+    const importeTotal = Number(detalles.reduce((sum, d) => sum + d.importeFinal, 0).toFixed(2));
+    const importeSubTotal = Number((importeTotal / 1.18).toFixed(2));
+    const importeIgv = Number((importeTotal - importeSubTotal).toFixed(2));
+
+    const isCredit = payload.tipoPago === 'CRE';
+    const montoInicial = isCredit
+      ? Math.min(importeTotal, Math.max(0, Number(payload.montoInicial.toFixed(2))))
+      : importeTotal;
+    const importePendiente = isCredit
+      ? Math.max(0, Number((importeTotal - montoInicial).toFixed(2)))
+      : 0;
+
+    let resolvedClientId = payload.idCliente;
+    if (resolvedClientId === 'new') {
+      resolvedClientId = `cli-${Date.now()}`;
+      this.customers.update((list) => [
+        {
+          idCliente: resolvedClientId,
+          codigoCliente: `CLI-2026-${String(list.length + 1).padStart(3, '0')}`,
+          razonSocial: payload.clienteNombre.trim(),
+          numeroDocumento: payload.clienteDocumento.trim(),
+          tipoPersona: payload.tipoPersona,
+          distrito: branch.distrito,
+          correo: '',
+        },
+        ...list,
+      ]);
+    }
+
+    const receipt: SalesReceipt = {
+      idComprobante,
+      tipoDocumento: payload.tipoDocumento,
+      tipoDocumentoDesc: payload.tipoDocumento === 'FAC' ? 'Factura Electrónica' : 'Boleta de Venta',
+      numeroComprobante,
+      idCliente: resolvedClientId,
+      clienteNombre: payload.clienteNombre.trim(),
+      clienteDocumento: payload.clienteDocumento.trim(),
+      tipoPersona: payload.tipoPersona,
+      fechaEmision,
+      horaEmision,
+      periodBucket: 'today',
+      importeSubTotal,
+      importeIgv,
+      importeTotal,
+      idMediPago: method.idMediPago,
+      medioPagoNombre: method.descMedioPago,
+      tipoPago: payload.tipoPago,
+      montoInicial,
+      importePendiente,
+      estado: importePendiente === 0 ? 'PAG' : 'ACT',
+      idLocal: branch.idLocal,
+      localNombre: branch.descLocal,
+      vendedorCodigo: payload.vendedorCodigo || 'ADMIN-01',
+      detalles,
+    };
+
+    // 1. Add receipt
+    this.receipts.update((list) => [receipt, ...list]);
+
+    // 2. Deduct stock & append Kardex entries
+    const soldQtyMap = new Map<string, number>();
+    for (const d of detalles) {
+      soldQtyMap.set(d.idProducto, (soldQtyMap.get(d.idProducto) ?? 0) + d.cantidad);
+    }
+
+    const resultingStockMap = new Map<string, number>();
+    this.products.update((items) =>
+      items.map((item) => {
+        const sold = soldQtyMap.get(item.idProducto);
+        if (!sold) return item;
+        const nextStock = Math.max(0, item.stockActual - sold);
+        resultingStockMap.set(item.idProducto, nextStock);
+        return { ...item, stockActual: nextStock };
+      }),
+    );
+
+    const newKardexRows: KardexMovement[] = [];
+    let nextKardexId = (this.kardex()[0]?.idKardex ?? 512) + 1;
+    for (const d of detalles) {
+      const prod = productMap.get(d.idProducto);
+      const cost = prod?.precioCosto ?? 0;
+      newKardexRows.push({
+        idKardex: nextKardexId++,
+        idLocal: branch.idLocal,
+        localNombre: branch.descLocal,
+        idProducto: d.idProducto,
+        productoDesc: d.descProducto,
+        tipoKardex: 'S',
+        motivo: `Salida por Venta ${receipt.tipoDocumentoDesc}`,
+        tipoDocumento: receipt.tipoDocumento,
+        numeroDocumento: receipt.numeroComprobante,
+        fechaMovimiento: fechaHora,
+        cantidad: d.cantidad,
+        precioCosto: cost,
+        precioTotal: Number((cost * d.cantidad).toFixed(2)),
+        existenciaResultante: resultingStockMap.get(d.idProducto) ?? 0,
+      });
+    }
+    if (newKardexRows.length > 0) {
+      this.kardex.update((entries) => [...newKardexRows.reverse(), ...entries]);
+    }
+
+    // 3. Register immediate payment (Contado or Crédito initial amount) with idCuota = null
+    if (montoInicial > 0) {
+      const defaultOpPrefix = method.idMediPago === 1 ? 'YP' : method.idMediPago === 2 ? 'TRF' : method.idMediPago === 3 ? 'POS' : 'CAJ';
+      const opCode = payload.nroOperacion.trim() || `${defaultOpPrefix}-${Math.floor(100000 + Math.random() * 899999)}`;
+      this.payments.update((list) => [
+        {
+          idPago: `pag-${Date.now()}`,
+          idComprobante,
+          idCuota: null,
+          numeroComprobante,
+          importePago: montoInicial,
+          fechaPago: fechaHora,
+          idMediPago: method.idMediPago,
+          medioPagoNombre: method.descMedioPago,
+          nroOperacion: opCode,
+        },
+        ...list,
+      ]);
+    }
+
+    // 4. Generate installments for Credit sales
+    if (isCredit && importePendiente > 0) {
+      const count = Math.max(1, Math.min(12, Math.round(payload.numeroCuotas || 1)));
+      const intervalDays = Math.max(7, Math.round(payload.diasEntreCuotas || 30));
+      const baseQuota = Math.floor((importePendiente / count) * 100) / 100;
+      const generated: InstallmentRecord[] = [];
+
+      for (let i = 1; i <= count; i++) {
+        const isLast = i === count;
+        const quotaAmount = isLast
+          ? Number((importePendiente - baseQuota * (count - 1)).toFixed(2))
+          : baseQuota;
+        const dueDate = new Date(now.getTime() + i * intervalDays * 86400000);
+        const dueLabel = `${dueDate.getFullYear()}-${pad2(dueDate.getMonth() + 1)}-${pad2(dueDate.getDate())}`;
+
+        generated.push({
+          idCuota: `cuo-${Date.now()}-${i}`,
+          idComprobante,
+          numeroComprobante,
+          clienteNombre: receipt.clienteNombre,
+          numeroCuota: i,
+          importeValorCuota: quotaAmount,
+          fechaEmision,
+          fechaVencimiento: dueLabel,
+          estado: 'PEN',
+          mora: 0,
+        });
+      }
+
+      this.installments.update((list) => [...generated, ...list]);
+    }
+
+    // 5. Update today's series point for live chart feedback
+    this.dailySeries.update((series) =>
+      series.map((pt, idx) =>
+        idx === series.length - 1
+          ? {
+              ...pt,
+              ventas: Number((pt.ventas + importeTotal).toFixed(2)),
+              comprobantesCount: pt.comprobantesCount + 1,
+            }
+          : pt,
+      ),
+    );
+
+    return receipt;
   }
 }

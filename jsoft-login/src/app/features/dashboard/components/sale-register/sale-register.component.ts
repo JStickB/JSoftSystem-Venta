@@ -1,0 +1,503 @@
+import { CurrencyPipe } from '@angular/common';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { AuthService } from '../../../../core/auth/auth.service';
+import {
+  clearControlValidity,
+  syncControlValidity,
+} from '../../../../shared/utils/form-validation.util';
+import {
+  PaymentTermCode,
+  ProductInventoryItem,
+  SalesReceipt,
+} from '../../models/sales-schema.model';
+import { SalesDataService } from '../../services/sales-data.service';
+
+interface CartLineDraft {
+  idProducto: string;
+  cantidad: number;
+  porcentajeDescuento: number;
+  porcentajeDescuentoProveedor: number;
+}
+
+interface ComputedCartLine {
+  product: ProductInventoryItem;
+  cantidad: number;
+  porcentajeDescuento: number;
+  porcentajeDescuentoProveedor: number;
+  importeDescuento: number;
+  importeDescuentoProveedor: number;
+  importeDescuentoTotal: number;
+  importeFinal: number;
+}
+
+interface InstallmentPreviewRow {
+  numeroCuota: number;
+  fechaVencimiento: string;
+  importeValorCuota: number;
+}
+
+@Component({
+  selector: 'app-sale-register',
+  imports: [CurrencyPipe, FormsModule],
+  templateUrl: './sale-register.component.html',
+  styleUrl: './sale-register.component.css',
+})
+export class SaleRegisterComponent {
+  protected readonly salesData = inject(SalesDataService);
+  private readonly authService = inject(AuthService);
+
+  readonly preselectedProductId = input<string | null>(null);
+  readonly saleRegistered = output<SalesReceipt>();
+  readonly inspectReceipt = output<SalesReceipt>();
+  readonly navigateToInvoices = output<void>();
+  readonly preselectionConsumed = output<void>();
+
+  private readonly errorSummaryRef = viewChild<ElementRef<HTMLDivElement>>('errorSummary');
+  private readonly newClientNameInput = viewChild<ElementRef<HTMLInputElement>>('newClientNameInput');
+  private readonly newClientDocInput = viewChild<ElementRef<HTMLInputElement>>('newClientDocInput');
+
+  // Document & branch
+  protected readonly selectedLocalId = signal<number>(1);
+  protected readonly tipoDocumento = signal<'BOL' | 'FAC'>('BOL');
+
+  // Customer selection
+  protected readonly customerMode = signal<'existing' | 'new'>('existing');
+  protected readonly selectedCustomerId = signal<string>('cli-02');
+  protected readonly newCustomerName = signal('');
+  protected readonly newCustomerType = signal<'NAT' | 'JUR'>('NAT');
+  protected readonly newCustomerDoc = signal('');
+
+  // Catalog search
+  protected readonly catalogQuery = signal('');
+  protected readonly showAllBranchesCatalog = signal(false);
+
+  // Cart state
+  protected readonly cartDrafts = signal<CartLineDraft[]>([]);
+
+  // Payment & credit
+  protected readonly tipoPago = signal<PaymentTermCode>('CON');
+  protected readonly selectedPayMethodId = signal<number>(1);
+  protected readonly nroOperacion = signal('');
+  protected readonly montoInicial = signal<number>(0);
+  protected readonly numeroCuotas = signal<number>(2);
+  protected readonly diasEntreCuotas = signal<number>(30);
+
+  // Validation & feedback
+  protected readonly isSubmitting = signal(false);
+  protected readonly validationErrors = signal<string[]>([]);
+  protected readonly lastEmittedReceipt = signal<SalesReceipt | null>(null);
+  protected readonly statusAnnouncement = signal('');
+
+  protected readonly nextReceiptNumber = computed(() =>
+    this.salesData.getNextReceiptNumber(this.tipoDocumento(), this.selectedLocalId()),
+  );
+
+  protected readonly selectedBranch = computed(
+    () =>
+      this.salesData.branches.find((b) => b.idLocal === this.selectedLocalId()) ??
+      this.salesData.branches[0],
+  );
+
+  protected readonly selectedExistingCustomer = computed(
+    () =>
+      this.salesData.customers().find((c) => c.idCliente === this.selectedCustomerId()) ??
+      this.salesData.customers()[0],
+  );
+
+  protected readonly filteredCatalog = computed(() => {
+    const query = this.catalogQuery().trim().toLowerCase();
+    const localId = this.selectedLocalId();
+    const showAll = this.showAllBranchesCatalog();
+
+    return this.salesData.products().filter((prod) => {
+      const matchesBranch = showAll || prod.idLocal === localId;
+      const matchesQuery =
+        !query ||
+        prod.descProducto.toLowerCase().includes(query) ||
+        prod.codigoProducto.toLowerCase().includes(query) ||
+        prod.codigoBarra.toLowerCase().includes(query) ||
+        prod.marca.toLowerCase().includes(query) ||
+        prod.categoriaHija.toLowerCase().includes(query);
+      return matchesBranch && matchesQuery;
+    });
+  });
+
+  protected readonly cartLines = computed<ComputedCartLine[]>(() => {
+    const productMap = new Map(this.salesData.products().map((p) => [p.idProducto, p]));
+    const lines: ComputedCartLine[] = [];
+
+    for (const draft of this.cartDrafts()) {
+      const product = productMap.get(draft.idProducto);
+      if (!product) continue;
+
+      const gross = product.precioVenta * draft.cantidad;
+      const pctStore = Math.min(100, Math.max(0, Number(draft.porcentajeDescuento) || 0));
+      const pctProv = Math.min(
+        100 - pctStore,
+        Math.max(0, Number(draft.porcentajeDescuentoProveedor) || 0),
+      );
+      const importeDescuento = Number(((gross * pctStore) / 100).toFixed(2));
+      const importeDescuentoProveedor = Number(((gross * pctProv) / 100).toFixed(2));
+      const importeDescuentoTotal = Number((importeDescuento + importeDescuentoProveedor).toFixed(2));
+      const importeFinal = Math.max(0, Number((gross - importeDescuentoTotal).toFixed(2)));
+
+      lines.push({
+        product,
+        cantidad: draft.cantidad,
+        porcentajeDescuento: pctStore,
+        porcentajeDescuentoProveedor: pctProv,
+        importeDescuento,
+        importeDescuentoProveedor,
+        importeDescuentoTotal,
+        importeFinal,
+      });
+    }
+
+    return lines;
+  });
+
+  protected readonly totalUnits = computed(() =>
+    this.cartLines().reduce((sum, item) => sum + item.cantidad, 0),
+  );
+
+  protected readonly totalDescuentos = computed(() =>
+    Number(this.cartLines().reduce((sum, item) => sum + item.importeDescuentoTotal, 0).toFixed(2)),
+  );
+
+  protected readonly totalAmount = computed(() =>
+    Number(this.cartLines().reduce((sum, item) => sum + item.importeFinal, 0).toFixed(2)),
+  );
+
+  protected readonly subTotalAmount = computed(() =>
+    Number((this.totalAmount() / 1.18).toFixed(2)),
+  );
+
+  protected readonly igvAmount = computed(() =>
+    Number((this.totalAmount() - this.subTotalAmount()).toFixed(2)),
+  );
+
+  protected readonly pendingCreditAmount = computed(() => {
+    if (this.tipoPago() !== 'CRE') return 0;
+    const total = this.totalAmount();
+    const initial = Math.min(total, Math.max(0, Number(this.montoInicial()) || 0));
+    return Math.max(0, Number((total - initial).toFixed(2)));
+  });
+
+  protected readonly installmentPreview = computed<InstallmentPreviewRow[]>(() => {
+    const pending = this.pendingCreditAmount();
+    if (this.tipoPago() !== 'CRE' || pending <= 0) return [];
+
+    const count = Math.max(1, Math.min(6, Math.round(Number(this.numeroCuotas()) || 1)));
+    const interval = Math.max(7, Math.round(Number(this.diasEntreCuotas()) || 30));
+    const baseQuota = Math.floor((pending / count) * 100) / 100;
+    const now = new Date();
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+
+    const rows: InstallmentPreviewRow[] = [];
+    for (let i = 1; i <= count; i++) {
+      const amount =
+        i === count ? Number((pending - baseQuota * (count - 1)).toFixed(2)) : baseQuota;
+      const due = new Date(now.getTime() + i * interval * 86400000);
+      rows.push({
+        numeroCuota: i,
+        fechaVencimiento: `${due.getFullYear()}-${pad2(due.getMonth() + 1)}-${pad2(due.getDate())}`,
+        importeValorCuota: amount,
+      });
+    }
+    return rows;
+  });
+
+  protected readonly isInvoiceCustomerMismatch = computed(() => {
+    if (this.tipoDocumento() !== 'FAC') return false;
+    if (this.customerMode() === 'existing') {
+      return this.selectedExistingCustomer()?.tipoPersona !== 'JUR';
+    }
+    return this.newCustomerType() !== 'JUR';
+  });
+
+  constructor() {
+    // Sync initial branch with global dashboard branch filter when a single branch is active
+    const globalBranch = this.salesData.selectedLocalId();
+    if (globalBranch !== 'all') {
+      this.selectedLocalId.set(globalBranch);
+    }
+
+    // Handle quick "Vender" action from Inventory
+    effect(() => {
+      const prodId = this.preselectedProductId();
+      if (!prodId) return;
+      const product = this.salesData.products().find((p) => p.idProducto === prodId);
+      if (product) {
+        this.selectedLocalId.set(product.idLocal);
+        this.addProductToCart(product);
+        this.lastEmittedReceipt.set(null);
+      }
+      this.preselectionConsumed.emit();
+    });
+  }
+
+  protected onBranchChange(localId: number): void {
+    this.selectedLocalId.set(Number(localId));
+    this.validationErrors.set([]);
+  }
+
+  protected onDocumentTypeChange(docType: 'BOL' | 'FAC'): void {
+    this.tipoDocumento.set(docType);
+    if (docType === 'FAC') {
+      if (this.customerMode() === 'existing' && this.selectedExistingCustomer()?.tipoPersona !== 'JUR') {
+        const firstJur = this.salesData.customers().find((c) => c.tipoPersona === 'JUR');
+        if (firstJur) {
+          this.selectedCustomerId.set(firstJur.idCliente);
+        }
+      } else if (this.customerMode() === 'new') {
+        this.newCustomerType.set('JUR');
+      }
+    }
+    this.validationErrors.set([]);
+  }
+
+  protected onCustomerModeChange(mode: 'existing' | 'new'): void {
+    this.customerMode.set(mode);
+    if (mode === 'new' && this.tipoDocumento() === 'FAC') {
+      this.newCustomerType.set('JUR');
+    }
+    this.validationErrors.set([]);
+  }
+
+  protected onControlBlur(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    syncControlValidity(input);
+  }
+
+  protected onControlInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.getAttribute('aria-invalid') === 'true' && input.validity.valid) {
+      clearControlValidity(input);
+    }
+  }
+
+  protected cartQuantityFor(idProducto: string): number {
+    return this.cartDrafts().find((d) => d.idProducto === idProducto)?.cantidad ?? 0;
+  }
+
+  protected addProductToCart(product: ProductInventoryItem): void {
+    if (product.stockActual <= 0) {
+      this.statusAnnouncement.set(`${product.descProducto} no tiene stock disponible.`);
+      return;
+    }
+
+    this.lastEmittedReceipt.set(null);
+    this.validationErrors.set([]);
+
+    this.cartDrafts.update((list) => {
+      const existing = list.find((d) => d.idProducto === product.idProducto);
+      if (existing) {
+        if (existing.cantidad >= product.stockActual) {
+          this.statusAnnouncement.set(
+            `Stock máximo alcanzado (${product.stockActual}) para ${product.descProducto}.`,
+          );
+          return list;
+        }
+        return list.map((d) =>
+          d.idProducto === product.idProducto ? { ...d, cantidad: d.cantidad + 1 } : d,
+        );
+      }
+
+      const autoProvDiscount =
+        product.ofertaActiva && product.porcentajeOferta ? product.porcentajeOferta : 0;
+
+      return [
+        ...list,
+        {
+          idProducto: product.idProducto,
+          cantidad: 1,
+          porcentajeDescuento: 0,
+          porcentajeDescuentoProveedor: autoProvDiscount,
+        },
+      ];
+    });
+
+    this.statusAnnouncement.set(`Agregado al comprobante: ${product.descProducto}.`);
+  }
+
+  protected updateCartQuantity(idProducto: string, delta: number): void {
+    const product = this.salesData.products().find((p) => p.idProducto === idProducto);
+    if (!product) return;
+
+    this.cartDrafts.update((list) =>
+      list
+        .map((d) => {
+          if (d.idProducto !== idProducto) return d;
+          const next = Math.min(product.stockActual, d.cantidad + delta);
+          return { ...d, cantidad: next };
+        })
+        .filter((d) => d.cantidad > 0),
+    );
+  }
+
+  protected updateLineDiscount(
+    idProducto: string,
+    field: 'porcentajeDescuento' | 'porcentajeDescuentoProveedor',
+    rawValue: number,
+  ): void {
+    const clamped = Math.min(50, Math.max(0, Number(rawValue) || 0));
+    this.cartDrafts.update((list) =>
+      list.map((d) => (d.idProducto === idProducto ? { ...d, [field]: clamped } : d)),
+    );
+  }
+
+  protected removeFromCart(idProducto: string): void {
+    this.cartDrafts.update((list) => list.filter((d) => d.idProducto !== idProducto));
+    this.statusAnnouncement.set('Producto retirado del comprobante.');
+  }
+
+  protected clearCart(): void {
+    this.cartDrafts.set([]);
+    this.validationErrors.set([]);
+    this.statusAnnouncement.set('Detalle de venta limpiado.');
+  }
+
+  protected onPaymentTermChange(term: PaymentTermCode): void {
+    this.tipoPago.set(term);
+    if (term === 'CRE') {
+      const suggested = Number((this.totalAmount() * 0.3).toFixed(2));
+      this.montoInicial.set(suggested);
+    } else {
+      this.montoInicial.set(0);
+    }
+    this.validationErrors.set([]);
+  }
+
+  protected onSubmitSale(event: Event): void {
+    event.preventDefault();
+    if (this.isSubmitting()) return;
+
+    const errors: string[] = [];
+    let firstInvalidEl: HTMLElement | null = null;
+
+    if (this.cartLines().length === 0) {
+      errors.push('Agrega al menos un producto del catálogo para emitir el comprobante.');
+    }
+
+    if (this.customerMode() === 'new') {
+      const nameEl = this.newClientNameInput()?.nativeElement;
+      const docEl = this.newClientDocInput()?.nativeElement;
+      if (nameEl && !syncControlValidity(nameEl)) {
+        errors.push('Ingresa el nombre o razón social del cliente.');
+        firstInvalidEl ??= nameEl;
+      }
+      const docVal = this.newCustomerDoc().trim();
+      const expectedLen = this.newCustomerType() === 'JUR' ? 11 : 8;
+      if (!new RegExp(`^\\d{${expectedLen}}$`).test(docVal)) {
+        errors.push(
+          this.newCustomerType() === 'JUR'
+            ? 'El RUC del cliente debe tener exactamente 11 dígitos numéricos.'
+            : 'El DNI del cliente debe tener exactamente 8 dígitos numéricos.',
+        );
+        if (docEl) {
+          docEl.setAttribute('aria-invalid', 'true');
+          docEl.classList.add('user-invalid-fallback');
+          firstInvalidEl ??= docEl;
+        }
+      }
+    }
+
+    if (this.tipoDocumento() === 'FAC') {
+      const isJur =
+        this.customerMode() === 'existing'
+          ? this.selectedExistingCustomer()?.tipoPersona === 'JUR'
+          : this.newCustomerType() === 'JUR';
+      if (!isJur) {
+        errors.push(
+          'Para emitir una Factura Electrónica (FAC) debes seleccionar un cliente con RUC (Persona Jurídica).',
+        );
+      }
+    }
+
+    if (this.tipoPago() === 'CRE') {
+      const total = this.totalAmount();
+      const initVal = Number(this.montoInicial()) || 0;
+      if (initVal < 0 || initVal >= total) {
+        errors.push(
+          'En ventas a crédito, el monto inicial debe ser mayor o igual a S/ 0.00 y menor que el total del comprobante.',
+        );
+      }
+    }
+
+    if (errors.length > 0) {
+      this.validationErrors.set(errors);
+      this.statusAnnouncement.set(errors[0]);
+      setTimeout(() => {
+        if (firstInvalidEl) {
+          firstInvalidEl.focus();
+        } else {
+          this.errorSummaryRef()?.nativeElement.focus();
+        }
+      }, 0);
+      return;
+    }
+
+    this.validationErrors.set([]);
+    this.isSubmitting.set(true);
+
+    const existingCustomer = this.selectedExistingCustomer();
+    const isNewCustomer = this.customerMode() === 'new';
+
+    const receipt = this.salesData.registerSale({
+      idLocal: this.selectedLocalId(),
+      tipoDocumento: this.tipoDocumento(),
+      idCliente: isNewCustomer ? 'new' : existingCustomer.idCliente,
+      clienteNombre: isNewCustomer ? this.newCustomerName().trim() : existingCustomer.razonSocial,
+      clienteDocumento: isNewCustomer
+        ? this.newCustomerDoc().trim()
+        : existingCustomer.numeroDocumento,
+      tipoPersona: isNewCustomer ? this.newCustomerType() : existingCustomer.tipoPersona,
+      idMediPago: this.selectedPayMethodId(),
+      tipoPago: this.tipoPago(),
+      montoInicial: this.tipoPago() === 'CRE' ? Number(this.montoInicial()) || 0 : this.totalAmount(),
+      numeroCuotas: this.numeroCuotas(),
+      diasEntreCuotas: this.diasEntreCuotas(),
+      nroOperacion: this.nroOperacion(),
+      vendedorCodigo: this.authService.currentUserEmail() ?? 'ADMIN-01',
+      items: this.cartDrafts().map((d) => ({
+        idProducto: d.idProducto,
+        cantidad: d.cantidad,
+        porcentajeDescuento: Number(d.porcentajeDescuento) || 0,
+        porcentajeDescuentoProveedor: Number(d.porcentajeDescuentoProveedor) || 0,
+      })),
+    });
+
+    this.lastEmittedReceipt.set(receipt);
+    this.cartDrafts.set([]);
+    this.nroOperacion.set('');
+    this.montoInicial.set(0);
+    if (isNewCustomer) {
+      this.customerMode.set('existing');
+      this.selectedCustomerId.set(receipt.idCliente);
+      this.newCustomerName.set('');
+      this.newCustomerDoc.set('');
+    }
+    this.isSubmitting.set(false);
+
+    this.statusAnnouncement.set(
+      `Venta ${receipt.numeroComprobante} registrada por S/ ${receipt.importeTotal.toFixed(2)}. Stock y Kardex actualizados.`,
+    );
+    this.saleRegistered.emit(receipt);
+  }
+
+  protected startAnotherSale(): void {
+    this.lastEmittedReceipt.set(null);
+    this.validationErrors.set([]);
+  }
+}

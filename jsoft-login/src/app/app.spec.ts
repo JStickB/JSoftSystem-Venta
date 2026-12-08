@@ -3,6 +3,7 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { AppComponent } from './app.component';
 import { routes } from './app.routes';
 import { LOGIN_THEMES } from './core/models/theme.model';
+import { SalesDataService } from './features/dashboard/services/sales-data.service';
 
 describe('AppComponent', () => {
   beforeEach(async () => {
@@ -121,11 +122,74 @@ describe('AppComponent', () => {
     expect(compiled.querySelector('h1')?.textContent).toContain('Panel de Control Comercial');
     expect(compiled.querySelector('table.sales-table')).toBeTruthy();
 
+    // Sidebar should have 6 core items (without Registrar venta) and header should have profile + alerts popovers
+    const sidebarNavButtons = compiled.querySelectorAll('#dashboard-sidebar nav button');
+    expect(sidebarNavButtons.length).toBe(6);
+    expect(compiled.querySelector('header button[popovertarget="user-profile-panel"]')).toBeTruthy();
+    expect(compiled.querySelector('header button[popovertarget="header-alerts-panel"]')).toBeTruthy();
+    expect(compiled.querySelector('header select')).toBeNull();
+
     const toggleBtn = compiled.querySelector('header button[aria-controls="dashboard-sidebar"]:not(.lg\\:hidden)') as HTMLButtonElement;
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
     toggleBtn.click();
     fixture.detectChanges();
     expect(compiled.querySelector('.dashboard-shell')?.classList.contains('sidebar-hidden')).toBe(true);
     expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('should open /dashboard/nueva-venta, validate empty cart, and register a credit sale updating stock, kardex and installments', async () => {
+    const router = TestBed.inject(Router);
+    const salesData = TestBed.inject(SalesDataService);
+    const fixture = TestBed.createComponent(AppComponent);
+
+    const initialReceipts = salesData.receipts().length;
+    const initialKardex = salesData.kardex().length;
+    const initialInstallments = salesData.installments().length;
+    const initialLaptopStock =
+      salesData.products().find((p) => p.idProducto === 'prod-001')?.stockActual ?? 0;
+
+    await router.navigateByUrl('/dashboard/nueva-venta');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h2#new-sale-heading')?.textContent).toContain(
+      'Registrar nueva venta',
+    );
+
+    // 1. Submitting empty cart should show validation error summary
+    const submitBtn = compiled.querySelector('form button[type="submit"]') as HTMLButtonElement;
+    submitBtn.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('[role="alert"]')?.textContent).toContain(
+      'Agrega al menos un producto',
+    );
+
+    // 2. Add first product in branch 1 (prod-001 Laptop)
+    const addButtons = Array.from(compiled.querySelectorAll('article button')).filter((b) =>
+      b.textContent?.includes('Agregar'),
+    ) as HTMLButtonElement[];
+    expect(addButtons.length).toBeGreaterThan(0);
+    addButtons[0].click();
+    fixture.detectChanges();
+
+    // 3. Switch to Credit (CRE) and submit sale
+    const creditRadio = compiled.querySelector('#term-cre') as HTMLInputElement;
+    creditRadio.click();
+    fixture.detectChanges();
+
+    submitBtn.click();
+    fixture.detectChanges();
+
+    // 4. Verify atomic updates across receipts, stock, kardex, installments & confirmation banner
+    expect(salesData.receipts().length).toBe(initialReceipts + 1);
+    expect(salesData.kardex().length).toBe(initialKardex + 1);
+    expect(salesData.installments().length).toBe(initialInstallments + 2);
+    const updatedLaptopStock =
+      salesData.products().find((p) => p.idProducto === 'prod-001')?.stockActual ?? 0;
+    expect(updatedLaptopStock).toBe(initialLaptopStock - 1);
+    expect(compiled.querySelector('section[role="status"]')?.textContent).toContain(
+      'Venta registrada',
+    );
   });
 });

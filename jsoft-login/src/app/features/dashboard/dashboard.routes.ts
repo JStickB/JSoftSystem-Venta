@@ -6,4 +6,10 @@ export const DASHBOARD_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/sales-dashboard/sales-dashboard.page').then((m) => m.SalesDashboardPage),
   },
+  {
+    path: 'nueva-venta',
+    data: { initialSection: 'new-sale' },
+    loadComponent: () =>
+      import('./pages/sales-dashboard/sales-dashboard.page').then((m) => m.SalesDashboardPage),
+  },
 ];

@@ -33,7 +33,7 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Build Angular production bundle for GitHub Pages
-        run: npx ng build --base-href /jsoft-login/
+        run: npx ng build --base-href /JSoftSystem-Venta/
 
       - name: Configure SPA fallback and disable Jekyll
         run: |

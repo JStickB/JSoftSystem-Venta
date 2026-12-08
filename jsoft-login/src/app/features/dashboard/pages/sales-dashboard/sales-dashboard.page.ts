@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { Router /* , RouterLink */ } from '@angular/router';
@@ -8,6 +8,7 @@ import { ThemeId } from '../../../../core/models/theme.model';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { SchemeToggleComponent } from '../../../../shared/components/scheme-toggle/scheme-toggle.component';
 import { ReceiptDetailDialogComponent } from '../../components/receipt-detail-dialog.component';
+import { SaleRegisterComponent } from '../../components/sale-register/sale-register.component';
 import { SalesChartCardComponent } from '../../components/sales-chart-card.component';
 import {
   DashboardSectionId,
@@ -35,6 +36,7 @@ const COLLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
     SchemeToggleComponent,
     SalesChartCardComponent,
     ReceiptDetailDialogComponent,
+    SaleRegisterComponent,
   ],
   templateUrl: './sales-dashboard.page.html',
   styleUrl: './sales-dashboard.page.css',
@@ -46,10 +48,16 @@ export class SalesDashboardPage {
   private readonly router = inject(Router);
   private readonly pageTitle = inject(Title);
 
+  readonly initialSection = input<DashboardSectionId | undefined>(undefined);
+
   protected readonly receiptDialog = viewChild(ReceiptDetailDialogComponent);
   protected readonly receiptsTable = viewChild<ElementRef<HTMLTableElement>>('receiptsTable');
+  private readonly profilePopoverRef = viewChild<ElementRef<HTMLElement>>('profilePopover');
+  private readonly alertsPopoverRef = viewChild<ElementRef<HTMLElement>>('alertsPopover');
+  private readonly profileDialogRef = viewChild<ElementRef<HTMLDialogElement>>('profileDialog');
 
   protected readonly activeSection = signal<DashboardSectionId>('overview');
+  protected readonly preselectedProductForSale = signal<string | null>(null);
   protected readonly mobileNavOpen = signal(false);
   protected readonly desktopSidebarOpen = signal(true);
   protected readonly selectedReceipt = signal<SalesReceipt | null>(null);
@@ -86,6 +94,69 @@ export class SalesDashboardPage {
   protected readonly currentOperatorEmail = computed(
     () => this.authService.currentUserEmail() ?? 'admin@jsoft.pe',
   );
+
+  protected readonly currentOperatorName = computed(() => {
+    const email = this.currentOperatorEmail();
+    if (email === 'admin@jsoft.pe') return 'Carlos Becerra';
+    const localPart = email.split('@')[0] || 'Operador';
+    return localPart
+      .split(/[._-]+/)
+      .filter(Boolean)
+      .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+  });
+
+  protected readonly currentOperatorInitials = computed(() => {
+    const parts = this.currentOperatorName().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return this.currentOperatorName().slice(0, 2).toUpperCase();
+  });
+
+  protected readonly totalAlertsCount = computed(
+    () => this.salesData.lowStockProducts().length + this.salesData.creditHealth().overdueCount,
+  );
+
+  protected readonly currentHeaderMeta = computed(() => {
+    switch (this.activeSection()) {
+      case 'new-sale':
+        return {
+          title: 'Registrar nueva venta',
+          subtitle: 'Emisión de boletas y facturas · Stock y Kardex en vivo',
+        };
+      case 'invoices':
+        return {
+          title: 'Comprobantes y caja',
+          subtitle: 'Facturación electrónica, filtros por local y detalle de ítems',
+        };
+      case 'collections':
+        return {
+          title: 'Cobranzas y cuotas',
+          subtitle: 'Seguimiento de créditos, mora y bitácora de pagos',
+        };
+      case 'inventory':
+        return {
+          title: 'Inventario y kardex',
+          subtitle: 'Existencias por almacén, alertas de reposición y movimientos',
+        };
+      case 'purchases':
+        return {
+          title: 'Compras y proveedores',
+          subtitle: 'Órdenes de compra dirigidas a cada almacén',
+        };
+      case 'schema':
+        return {
+          title: 'Análisis BD (27 tablas)',
+          subtitle: 'Arquitectura jsoftsystemventa depurada · 7 tablas de turnos excluidas',
+        };
+      default:
+        return {
+          title: 'Panel de Control Comercial',
+          subtitle: 'Resumen ejecutivo de ventas, margen, cobranzas e inventario',
+        };
+    }
+  });
 
   protected readonly sortedReceipts = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
@@ -132,6 +203,25 @@ export class SalesDashboardPage {
 
   constructor() {
     this.pageTitle.setTitle('Dashboard de Ventas | JSoft System');
+    effect(() => {
+      const target = this.initialSection();
+      if (target) {
+        this.activeSection.set(target);
+      }
+    });
+  }
+
+  protected openNewSale(preselectedProductId?: string): void {
+    if (preselectedProductId) {
+      this.preselectedProductForSale.set(preselectedProductId);
+    }
+    this.selectSection('new-sale');
+  }
+
+  protected onSaleRegistered(receipt: SalesReceipt): void {
+    this.liveAnnouncement.set(
+      `Comprobante ${receipt.numeroComprobante} registrado por S/ ${receipt.importeTotal.toFixed(2)}.`,
+    );
   }
 
   protected selectSection(sectionId: DashboardSectionId): void {
@@ -191,7 +281,56 @@ export class SalesDashboardPage {
     this.liveAnnouncement.set(`Reposición de 8 unidades registrada en Kardex para ${productName}.`);
   }
 
+  protected isNavItemActive(itemId: DashboardSectionId): boolean {
+    const current = this.activeSection();
+    if (current === 'new-sale' && itemId === 'invoices') return true;
+    return current === itemId;
+  }
+
+  protected closeHeaderPopovers(): void {
+    const profileEl = this.profilePopoverRef()?.nativeElement as (HTMLElement & { hidePopover?: () => void }) | undefined;
+    const alertsEl = this.alertsPopoverRef()?.nativeElement as (HTMLElement & { hidePopover?: () => void }) | undefined;
+    try {
+      profileEl?.hidePopover?.();
+    } catch {
+      // Ignore if already closed or unsupported
+    }
+    try {
+      alertsEl?.hidePopover?.();
+    } catch {
+      // Ignore if already closed or unsupported
+    }
+  }
+
+  protected openProfileDialog(): void {
+    this.closeHeaderPopovers();
+    const dialog = this.profileDialogRef()?.nativeElement;
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+    }
+  }
+
+  protected closeProfileDialog(): void {
+    const dialog = this.profileDialogRef()?.nativeElement;
+    if (dialog?.open) {
+      dialog.close();
+    }
+  }
+
+  protected onProfileDialogBackdropClick(event: MouseEvent): void {
+    const dialog = this.profileDialogRef()?.nativeElement;
+    if (dialog && event.target === dialog) {
+      this.closeProfileDialog();
+    }
+  }
+
+  protected navigateFromPopover(sectionId: DashboardSectionId): void {
+    this.closeHeaderPopovers();
+    this.selectSection(sectionId);
+  }
+
   protected signOutToLogin(): void {
+    this.closeHeaderPopovers();
     this.authService.signOut();
     void this.router.navigateByUrl('/');
   }
