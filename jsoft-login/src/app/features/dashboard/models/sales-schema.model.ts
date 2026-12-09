@@ -3,13 +3,17 @@ export type DashboardSectionId =
   | 'new-sale'
   | 'invoices'
   | 'collections'
+  | 'products'
   | 'inventory'
+  | 'suppliers'
   | 'purchases'
   | 'customers'
   | 'offers'
   | 'users'
   | 'settings'
   | 'schema';
+
+export type MasterEntityStatus = 'ACT' | 'INA';
 
 export interface CustomerRecord {
   idCliente: string;
@@ -19,6 +23,55 @@ export interface CustomerRecord {
   tipoPersona: 'NAT' | 'JUR';
   distrito: string;
   correo: string;
+  telefono?: string;
+  estado?: MasterEntityStatus;
+}
+
+export interface SupplierRecord {
+  idProveedor: string;
+  codigoProveedor: string;
+  razonSocial: string;
+  ruc: string;
+  contactoNombre: string;
+  contactoTelefono: string;
+  correo: string;
+  distrito: string;
+  estado: MasterEntityStatus;
+}
+
+export interface OfferRecord {
+  idOferta: string;
+  codigoOferta: string;
+  nombreOferta: string;
+  productoCodigo: string;
+  productoNombre: string;
+  porcentajeDescuento: number;
+  cantidadMinima: number;
+  fechaInicio: string;
+  fechaFin: string;
+  estado: MasterEntityStatus;
+}
+
+export interface SystemUserRecord {
+  idUsuario: string;
+  codigo: string;
+  nombre: string;
+  documento: string;
+  correo: string;
+  telefono: string;
+  perfil: string;
+  local: string;
+  estado: MasterEntityStatus;
+}
+
+export interface CategoryCatalogRecord {
+  idCategoria: string;
+  codigo: string;
+  nombre: string;
+  categoriaPadre: string;
+  marcaPrincipal: string;
+  unidadBase: string;
+  estado: MasterEntityStatus;
 }
 
 export interface NewSaleCartItemInput {
@@ -58,6 +111,7 @@ export interface StoreBranch {
   direccion: string;
   almacenId: number;
   descAlmacen: string;
+  estado?: MasterEntityStatus;
 }
 
 export interface PaymentMethodInfo {
@@ -86,6 +140,7 @@ export interface ProductInventoryItem {
   stockMinimo: number;
   ofertaActiva?: string;
   porcentajeOferta?: number;
+  estado?: MasterEntityStatus;
 }
 
 export interface ReceiptLineItem {

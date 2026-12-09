@@ -8,7 +8,9 @@ import { ThemeService } from '../../../core/services/theme.service';
       type="button"
       (click)="themeService.toggleOppositeColorScheme()"
       [attr.aria-pressed]="themeService.resolvedColorScheme() === 'dark'"
-      class="touch-target inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface px-3.5 py-2 text-xs sm:text-sm font-medium text-ink shadow-xs hover:bg-surface-muted cursor-pointer"
+      [attr.aria-label]="themeService.resolvedColorScheme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+      [attr.title]="themeService.resolvedColorScheme() === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+      class="touch-target h-10 inline-flex items-center justify-center gap-2 rounded-full border border-border-strong bg-surface px-2.5 sm:px-3.5 text-xs sm:text-sm font-medium text-ink shadow-xs hover:bg-surface-muted transition-colors cursor-pointer"
     >
       @if (themeService.resolvedColorScheme() === 'dark') {
         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

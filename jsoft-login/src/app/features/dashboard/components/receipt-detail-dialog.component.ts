@@ -11,10 +11,10 @@ import { SalesReceipt } from '../models/sales-schema.model';
       aria-labelledby="receipt-modal-title"
       (click)="onBackdropClick($event)"
       (close)="closed.emit()"
-      class="m-auto w-[min(94vw,42rem)] rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+      class="m-auto w-[min(94vw,42rem)] max-h-[90dvh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
     >
       @if (receipt(); as rec) {
-        <div class="theme-panel-card px-6 py-5 text-white flex items-start justify-between gap-4">
+        <div class="theme-panel-card px-4 sm:px-6 py-4 sm:py-5 text-white flex items-start justify-between gap-4">
           <div>
             <p class="text-xs font-semibold text-white/80">{{ rec.tipoDocumentoDesc }}</p>
             <h2 id="receipt-modal-title" class="text-xl font-bold tracking-tight tabular-nums">
@@ -34,7 +34,7 @@ import { SalesReceipt } from '../models/sales-schema.model';
           </button>
         </div>
 
-        <div class="p-6 space-y-5">
+        <div class="p-4 sm:p-6 space-y-5">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div class="rounded-xl bg-surface-muted border border-border p-3">
               <p class="text-ink-muted">Fecha y hora</p>
@@ -57,30 +57,33 @@ import { SalesReceipt } from '../models/sales-schema.model';
           </div>
 
           <div class="space-y-2">
-            <h3 class="text-sm font-bold text-ink">Detalle de productos (tabla detalle_comprobante)</h3>
+            <h3 class="text-sm font-bold text-ink">Detalle de productos</h3>
             <div class="overflow-x-auto rounded-xl border border-border">
               <table class="w-full text-xs sm:text-sm border-collapse">
                 <thead class="bg-surface-muted text-ink-muted">
                   <tr>
-                    <th class="px-3 py-2.5 text-start font-semibold">Producto</th>
-                    <th class="px-3 py-2.5 text-end font-semibold">Cant.</th>
-                    <th class="px-3 py-2.5 text-end font-semibold">P. Unit.</th>
-                    <th class="px-3 py-2.5 text-end font-semibold">Dscto. Total</th>
-                    <th class="px-3 py-2.5 text-end font-semibold">Importe</th>
+                    <th class="px-2.5 sm:px-3 py-2.5 text-start font-semibold">Producto</th>
+                    <th class="px-2 sm:px-3 py-2.5 text-end font-semibold">Cant.</th>
+                    <th class="hidden sm:table-cell px-3 py-2.5 text-end font-semibold">P. Unit.</th>
+                    <th class="px-2 sm:px-3 py-2.5 text-end font-semibold">Dscto.</th>
+                    <th class="px-2.5 sm:px-3 py-2.5 text-end font-semibold">Importe</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (item of rec.detalles; track item.idProducto) {
                     <tr class="border-t border-border">
-                      <td class="px-3 py-2.5">
-                        <p class="font-medium text-ink">{{ item.descProducto }}</p>
-                        <p class="text-[11px] text-ink-muted tabular-nums">{{ item.codigoProducto }}</p>
+                      <td class="px-2.5 sm:px-3 py-2.5">
+                        <p class="font-medium text-ink leading-snug">{{ item.descProducto }}</p>
+                        <p class="text-[11px] text-ink-muted tabular-nums">
+                          {{ item.codigoProducto }}
+                          <span class="sm:hidden">· {{ item.precioUnitario | currency: 'PEN' : 'S/ ' : '1.2-2' }}</span>
+                        </p>
                       </td>
-                      <td class="px-3 py-2.5 text-end tabular-nums">{{ item.cantidad }}</td>
-                      <td class="px-3 py-2.5 text-end tabular-nums whitespace-nowrap">
+                      <td class="px-2 sm:px-3 py-2.5 text-end tabular-nums">{{ item.cantidad }}</td>
+                      <td class="hidden sm:table-cell px-3 py-2.5 text-end tabular-nums whitespace-nowrap">
                         {{ item.precioUnitario | currency: 'PEN' : 'S/ ' : '1.2-2' }}
                       </td>
-                      <td class="px-3 py-2.5 text-end tabular-nums whitespace-nowrap text-ink-muted">
+                      <td class="px-2 sm:px-3 py-2.5 text-end tabular-nums whitespace-nowrap text-ink-muted">
                         @if (item.importeDescuentoTotal > 0) {
                           -{{ item.importeDescuentoTotal | currency: 'PEN' : 'S/ ' : '1.2-2' }}
                           @if (item.importeDescuentoProveedor > 0) {
@@ -92,7 +95,7 @@ import { SalesReceipt } from '../models/sales-schema.model';
                           —
                         }
                       </td>
-                      <td class="px-3 py-2.5 text-end font-semibold tabular-nums whitespace-nowrap">
+                      <td class="px-2.5 sm:px-3 py-2.5 text-end font-semibold tabular-nums whitespace-nowrap">
                         {{ item.importeFinal | currency: 'PEN' : 'S/ ' : '1.2-2' }}
                       </td>
                     </tr>

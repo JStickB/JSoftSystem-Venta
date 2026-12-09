@@ -50,18 +50,6 @@
         >
           ✕
         </button>
-
-        <button
-          type="button"
-          (click)="toggleDesktopSidebar()"
-          aria-label="Ocultar menú lateral"
-          title="Ocultar menú lateral"
-          class="hidden lg:flex h-8 w-8 shrink-0 rounded-lg bg-white/15 hover:bg-white/25 text-white items-center justify-center transition-colors cursor-pointer"
-        >
-          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </button>
       </div>
 
       <!-- Grouped Modules Menu (modulo / opcion RBAC mapping) -->
@@ -116,11 +104,26 @@
                         <line x1="2" y1="10" x2="22" y2="10" />
                       </svg>
                     }
+                    @case ('products') {
+                      <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z" />
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <path d="M16 10a4 4 0 0 1-8 0" />
+                      </svg>
+                    }
                     @case ('inventory') {
                       <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                         <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
                         <line x1="12" y1="22.08" x2="12" y2="12" />
+                      </svg>
+                    }
+                    @case ('suppliers') {
+                      <svg class="h-4.5 w-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="1" y="3" width="15" height="13" />
+                        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                        <circle cx="5.5" cy="18.5" r="2.5" />
+                        <circle cx="18.5" cy="18.5" r="2.5" />
                       </svg>
                     }
                     @case ('purchases') {
@@ -216,9 +219,9 @@
   <!-- Main Workspace -->
   <div class="dashboard-main flex flex-col min-h-dvh w-full">
     <!-- Top Header Controls -->
-    <header class="sticky top-0 z-20 w-full bg-surface/90 backdrop-blur-md border-b border-border px-4 sm:px-6 lg:px-8 py-3.5">
-      <div class="w-full flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
+    <header class="sticky top-0 z-20 w-full bg-surface/90 backdrop-blur-md border-b border-border px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
+      <div class="w-full flex items-center justify-between gap-2 sm:gap-3">
+        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
           <!-- Mobile drawer icon button -->
           <button
             type="button"
@@ -226,7 +229,7 @@
             aria-label="Abrir menú de navegación"
             [attr.aria-expanded]="mobileNavOpen()"
             aria-controls="dashboard-sidebar"
-            class="lg:hidden touch-target h-10 w-10 rounded-xl border border-border-strong bg-surface-muted text-ink hover:bg-accent-soft hover:text-accent flex items-center justify-center transition-colors cursor-pointer"
+            class="lg:hidden touch-target h-10 w-10 shrink-0 rounded-xl border border-border-strong bg-surface-muted text-ink hover:bg-accent-soft hover:text-accent flex items-center justify-center transition-colors cursor-pointer"
           >
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <line x1="3" y1="6" x2="21" y2="6" />
@@ -264,17 +267,17 @@
           </button>
 
           <div class="min-w-0">
-            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+            <h1 class="text-base sm:text-xl font-bold tracking-tight text-ink truncate">
               {{ currentHeaderMeta().title }}
             </h1>
-            <p class="text-xs text-ink-muted truncate">
+            <p class="hidden sm:block text-[13px] text-ink-muted truncate">
               {{ currentHeaderMeta().subtitle }}
             </p>
           </div>
         </div>
 
         <!-- Global Header Utility Actions (Alerts, Theme Scheme, User Profile) -->
-        <div class="flex items-center gap-2 sm:gap-2.5">
+        <div class="shrink-0 flex items-center gap-1.5 sm:gap-2.5">
           <!-- Alerts Bell Popover Trigger -->
           <button
             type="button"
@@ -358,7 +361,7 @@
             popovertargetaction="toggle"
             aria-label="Abrir menú de perfil de usuario"
             title="Perfil de usuario"
-            class="touch-target h-10 w-10 rounded-full theme-panel-card text-white font-bold text-xs tracking-wide ring-2 ring-border-strong/40 hover:ring-brand shadow-sm flex items-center justify-center transition-all cursor-pointer"
+            class="touch-target h-10 w-10 rounded-full theme-panel-card text-white font-bold text-xs tracking-wide ring-2 ring-border-strong/40 hover:ring-brand shadow-sm flex items-center justify-center transition-shadow cursor-pointer"
           >
             {{ currentOperatorInitials() }}
           </button>
@@ -445,14 +448,14 @@
       <!-- ==================== OVERVIEW ==================== -->
       @if (activeSection() === 'overview') {
         <!-- Contextual Filters for Resumen Comercial -->
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
             <label for="overview-branch-filter" class="visually-hidden">Filtrar resumen por local</label>
             <select
               id="overview-branch-filter"
               [ngModel]="salesData.selectedLocalId()"
               (ngModelChange)="selectBranch($event)"
-              class="brand-select brand-select-compact text-xs sm:text-sm py-1.5 px-3"
+              class="brand-select sm:w-auto text-[13px] sm:text-sm py-1.5 px-3"
             >
               <option value="all">Todos los locales (3)</option>
               @for (branch of salesData.branches; track branch.idLocal) {
@@ -463,14 +466,14 @@
             <div
               role="group"
               aria-label="Periodo de análisis"
-              class="inline-flex rounded-xl border border-border bg-surface p-1 shadow-xs"
+              class="grid grid-cols-3 sm:inline-flex w-full sm:w-auto rounded-xl border border-border bg-surface p-1 shadow-xs"
             >
               @for (opt of periodOptions; track opt.value) {
                 <button
                   type="button"
                   (click)="selectPeriod(opt.value)"
                   [attr.aria-pressed]="salesData.selectedPeriod() === opt.value"
-                  class="rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer"
+                  class="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-center transition-colors cursor-pointer"
                   [class]="
                     salesData.selectedPeriod() === opt.value
                       ? 'bg-brand text-brand-ink shadow-xs'
@@ -488,50 +491,49 @@
         <section aria-label="Indicadores clave de ventas" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <article class="theme-card bg-surface border border-border shadow-md p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-ink-muted">Ventas facturadas (IGV incl.)</span>
-              <span class="rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0">
+              <span class="text-[13px] font-semibold text-ink-muted truncate">Ventas facturadas</span>
+              <span class="text-[13px] font-semibold text-accent tabular-nums whitespace-nowrap shrink-0">
                 {{ salesData.kpiSummary().comprobantesCount }} comp.
               </span>
             </div>
-            <p class="text-2xl sm:text-3xl font-bold tracking-tight text-ink tabular-nums">
+            <p class="text-2xl 2xl:text-3xl font-bold tracking-tight text-ink tabular-nums">
               {{ salesData.kpiSummary().totalVentas | currency: 'PEN' : 'S/ ' : '1.2-2' }}
             </p>
-            <p class="text-xs text-ink-muted tabular-nums">
-              IGV (18%): {{ salesData.kpiSummary().totalIgv | currency: 'PEN' : 'S/ ' : '1.2-2' }} · Ticket prom.:
+            <p class="text-[13px] text-ink-muted tabular-nums">
+              IGV 18%: {{ salesData.kpiSummary().totalIgv | currency: 'PEN' : 'S/ ' : '1.2-2' }} · Ticket:
               {{ salesData.kpiSummary().ticketPromedio | currency: 'PEN' : 'S/ ' : '1.0-0' }}
             </p>
           </article>
 
           <article class="theme-card bg-surface border border-border shadow-md p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-ink-muted">Margen bruto estimado</span>
-              <span class="rounded-full bg-success-bg text-success px-2.5 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0">
+              <span class="text-[13px] font-semibold text-ink-muted truncate">Margen bruto</span>
+              <span class="text-[13px] font-semibold text-success tabular-nums whitespace-nowrap shrink-0">
                 {{ salesData.kpiSummary().margenPorcentaje }}%
               </span>
             </div>
-            <p class="text-2xl sm:text-3xl font-bold tracking-tight text-ink tabular-nums">
+            <p class="text-2xl 2xl:text-3xl font-bold tracking-tight text-ink tabular-nums">
               {{ salesData.kpiSummary().margenBruto | currency: 'PEN' : 'S/ ' : '1.2-2' }}
             </p>
-            <p class="text-xs text-ink-muted tabular-nums">
-              Dsctos. aplicados (tienda + prov.):
-              {{ salesData.kpiSummary().totalDescuentos | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+            <p class="text-[13px] text-ink-muted tabular-nums">
+              Descuentos: {{ salesData.kpiSummary().totalDescuentos | currency: 'PEN' : 'S/ ' : '1.2-2' }}
             </p>
           </article>
 
           <article class="theme-card bg-surface border border-border shadow-md p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-ink-muted">Cuentas por cobrar (cuotas)</span>
+              <span class="text-[13px] font-semibold text-ink-muted truncate">Cuentas por cobrar</span>
               @if (salesData.creditHealth().overdueCount > 0) {
-                <span class="rounded-full bg-error-bg text-error px-2.5 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0">
+                <span class="rounded-full bg-error-bg text-error px-2.5 py-0.5 text-xs font-semibold tabular-nums whitespace-nowrap shrink-0">
                   {{ salesData.creditHealth().overdueCount }} vencida(s)
                 </span>
               }
             </div>
-            <p class="text-2xl sm:text-3xl font-bold tracking-tight text-ink tabular-nums">
+            <p class="text-2xl 2xl:text-3xl font-bold tracking-tight text-ink tabular-nums">
               {{ salesData.kpiSummary().totalPendiente | currency: 'PEN' : 'S/ ' : '1.2-2' }}
             </p>
-            <p class="text-xs text-ink-muted tabular-nums">
-              Mora acumulada:
+            <p class="text-[13px] text-ink-muted tabular-nums">
+              Mora:
               <strong [class]="salesData.creditHealth().moraTotal > 0 ? 'text-error' : 'text-ink'">
                 {{ salesData.creditHealth().moraTotal | currency: 'PEN' : 'S/ ' : '1.2-2' }}
               </strong>
@@ -541,16 +543,16 @@
 
           <article class="theme-card bg-surface border border-border shadow-md p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-ink-muted">Alertas de reposición</span>
-              <span class="rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0">
-                producto_almacen
+              <span class="text-[13px] font-semibold text-ink-muted truncate">Alertas de stock</span>
+              <span class="text-[13px] font-semibold text-ink-muted tabular-nums whitespace-nowrap shrink-0">
+                {{ salesData.filteredPurchaseOrders().length }} órdenes
               </span>
             </div>
-            <p class="text-2xl sm:text-3xl font-bold tracking-tight text-ink tabular-nums">
-              {{ salesData.lowStockProducts().length }} SKU bajo mínimo
+            <p class="text-2xl 2xl:text-3xl font-bold tracking-tight text-ink tabular-nums">
+              {{ salesData.lowStockProducts().length }} SKU
             </p>
-            <p class="text-xs text-ink-muted">
-              Órdenes activas: {{ salesData.filteredPurchaseOrders().length }} · Últimos movimientos en Kardex
+            <p class="text-[13px] text-ink-muted">
+              Bajo stock mínimo · Reposición pendiente
             </p>
           </article>
         </section>
@@ -576,27 +578,27 @@
                 <button
                   type="button"
                   (click)="selectSection('inventory')"
-                  class="text-xs font-semibold text-accent hover:underline cursor-pointer"
+                  class="text-[13px] font-semibold text-accent hover:underline shrink-0 cursor-pointer"
                 >
                   Ver Kardex
                 </button>
               </div>
-              <p class="mt-0.5 text-sm text-ink-muted">
-                Productos donde <code class="text-xs">STOCK_ACTUAL &le; STOCK_MININO</code>
+              <p class="mt-0.5 text-[13px] text-ink-muted">
+                Productos que alcanzaron o bajaron de su stock mínimo
               </p>
 
-              <div class="mt-4 space-y-3">
+              <div class="mt-4 divide-y divide-border">
                 @if (salesData.lowStockProducts().length === 0) {
                   <div class="rounded-xl border border-success bg-success-bg p-4 text-sm text-ink">
                     Todos los SKU del local seleccionado superan su stock mínimo.
                   </div>
                 } @else {
                   @for (item of salesData.lowStockProducts(); track item.idProducto) {
-                    <div class="rounded-xl border border-border bg-surface-muted p-3.5 space-y-2">
+                    <div class="py-3 first:pt-0 last:pb-0 space-y-2">
                       <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                          <p class="text-sm font-semibold text-ink truncate">{{ item.descProducto }}</p>
-                          <p class="text-xs text-ink-muted tabular-nums">
+                        <div class="min-w-0 flex-1">
+                          <p class="text-sm font-semibold text-ink line-clamp-2 leading-snug">{{ item.descProducto }}</p>
+                          <p class="mt-0.5 text-[13px] text-ink-muted tabular-nums">
                             {{ item.codigoProducto }} · {{ item.marca }} · Stock:
                             <strong class="text-error">{{ item.stockActual }}</strong> / Mín. {{ item.stockMinimo }}
                           </p>
@@ -604,7 +606,7 @@
                         <button
                           type="button"
                           (click)="restockFromAlert(item.idProducto, item.descProducto)"
-                          class="shrink-0 rounded-lg bg-brand text-brand-ink px-3 py-1.5 text-xs font-semibold hover:bg-brand-hover cursor-pointer"
+                          class="shrink-0 rounded-lg bg-brand text-brand-ink px-3 py-1.5 text-xs font-semibold hover:bg-brand-hover transition-colors cursor-pointer"
                         >
                           Reponer +8
                         </button>
@@ -615,10 +617,10 @@
                         aria-valuemin="0"
                         [attr.aria-valuemax]="item.stockMinimo * 2"
                         [attr.aria-label]="'Nivel de stock de ' + item.descProducto"
-                        class="w-full h-2 rounded-full bg-surface border border-border overflow-hidden"
+                        class="w-full h-2 rounded-full bg-surface-muted overflow-hidden"
                       >
                         <div
-                          class="palette-swatch-dot h-full rounded-full bg-error transition-all duration-300"
+                          class="palette-swatch-dot h-full rounded-full bg-error transition-[width] duration-200"
                           [style.width.%]="(item.stockActual / (item.stockMinimo * 2)) * 100"
                         ></div>
                       </div>
@@ -629,9 +631,9 @@
             </div>
 
             @if (salesData.creditHealth().overdueCount > 0) {
-              <div class="rounded-xl border border-error bg-error-bg p-3.5 flex items-center justify-between gap-3">
-                <div class="text-xs">
-                  <p class="font-bold text-error">Cuota vencida detectada (tabla cuota)</p>
+              <div class="rounded-xl border border-error/50 bg-error-bg p-3.5 flex items-center justify-between gap-3">
+                <div class="text-[13px]">
+                  <p class="font-bold text-error">Cuota vencida pendiente de cobro</p>
                   <p class="text-ink-muted mt-0.5 tabular-nums">
                     Monto + mora: {{ salesData.creditHealth().overdueAmount | currency: 'PEN' : 'S/ ' : '1.2-2' }}
                   </p>
@@ -733,14 +735,18 @@
                       </span>
                     </th>
                     <td>
-                      <p class="font-medium text-ink">{{ rec.clienteNombre }}</p>
-                      <p class="text-[11px] text-ink-muted tabular-nums">
-                        {{ rec.tipoPersona === 'JUR' ? 'RUC' : 'DNI' }} {{ rec.clienteDocumento }}
-                      </p>
+                      <div class="min-w-0">
+                        <p class="font-medium text-ink">{{ rec.clienteNombre }}</p>
+                        <p class="text-xs text-ink-muted tabular-nums">
+                          {{ rec.tipoPersona === 'JUR' ? 'RUC' : 'DNI' }} {{ rec.clienteDocumento }}
+                        </p>
+                      </div>
                     </td>
                     <td>
-                      <p class="text-ink">{{ rec.medioPagoNombre }}</p>
-                      <p class="text-[11px] text-ink-muted">{{ rec.localNombre }}</p>
+                      <div class="min-w-0">
+                        <p class="text-ink">{{ rec.medioPagoNombre }}</p>
+                        <p class="text-xs text-ink-muted">{{ rec.localNombre }}</p>
+                      </div>
                     </td>
                     <td class="font-semibold tabular-nums whitespace-nowrap">
                       {{ rec.importeTotal | currency: 'PEN' : 'S/ ' : '1.2-2' }}
@@ -778,188 +784,277 @@
         />
       }
 
-      <!-- ==================== INVOICES VIEW ==================== -->
+      <!-- ==================== INVOICES VIEW (STANDARD ERP LAYOUT) ==================== -->
       @if (activeSection() === 'invoices') {
-        <section
-          aria-labelledby="invoices-heading"
-          class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-5"
-        >
-          <div class="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 id="invoices-heading" class="text-xl font-bold text-ink">
-                Comprobantes y facturación electrónica
-              </h2>
-              <p class="text-sm text-ink-muted">
-                Consulta por tipo de documento (<code class="text-xs">tipo_documento</code>), condición y cliente.
-              </p>
+        <div class="space-y-4">
+          <!-- 1. Module Header Banner -->
+          <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div
+                class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="8" y1="13" x2="16" y2="13" />
+                  <line x1="8" y1="17" x2="13" y2="17" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <h2 id="invoices-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+                  Comprobantes y facturación electrónica
+                </h2>
+                <p class="text-[13px] text-ink-muted">
+                  Consulta general de boletas y facturas, filtrado por local, condición de pago y detalle.
+                </p>
+              </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                (click)="openNewSale()"
-                class="touch-target rounded-xl bg-brand text-brand-ink px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-brand-hover transition-colors cursor-pointer"
-              >
-                + Nueva venta
-              </button>
-              <label for="invoices-branch-filter" class="visually-hidden">Filtrar comprobantes por local</label>
-              <select
-                id="invoices-branch-filter"
-                [ngModel]="salesData.selectedLocalId()"
-                (ngModelChange)="selectBranch($event)"
-                class="brand-select text-xs sm:text-sm py-1.5 px-3"
-              >
-                <option value="all">Todos los locales (3)</option>
-                @for (branch of salesData.branches; track branch.idLocal) {
-                  <option [value]="branch.idLocal">{{ branch.descLocal }}</option>
-                }
-              </select>
-              <input
-                type="search"
-                [ngModel]="searchQuery()"
-                (ngModelChange)="searchQuery.set($event)"
-                placeholder="Buscar serie, cliente o RUC/DNI…"
-                aria-label="Buscar comprobantes"
-                class="rounded-xl border border-border-strong bg-surface-muted px-3.5 py-2 text-sm text-ink min-w-56"
-              />
-              <select
-                aria-label="Filtrar por tipo de documento"
-                [ngModel]="docFilter()"
-                (ngModelChange)="docFilter.set($event)"
-                class="brand-select text-xs sm:text-sm py-1.5 px-3"
-              >
-                <option value="ALL">Todos los documentos</option>
-                <option value="FAC">Factura (FAC)</option>
-                <option value="BOL">Boleta (BOL)</option>
-              </select>
-              <select
-                aria-label="Filtrar por condición de pago"
-                [ngModel]="termFilter()"
-                (ngModelChange)="termFilter.set($event)"
-                class="brand-select text-xs sm:text-sm py-1.5 px-3"
-              >
-                <option value="ALL">Contado y Crédito</option>
-                <option value="CON">Solo Contado</option>
-                <option value="CRE">Solo Crédito</option>
-              </select>
-            </div>
-          </div>
+            <button
+              type="button"
+              (click)="openNewSale()"
+              class="touch-target h-11 w-full sm:w-auto shrink-0 rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+            >
+              <span aria-hidden="true">+</span>
+              <span>Nueva venta</span>
+            </button>
+          </section>
 
-          <div tabindex="0" role="region" aria-labelledby="invoices-heading" class="sales-table-wrapper">
-            <table class="sales-table text-xs sm:text-sm">
-              <caption class="visually-hidden">Listado filtrable de comprobantes de venta</caption>
-              <thead>
-                <tr>
-                  <th [attr.aria-sort]="sortColumn() === 'numero' ? sortDirection() : null">
-                    <button type="button" (click)="sortBy('numero')">
-                      <span>Serie y Correlativo</span>
-                      <span class="sort-icon" aria-hidden="true">▲</span>
-                    </button>
-                  </th>
-                  <th [attr.aria-sort]="sortColumn() === 'cliente' ? sortDirection() : null">
-                    <button type="button" (click)="sortBy('cliente')">
-                      <span>Cliente / Documento</span>
-                      <span class="sort-icon" aria-hidden="true">▲</span>
-                    </button>
-                  </th>
-                  <th>Canal / Local</th>
-                  <th [attr.aria-sort]="sortColumn() === 'total' ? sortDirection() : null">
-                    <button type="button" (click)="sortBy('total')">
-                      <span>Total</span>
-                      <span class="sort-icon" aria-hidden="true">▲</span>
-                    </button>
-                  </th>
-                  <th [attr.aria-sort]="sortColumn() === 'pendiente' ? sortDirection() : null">
-                    <button type="button" (click)="sortBy('pendiente')">
-                      <span>Pendiente</span>
-                      <span class="sort-icon" aria-hidden="true">▲</span>
-                    </button>
-                  </th>
-                  <th>Acción</th>
-                </tr>
-              </thead>
-              <tbody>
-                @if (sortedReceipts().length === 0) {
+          <!-- 2. Multi-Column Filter Bar -->
+          <section aria-label="Filtros de comprobantes" class="theme-card bg-surface border border-border shadow-sm p-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+              <div class="flex flex-col gap-1">
+                <label for="invoices-search-input" class="text-xs font-semibold text-ink-muted">Buscar comprobante</label>
+                <div class="relative flex items-center">
+                  <svg class="h-4 w-4 text-ink-muted absolute start-3 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    id="invoices-search-input"
+                    type="search"
+                    [ngModel]="searchQuery()"
+                    (ngModelChange)="searchQuery.set($event)"
+                    placeholder="Serie, cliente o RUC…"
+                    class="login-input h-11 w-full rounded-xl border border-border-strong bg-surface-muted ps-9 pe-3 text-sm text-ink"
+                  />
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label for="invoices-branch-filter" class="text-xs font-semibold text-ink-muted">Local</label>
+                <select
+                  id="invoices-branch-filter"
+                  [ngModel]="salesData.selectedLocalId()"
+                  (ngModelChange)="selectBranch($event)"
+                  class="brand-select h-11 w-full text-sm py-1.5 px-3"
+                >
+                  <option value="all">Todos los locales (3)</option>
+                  @for (branch of salesData.branches; track branch.idLocal) {
+                    <option [value]="branch.idLocal">{{ branch.descLocal }}</option>
+                  }
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label for="invoices-doc-filter" class="text-xs font-semibold text-ink-muted">Tipo de documento</label>
+                <select
+                  id="invoices-doc-filter"
+                  [ngModel]="docFilter()"
+                  (ngModelChange)="docFilter.set($event)"
+                  class="brand-select h-11 w-full text-sm py-1.5 px-3"
+                >
+                  <option value="ALL">Todos los documentos</option>
+                  <option value="FAC">Factura (FAC)</option>
+                  <option value="BOL">Boleta (BOL)</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-1">
+                <label for="invoices-term-filter" class="text-xs font-semibold text-ink-muted">Condición de pago</label>
+                <select
+                  id="invoices-term-filter"
+                  [ngModel]="termFilter()"
+                  (ngModelChange)="termFilter.set($event)"
+                  class="brand-select h-11 w-full text-sm py-1.5 px-3"
+                >
+                  <option value="ALL">Contado y Crédito</option>
+                  <option value="CON">Solo Contado</option>
+                  <option value="CRE">Solo Crédito</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Data Table Card -->
+          <section class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+            <div tabindex="0" role="region" aria-labelledby="invoices-heading" class="sales-table-wrapper !border-0 !rounded-none">
+              <table class="sales-table sales-table-actions text-xs sm:text-sm">
+                <caption class="visually-hidden">Listado filtrable de comprobantes de venta</caption>
+                <thead>
                   <tr>
-                    <td colspan="6" class="text-center py-8 text-ink-muted">
-                      No se encontraron comprobantes con los filtros actuales.
-                    </td>
+                    <th [attr.aria-sort]="sortColumn() === 'numero' ? sortDirection() : null">
+                      <button type="button" (click)="sortBy('numero')">
+                        <span>Serie y Correlativo</span>
+                        <span class="sort-icon" aria-hidden="true">▲</span>
+                      </button>
+                    </th>
+                    <th [attr.aria-sort]="sortColumn() === 'cliente' ? sortDirection() : null">
+                      <button type="button" (click)="sortBy('cliente')">
+                        <span>Cliente / Documento</span>
+                        <span class="sort-icon" aria-hidden="true">▲</span>
+                      </button>
+                    </th>
+                    <th>Canal / Local</th>
+                    <th [attr.aria-sort]="sortColumn() === 'total' ? sortDirection() : null">
+                      <button type="button" (click)="sortBy('total')">
+                        <span>Total</span>
+                        <span class="sort-icon" aria-hidden="true">▲</span>
+                      </button>
+                    </th>
+                    <th [attr.aria-sort]="sortColumn() === 'pendiente' ? sortDirection() : null">
+                      <button type="button" (click)="sortBy('pendiente')">
+                        <span>Pendiente</span>
+                        <span class="sort-icon" aria-hidden="true">▲</span>
+                      </button>
+                    </th>
+                    <th>Acción</th>
                   </tr>
-                } @else {
-                  @for (rec of sortedReceipts(); track rec.idComprobante) {
+                </thead>
+                <tbody>
+                  @if (sortedReceipts().length === 0) {
                     <tr>
-                      <th scope="row" class="tabular-nums">
-                        <span class="font-bold text-brand">{{ rec.numeroComprobante }}</span>
-                        <span class="block text-[11px] font-normal text-ink-muted">
-                          {{ rec.fechaEmision }} {{ rec.horaEmision }}
-                        </span>
-                      </th>
-                      <td>
-                        <p class="font-medium text-ink">{{ rec.clienteNombre }}</p>
-                        <p class="text-[11px] text-ink-muted tabular-nums">{{ rec.clienteDocumento }}</p>
-                      </td>
-                      <td>
-                        <p>{{ rec.medioPagoNombre }}</p>
-                        <p class="text-[11px] text-ink-muted">{{ rec.localNombre }}</p>
-                      </td>
-                      <td class="font-semibold tabular-nums whitespace-nowrap">
-                        {{ rec.importeTotal | currency: 'PEN' : 'S/ ' : '1.2-2' }}
-                      </td>
-                      <td class="tabular-nums whitespace-nowrap" [class]="rec.importePendiente > 0 ? 'text-error font-semibold' : 'text-ink-muted'">
-                        {{ rec.importePendiente | currency: 'PEN' : 'S/ ' : '1.2-2' }}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          (click)="openReceiptDetail(rec)"
-                          class="rounded-lg bg-accent-soft text-accent px-3 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer"
-                        >
-                          Ver detalle
-                        </button>
+                      <td colspan="6" class="text-center py-8 text-ink-muted">
+                        No se encontraron comprobantes con los filtros actuales.
                       </td>
                     </tr>
+                  } @else {
+                    @for (rec of sortedReceipts(); track rec.idComprobante) {
+                      <tr>
+                        <th scope="row" class="tabular-nums">
+                          <span class="font-bold text-brand">{{ rec.numeroComprobante }}</span>
+                          <span class="block text-xs font-normal text-ink-muted">
+                            {{ rec.fechaEmision }} {{ rec.horaEmision }}
+                          </span>
+                        </th>
+                        <td>
+                          <div class="min-w-0">
+                            <p class="font-medium text-ink">{{ rec.clienteNombre }}</p>
+                            <p class="text-xs text-ink-muted tabular-nums">{{ rec.clienteDocumento }}</p>
+                          </div>
+                        </td>
+                        <td>
+                          <div class="min-w-0">
+                            <p>{{ rec.medioPagoNombre }}</p>
+                            <p class="text-xs text-ink-muted">{{ rec.localNombre }}</p>
+                          </div>
+                        </td>
+                        <td class="font-semibold tabular-nums whitespace-nowrap">
+                          {{ rec.importeTotal | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+                        </td>
+                        <td class="tabular-nums whitespace-nowrap" [class]="rec.importePendiente > 0 ? 'text-error font-semibold' : 'text-ink-muted'">
+                          {{ rec.importePendiente | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            (click)="openReceiptDetail(rec)"
+                            class="rounded-lg bg-accent-soft text-accent px-3 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors whitespace-nowrap cursor-pointer"
+                          >
+                            Ver detalle
+                          </button>
+                        </td>
+                      </tr>
+                    }
                   }
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-muted tabular-nums">
+              <span>Mostrando <strong class="text-ink">{{ sortedReceipts().length }}</strong> de <strong class="text-ink">{{ salesData.receipts().length }}</strong> comprobantes</span>
+              <span>Total filtrado: <strong class="text-ink">{{ sortedReceiptsTotal() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong></span>
+            </div>
+          </section>
+
+          <!-- 4. Bottom Status Bar -->
+          <footer
+            aria-label="Resumen operativo de comprobantes"
+            class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+              <div class="min-w-0">
+                <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Comprobantes y Caja</p>
+                <p class="text-xs text-white/80">Emisión electrónica, control de saldos y trazabilidad de descuentos.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+                <strong class="font-semibold text-white">Tabla comprobante / detalle</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+                <span class="text-white/70 block text-[11px]">Total registros</span>
+                <strong class="font-semibold text-white">{{ salesData.receipts().length }} Comprobantes · {{ sortedReceiptsTotal() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Sincronización</span>
+                <strong class="font-semibold text-emerald-300">● En línea · Vigente</strong>
+              </div>
+            </div>
+          </footer>
+        </div>
       }
 
-      <!-- ==================== COLLECTIONS & INSTALLMENTS ==================== -->
+      <!-- ==================== COLLECTIONS & INSTALLMENTS (STANDARD ERP LAYOUT) ==================== -->
       @if (activeSection() === 'collections') {
-        <div class="space-y-6">
+        <div class="space-y-4">
+          <!-- 1. Module Header Banner -->
+          <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div
+                class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <h2 id="cuotas-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+                  Gestión de cobranzas y cuotas
+                </h2>
+                <p class="text-[13px] text-ink-muted">
+                  Registra abonos directos para actualizar la bitácora de ingresos y descontar el saldo pendiente.
+                </p>
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
+              <label for="pay-method-select" class="text-xs font-semibold text-ink-muted whitespace-nowrap">
+                Medio de cobro:
+              </label>
+              <select
+                id="pay-method-select"
+                [ngModel]="selectedPayMethodId()"
+                (ngModelChange)="selectedPayMethodId.set(+$event)"
+                class="brand-select h-11 w-full sm:w-auto text-sm py-1.5 px-3"
+              >
+                @for (m of salesData.paymentMethods; track m.idMediPago) {
+                  <option [value]="m.idMediPago">{{ m.descMedioPago }}</option>
+                }
+              </select>
+            </div>
+          </section>
+
+          <!-- 2. Installments Schedule -->
           <section
             aria-labelledby="cuotas-heading"
             class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
           >
-            <div class="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h2 id="cuotas-heading" class="text-xl font-bold text-ink">
-                  Cronograma de cuotas y cobranza (tablas <code class="text-base">cuota</code> y <code class="text-base">pago</code>)
-                </h2>
-                <p class="text-sm text-ink-muted">
-                  Registra un abono directo para actualizar la tabla <code class="text-xs">pago</code> y descontar el saldo del comprobante.
-                </p>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <label for="pay-method-select" class="text-xs font-semibold text-ink-muted">
-                  Medio de cobro:
-                </label>
-                <select
-                  id="pay-method-select"
-                  [ngModel]="selectedPayMethodId()"
-                  (ngModelChange)="selectedPayMethodId.set(+$event)"
-                  class="brand-select text-xs sm:text-sm py-1.5 px-3"
-                >
-                  @for (m of salesData.paymentMethods; track m.idMediPago) {
-                    <option [value]="m.idMediPago">{{ m.descMedioPago }}</option>
-                  }
-                </select>
-              </div>
-            </div>
-
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               @for (cuota of salesData.installments(); track cuota.idCuota) {
                 <article
@@ -1019,32 +1114,38 @@
             </div>
           </section>
 
+          <!-- 3. Payments Ledger -->
           <section
             aria-labelledby="payments-ledger-heading"
-            class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
+            class="theme-card bg-surface border border-border shadow-lg overflow-hidden"
           >
-            <h3 id="payments-ledger-heading" class="text-lg font-bold text-ink">
-              Bitácora de ingresos (<code class="text-base">pago</code>)
-            </h3>
-            <div class="overflow-x-auto rounded-xl border border-border">
-              <table class="w-full text-xs sm:text-sm border-collapse">
+            <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-2">
+              <h3 id="payments-ledger-heading" class="text-base font-bold text-ink">
+                Bitácora de ingresos
+              </h3>
+              <span class="text-xs font-semibold text-ink-muted tabular-nums">
+                {{ salesData.payments().length }} pagos registrados
+              </span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs sm:text-sm border-collapse min-w-[540px]">
                 <thead class="bg-surface-muted text-ink-muted">
                   <tr>
-                    <th class="px-4 py-3 text-start font-semibold">Nro. Operación</th>
-                    <th class="px-4 py-3 text-start font-semibold">Comprobante</th>
-                    <th class="px-4 py-3 text-start font-semibold">Medio de pago</th>
-                    <th class="px-4 py-3 text-start font-semibold">Fecha</th>
-                    <th class="px-4 py-3 text-end font-semibold">Importe</th>
+                    <th class="px-5 py-3 text-start font-semibold whitespace-nowrap">Nro. Operación</th>
+                    <th class="px-4 py-3 text-start font-semibold whitespace-nowrap">Comprobante</th>
+                    <th class="px-4 py-3 text-start font-semibold whitespace-nowrap">Medio de pago</th>
+                    <th class="px-4 py-3 text-start font-semibold whitespace-nowrap">Fecha</th>
+                    <th class="px-5 py-3 text-end font-semibold whitespace-nowrap">Importe</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-border">
                   @for (pay of salesData.payments(); track pay.idPago) {
-                    <tr class="border-t border-border">
-                      <td class="px-4 py-2.5 font-semibold tabular-nums text-ink">{{ pay.nroOperacion }}</td>
-                      <td class="px-4 py-2.5 tabular-nums text-brand font-medium">{{ pay.numeroComprobante }}</td>
-                      <td class="px-4 py-2.5">{{ pay.medioPagoNombre }}</td>
-                      <td class="px-4 py-2.5 tabular-nums text-ink-muted">{{ pay.fechaPago }}</td>
-                      <td class="px-4 py-2.5 text-end font-bold tabular-nums whitespace-nowrap text-success">
+                    <tr class="hover:bg-surface-muted/50 transition-colors">
+                      <td class="px-5 py-3 font-semibold tabular-nums whitespace-nowrap text-ink">{{ pay.nroOperacion }}</td>
+                      <td class="px-4 py-3 tabular-nums whitespace-nowrap text-brand font-medium">{{ pay.numeroComprobante }}</td>
+                      <td class="px-4 py-3 whitespace-nowrap">{{ pay.medioPagoNombre }}</td>
+                      <td class="px-4 py-3 tabular-nums whitespace-nowrap text-ink-muted">{{ pay.fechaPago }}</td>
+                      <td class="px-5 py-3 text-end font-bold tabular-nums whitespace-nowrap text-success">
                         {{ pay.importePago | currency: 'PEN' : 'S/ ' : '1.2-2' }}
                       </td>
                     </tr>
@@ -1053,61 +1154,109 @@
               </table>
             </div>
           </section>
+
+          <!-- 4. Bottom Status Bar -->
+          <footer
+            aria-label="Resumen operativo de cobranzas"
+            class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+              <div class="min-w-0">
+                <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Cobranzas y Cuotas</p>
+                <p class="text-xs text-white/80">Control de vencimientos, mora acumulada y registro de abonos en caja.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+                <strong class="font-semibold text-white">Tabla cuota / pago</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+                <span class="text-white/70 block text-[11px]">Total registros</span>
+                <strong class="font-semibold text-white">{{ salesData.installments().length }} Cuotas · {{ salesData.payments().length }} Pagos</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Sincronización</span>
+                <strong class="font-semibold text-emerald-300">● En línea · Vigente</strong>
+              </div>
+            </div>
+          </footer>
         </div>
       }
 
-      <!-- ==================== INVENTORY & KARDEX ==================== -->
+      <!-- ==================== INVENTORY & KARDEX (STANDARD ERP LAYOUT) ==================== -->
       @if (activeSection() === 'inventory') {
-        <div class="space-y-6">
-          <section
-            aria-labelledby="inventory-heading"
-            class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
-          >
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 id="inventory-heading" class="text-xl font-bold text-ink">
-                  Catálogo, ofertas activas y existencias por almacén
-                </h2>
-                <p class="text-sm text-ink-muted">
-                  Unifica <code class="text-xs">producto</code>, <code class="text-xs">categoria</code>, <code class="text-xs">marca</code>,
-                  <code class="text-xs">oferta</code> y <code class="text-xs">producto_almacen</code>.
-                </p>
+        <div class="space-y-4">
+          <!-- 1. Module Header Banner -->
+          <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div
+                class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+                  <line x1="12" y1="22.08" x2="12" y2="12" />
+                </svg>
               </div>
-
-              <div>
-                <label for="inventory-branch-filter" class="visually-hidden">Filtrar inventario por local</label>
-                <select
-                  id="inventory-branch-filter"
-                  [ngModel]="salesData.selectedLocalId()"
-                  (ngModelChange)="selectBranch($event)"
-                  class="brand-select brand-select-compact text-xs sm:text-sm py-1.5 px-3"
-                >
-                  <option value="all">Todos los locales (3)</option>
-                  @for (branch of salesData.branches; track branch.idLocal) {
-                    <option [value]="branch.idLocal">{{ branch.descLocal }}</option>
-                  }
-                </select>
+              <div class="min-w-0">
+                <h2 id="inventory-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+                  Control de inventario y kardex
+                </h2>
+                <p class="text-[13px] text-ink-muted">
+                  Existencias por almacén, alertas de stock mínimo, reposiciones y movimientos valorizados.
+                </p>
               </div>
             </div>
 
-            <div class="overflow-x-auto rounded-xl border border-border">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
+              <label for="inventory-branch-filter" class="visually-hidden">Filtrar inventario por local</label>
+              <select
+                id="inventory-branch-filter"
+                [ngModel]="salesData.selectedLocalId()"
+                (ngModelChange)="selectBranch($event)"
+                class="brand-select h-11 w-full sm:w-auto text-sm py-1.5 px-3"
+              >
+                <option value="all">Todos los locales (3)</option>
+                @for (branch of salesData.branches; track branch.idLocal) {
+                  <option [value]="branch.idLocal">{{ branch.descLocal }}</option>
+                }
+              </select>
+              <button
+                type="button"
+                (click)="selectSection('products')"
+                class="touch-target h-11 w-full sm:w-auto rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Gestionar productos
+              </button>
+            </div>
+          </section>
+
+          <!-- 2. Stock Table -->
+          <section
+            aria-labelledby="inventory-heading"
+            class="theme-card bg-surface border border-border shadow-lg overflow-hidden"
+          >
+            <div class="overflow-x-auto">
               <table class="w-full text-xs sm:text-sm border-collapse min-w-[680px]">
                 <thead class="bg-surface-muted text-ink-muted">
                   <tr>
-                    <th class="px-4 py-3 text-start font-semibold">SKU / Producto</th>
+                    <th class="px-5 py-3 text-start font-semibold">SKU / Producto</th>
                     <th class="px-4 py-3 text-start font-semibold">Categoría / Marca</th>
                     <th class="px-4 py-3 text-end font-semibold">Costo</th>
                     <th class="px-4 py-3 text-end font-semibold">P. Venta</th>
                     <th class="px-4 py-3 text-center font-semibold">Stock / Mín.</th>
-                    <th class="px-4 py-3 text-end font-semibold">Acción</th>
+                    <th class="px-5 py-3 text-end font-semibold">Acción</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-border">
                   @for (prod of salesData.filteredProducts(); track prod.idProducto) {
-                    <tr class="border-t border-border hover:bg-surface-muted/60">
-                      <td class="px-4 py-3">
+                    <tr class="hover:bg-surface-muted/60 transition-colors">
+                      <td class="px-5 py-3">
                         <p class="font-semibold text-ink">{{ prod.descProducto }}</p>
-                        <p class="text-[11px] text-ink-muted tabular-nums">
+                        <p class="text-xs text-ink-muted tabular-nums">
                           {{ prod.codigoProducto }} · Barra {{ prod.codigoBarra }}
                           @if (prod.ofertaActiva) {
                             <span class="ms-1.5 inline-flex rounded-full bg-accent-soft text-accent px-2 py-0.5 font-semibold">
@@ -1118,7 +1267,7 @@
                       </td>
                       <td class="px-4 py-3">
                         <p class="text-ink">{{ prod.categoriaPadre }} / {{ prod.categoriaHija }}</p>
-                        <p class="text-[11px] text-ink-muted">{{ prod.marca }} · {{ prod.unidadMedida }}</p>
+                        <p class="text-xs text-ink-muted">{{ prod.marca }} · {{ prod.unidadMedida }}</p>
                       </td>
                       <td class="px-4 py-3 text-end tabular-nums whitespace-nowrap text-ink-muted">
                         {{ prod.precioCosto | currency: 'PEN' : 'S/ ' : '1.2-2' }}
@@ -1138,20 +1287,20 @@
                           {{ prod.stockActual }} / {{ prod.stockMinimo }}
                         </span>
                       </td>
-                      <td class="px-4 py-3 text-end">
+                      <td class="px-5 py-3 text-end whitespace-nowrap">
                         <div class="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             [disabled]="prod.stockActual === 0"
                             (click)="openNewSale(prod.idProducto)"
-                            class="rounded-lg bg-brand text-brand-ink px-3 py-1.5 text-xs font-semibold hover:bg-brand-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                            class="rounded-lg border border-transparent bg-brand text-brand-ink px-3 py-1.5 text-xs font-semibold whitespace-nowrap hover:bg-brand-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             Vender
                           </button>
                           <button
                             type="button"
                             (click)="restockFromAlert(prod.idProducto, prod.descProducto)"
-                            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer"
+                            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-ink hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer"
                           >
                             Ingreso +8
                           </button>
@@ -1164,28 +1313,34 @@
             </div>
           </section>
 
+          <!-- 3. Kardex Movements Table -->
           <section
             aria-labelledby="kardex-heading"
-            class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
+            class="theme-card bg-surface border border-border shadow-lg overflow-hidden"
           >
-            <h3 id="kardex-heading" class="text-lg font-bold text-ink">
-              Movimientos recientes de <code class="text-base">kardex</code>
-            </h3>
-            <div class="overflow-x-auto rounded-xl border border-border">
+            <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-2">
+              <h3 id="kardex-heading" class="text-base font-bold text-ink">
+                Movimientos recientes de Kardex
+              </h3>
+              <span class="text-xs font-semibold text-ink-muted tabular-nums">
+                {{ salesData.filteredKardex().length }} movimientos
+              </span>
+            </div>
+            <div class="overflow-x-auto">
               <table class="w-full text-xs sm:text-sm border-collapse min-w-[640px]">
                 <thead class="bg-surface-muted text-ink-muted">
                   <tr>
-                    <th class="px-4 py-3 text-start font-semibold">Tipo</th>
+                    <th class="px-5 py-3 text-start font-semibold">Tipo</th>
                     <th class="px-4 py-3 text-start font-semibold">Producto</th>
                     <th class="px-4 py-3 text-start font-semibold">Documento / Motivo</th>
                     <th class="px-4 py-3 text-end font-semibold">Cant.</th>
-                    <th class="px-4 py-3 text-end font-semibold">Saldo Local</th>
+                    <th class="px-5 py-3 text-end font-semibold">Saldo Local</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody class="divide-y divide-border">
                   @for (mov of salesData.filteredKardex(); track mov.idKardex) {
-                    <tr class="border-t border-border">
-                      <td class="px-4 py-2.5">
+                    <tr class="hover:bg-surface-muted/50 transition-colors">
+                      <td class="px-5 py-2.5">
                         <span
                           class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold"
                           [class]="
@@ -1199,318 +1354,446 @@
                       </td>
                       <td class="px-4 py-2.5">
                         <p class="font-medium text-ink">{{ mov.productoDesc }}</p>
-                        <p class="text-[11px] text-ink-muted">{{ mov.localNombre }} · {{ mov.fechaMovimiento }}</p>
+                        <p class="text-xs text-ink-muted">{{ mov.localNombre }} · {{ mov.fechaMovimiento }}</p>
                       </td>
                       <td class="px-4 py-2.5">
                         <p class="tabular-nums font-medium">{{ mov.numeroDocumento }}</p>
-                        <p class="text-[11px] text-ink-muted">{{ mov.motivo }}</p>
+                        <p class="text-xs text-ink-muted">{{ mov.motivo }}</p>
                       </td>
                       <td class="px-4 py-2.5 text-end font-semibold tabular-nums">{{ mov.cantidad }}</td>
-                      <td class="px-4 py-2.5 text-end font-bold tabular-nums text-ink">{{ mov.existenciaResultante }}</td>
+                      <td class="px-5 py-2.5 text-end font-bold tabular-nums text-ink">{{ mov.existenciaResultante }}</td>
                     </tr>
                   }
                 </tbody>
               </table>
             </div>
           </section>
+
+          <!-- 4. Bottom Status Bar -->
+          <footer
+            aria-label="Resumen operativo de inventario"
+            class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+              <div class="min-w-0">
+                <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Inventario y Kardex</p>
+                <p class="text-xs text-white/80">Control de existencias multialmacén, alertas de reposición y trazabilidad.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+                <strong class="font-semibold text-white">Tabla producto_almacen / kardex</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+                <span class="text-white/70 block text-[11px]">Total registros</span>
+                <strong class="font-semibold text-white">{{ salesData.filteredProducts().length }} SKU · {{ salesData.filteredKardex().length }} Movimientos</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Sincronización</span>
+                <strong class="font-semibold text-emerald-300">● En línea · Vigente</strong>
+              </div>
+            </div>
+          </footer>
         </div>
       }
 
-      <!-- ==================== PURCHASES & SUPPLIERS ==================== -->
+      <!-- ==================== PURCHASES (STANDARD ERP LAYOUT) ==================== -->
       @if (activeSection() === 'purchases') {
-        <section
-          aria-labelledby="purchases-heading"
-          class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 id="purchases-heading" class="text-xl font-bold text-ink">
-                Órdenes de compra y proveedores (<code class="text-base">orden_compra</code> · <code class="text-base">proveedor</code>)
-              </h2>
-              <p class="text-sm text-ink-muted">
-                Abastecimiento dirigido a cada <code class="text-xs">almacen</code> vinculado al local comercial.
-              </p>
+        <div class="space-y-4">
+          <!-- 1. Module Header Banner -->
+          <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div
+                class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs"
+                aria-hidden="true"
+              >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="9" cy="21" r="1" />
+                  <circle cx="20" cy="21" r="1" />
+                  <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <h2 id="purchases-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+                  Órdenes de compra
+                </h2>
+                <p class="text-[13px] text-ink-muted">
+                  Abastecimiento dirigido a cada almacén vinculado al local comercial.
+                </p>
+              </div>
             </div>
 
-            <div>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto shrink-0">
               <label for="purchases-branch-filter" class="visually-hidden">Filtrar compras por local</label>
               <select
                 id="purchases-branch-filter"
                 [ngModel]="salesData.selectedLocalId()"
                 (ngModelChange)="selectBranch($event)"
-                class="brand-select brand-select-compact text-xs sm:text-sm py-1.5 px-3"
+                class="brand-select h-11 w-full sm:w-auto text-sm py-1.5 px-3"
               >
                 <option value="all">Todos los locales (3)</option>
                 @for (branch of salesData.branches; track branch.idLocal) {
                   <option [value]="branch.idLocal">{{ branch.descLocal }}</option>
                 }
               </select>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            @for (po of salesData.filteredPurchaseOrders(); track po.idOrdenCompra) {
-              <article class="rounded-2xl border border-border bg-surface-muted p-4 space-y-3 flex flex-col justify-between">
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="font-bold text-sm tabular-nums text-brand">{{ po.numeroDocumento }}</span>
-                    <span
-                      class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                      [class]="
-                        po.estado === 'REC'
-                          ? 'bg-success-bg text-success'
-                          : 'bg-accent-soft text-accent'
-                      "
-                    >
-                      {{ po.estado === 'REC' ? 'Recibida' : po.estado === 'APR' ? 'Aprobada' : 'Pendiente' }}
-                    </span>
-                  </div>
-                  <h3 class="font-bold text-base text-ink">{{ po.proveedorNombre }}</h3>
-                  <p class="text-xs text-ink-muted tabular-nums">RUC {{ po.proveedorRuc }} · {{ po.distrito }}</p>
-                  <p class="text-xs text-ink-muted">
-                    Contacto: {{ po.contactoNombre }} ({{ po.contactoTelefono }})
-                  </p>
-                  <p class="text-xs text-ink-muted">
-                    Destino: <strong class="text-ink">{{ po.almacenNombre }}</strong> · {{ po.tipoPago }}
-                  </p>
-                </div>
-
-                <div class="pt-3 border-t border-border flex items-center justify-between tabular-nums">
-                  <span class="text-xs text-ink-muted">{{ po.itemsCount }} unid. · {{ po.fechaEmision }}</span>
-                  <span class="text-lg font-bold text-ink">
-                    {{ po.total | currency: 'PEN' : 'S/ ' : '1.2-2' }}
-                  </span>
-                </div>
-              </article>
-            }
-          </div>
-        </section>
-      }
-
-      <!-- ==================== CUSTOMERS VIEW ==================== -->
-      @if (activeSection() === 'customers') {
-        <section
-          aria-labelledby="customers-heading"
-          class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-5"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 id="customers-heading" class="text-xl font-bold text-ink">
-                Directorio de clientes (<code class="text-base">cliente</code> · <code class="text-base">persona</code>)
-              </h2>
-              <p class="text-sm text-ink-muted">
-                Clientes registrados para emisión de boletas (DNI) y facturas electrónicas (RUC).
-              </p>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2.5">
-              <search>
-                <label for="customers-search" class="visually-hidden">Buscar cliente</label>
-                <input
-                  id="customers-search"
-                  type="search"
-                  [ngModel]="customerSearchQuery()"
-                  (ngModelChange)="customerSearchQuery.set($event)"
-                  placeholder="Buscar razón social, DNI/RUC o distrito…"
-                  class="rounded-xl border border-border-strong bg-surface-muted px-3.5 py-2 text-sm text-ink min-w-60"
-                />
-              </search>
               <button
                 type="button"
-                (click)="openNewSale()"
-                class="touch-target rounded-xl bg-brand text-brand-ink px-4 py-2 text-xs sm:text-sm font-semibold hover:bg-brand-hover transition-colors cursor-pointer"
+                (click)="selectSection('suppliers')"
+                class="touch-target h-11 w-full sm:w-auto rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap cursor-pointer"
               >
-                + Nueva venta
+                Ver proveedores
               </button>
             </div>
+          </section>
+
+          <!-- 2. Purchase Orders Table Card -->
+          <section class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs sm:text-sm border-collapse min-w-[680px]">
+                <thead class="bg-surface-muted text-ink-muted">
+                  <tr>
+                    <th class="px-5 py-3 text-start font-semibold">Orden / Fecha</th>
+                    <th class="px-4 py-3 text-start font-semibold">Proveedor / RUC</th>
+                    <th class="px-4 py-3 text-start font-semibold">Contacto</th>
+                    <th class="px-4 py-3 text-start font-semibold">Almacén / Pago</th>
+                    <th class="px-4 py-3 text-end font-semibold">Total</th>
+                    <th class="px-5 py-3 text-center font-semibold">Estado</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  @for (po of salesData.filteredPurchaseOrders(); track po.idOrdenCompra) {
+                    <tr class="hover:bg-surface-muted/50 transition-colors">
+                      <td class="px-5 py-3.5 tabular-nums whitespace-nowrap">
+                        <p class="font-bold text-brand">{{ po.numeroDocumento }}</p>
+                        <p class="text-xs text-ink-muted">{{ po.fechaEmision }} · {{ po.itemsCount }} unid.</p>
+                      </td>
+                      <td class="px-4 py-3.5">
+                        <p class="font-semibold text-ink">{{ po.proveedorNombre }}</p>
+                        <p class="text-xs text-ink-muted tabular-nums">RUC {{ po.proveedorRuc }} · {{ po.distrito }}</p>
+                      </td>
+                      <td class="px-4 py-3.5">
+                        <p class="text-ink">{{ po.contactoNombre }}</p>
+                        <p class="text-xs text-ink-muted tabular-nums">{{ po.contactoTelefono }}</p>
+                      </td>
+                      <td class="px-4 py-3.5">
+                        <p class="font-medium text-ink">{{ po.almacenNombre }}</p>
+                        <p class="text-xs text-ink-muted">{{ po.tipoPago }}</p>
+                      </td>
+                      <td class="px-4 py-3.5 text-end font-bold tabular-nums whitespace-nowrap text-ink">
+                        {{ po.total | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+                      </td>
+                      <td class="px-5 py-3.5 text-center whitespace-nowrap">
+                        <span
+                          class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                          [class]="
+                            po.estado === 'REC'
+                              ? 'bg-success-bg text-success'
+                              : 'bg-accent-soft text-accent'
+                          "
+                        >
+                          {{ po.estado === 'REC' ? 'Recibida' : po.estado === 'APR' ? 'Aprobada' : 'Pendiente' }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-muted tabular-nums">
+              <span>Mostrando <strong class="text-ink">{{ salesData.filteredPurchaseOrders().length }}</strong> órdenes de compra</span>
+              <span>Total en compras: <strong class="text-ink">{{ filteredPurchasesTotal() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong></span>
+            </div>
+          </section>
+
+          <!-- 3. Bottom Status Bar -->
+          <footer
+            aria-label="Resumen operativo de compras"
+            class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+              <div class="min-w-0">
+                <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Órdenes de Compra</p>
+                <p class="text-xs text-white/80">Abastecimiento de almacenes, recepción de mercadería y control de costos.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+                <strong class="font-semibold text-white">Tabla orden_compra / proveedor</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+                <span class="text-white/70 block text-[11px]">Total registros</span>
+                <strong class="font-semibold text-white">{{ salesData.filteredPurchaseOrders().length }} Órdenes · {{ filteredPurchasesTotal() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Sincronización</span>
+                <strong class="font-semibold text-emerald-300">● En línea · Vigente</strong>
+              </div>
+            </div>
+          </footer>
+        </div>
+      }
+
+      <!-- ==================== PRODUCTS CRUD VIEW ==================== -->
+      @if (activeSection() === 'products') {
+        <app-master-crud
+          idPrefix="products"
+          title="Gestión de productos"
+          subtitle="Listado maestro de SKU, precios de costo y venta, categorías, marcas y stock mínimo."
+          createButtonLabel="Nuevo producto"
+          searchLabel="Buscar producto"
+          searchPlaceholder="Buscar por SKU, nombre o marca…"
+          primaryColumnLabel="Producto / SKU"
+          moduleFooterTitle="Módulo de Gestión de Productos"
+          dataSourceLabel="Tabla producto / categoria / marca"
+          entityPlural="Productos"
+          [items]="productCrudRows()"
+          [columns]="productColumns"
+          [extraFilters]="productFilters"
+          [fields]="productFields"
+          (saved)="onSaveProduct($event)"
+          (statusToggled)="salesData.toggleProductStatus($event)"
+          (deleted)="salesData.deleteProduct($event)"
+        />
+      }
+
+      <!-- ==================== SUPPLIERS CRUD VIEW ==================== -->
+      @if (activeSection() === 'suppliers') {
+        <app-master-crud
+          idPrefix="suppliers"
+          title="Gestión de proveedores"
+          subtitle="Listado general de proveedores, RUC, contactos comerciales y ubicación."
+          createButtonLabel="Nuevo proveedor"
+          searchLabel="Buscar proveedor"
+          searchPlaceholder="Buscar por RUC, razón social o contacto…"
+          primaryColumnLabel="Proveedor / Código"
+          moduleFooterTitle="Módulo de Gestión de Proveedores"
+          dataSourceLabel="Tabla proveedor / persona"
+          entityPlural="Proveedores"
+          [items]="supplierCrudRows()"
+          [columns]="supplierColumns"
+          [extraFilters]="supplierFilters"
+          [fields]="supplierFields"
+          (saved)="onSaveSupplier($event)"
+          (statusToggled)="salesData.toggleSupplierStatus($event)"
+          (deleted)="salesData.deleteSupplier($event)"
+        />
+      }
+
+      <!-- ==================== CUSTOMERS CRUD VIEW ==================== -->
+      @if (activeSection() === 'customers') {
+        <app-master-crud
+          idPrefix="customers"
+          title="Gestión de clientes"
+          subtitle="Listado general, búsqueda de registros, filtrado por estado y acciones del sistema."
+          createButtonLabel="Nuevo cliente"
+          searchLabel="Buscar cliente"
+          searchPlaceholder="Buscar por DNI, RUC, nombre o código…"
+          primaryColumnLabel="Cliente / Datos personales"
+          moduleFooterTitle="Módulo de Gestión de Clientes"
+          dataSourceLabel="Tabla cliente / persona"
+          entityPlural="Clientes"
+          [items]="customerCrudRows()"
+          [columns]="customerColumns"
+          [extraFilters]="customerFilters"
+          [fields]="customerFields"
+          (saved)="onSaveCustomer($event)"
+          (statusToggled)="salesData.toggleCustomerStatus($event)"
+          (deleted)="salesData.deleteCustomer($event)"
+        />
+      }
+
+      <!-- ==================== OFFERS CRUD VIEW ==================== -->
+      @if (activeSection() === 'offers') {
+        <app-master-crud
+          idPrefix="offers"
+          title="Gestión de ofertas y descuentos"
+          subtitle="Campañas vigentes por producto, porcentaje de descuento y volumen mínimo."
+          createButtonLabel="Nueva oferta"
+          searchLabel="Buscar oferta"
+          searchPlaceholder="Buscar por campaña, SKU o producto…"
+          primaryColumnLabel="Campaña / Código"
+          moduleFooterTitle="Módulo de Ofertas y Descuentos"
+          dataSourceLabel="Tabla oferta / ofertas_productos"
+          entityPlural="Ofertas"
+          [items]="offerCrudRows()"
+          [columns]="offerColumns"
+          [extraFilters]="offerFilters"
+          [fields]="offerFields"
+          (saved)="onSaveOffer($event)"
+          (statusToggled)="salesData.toggleOfferStatus($event)"
+          (deleted)="salesData.deleteOffer($event)"
+        />
+      }
+
+      <!-- ==================== USERS CRUD VIEW ==================== -->
+      @if (activeSection() === 'users') {
+        <app-master-crud
+          idPrefix="users"
+          title="Gestión de usuarios y perfiles"
+          subtitle="Control de operadores del sistema, perfiles RBAC y sucursal asignada."
+          createButtonLabel="Nuevo usuario"
+          searchLabel="Buscar usuario"
+          searchPlaceholder="Buscar por código, DNI, nombre o correo…"
+          primaryColumnLabel="Usuario / Código"
+          moduleFooterTitle="Módulo de Usuarios y Perfiles RBAC"
+          dataSourceLabel="Tabla usuario / perfil"
+          entityPlural="Usuarios"
+          [items]="userCrudRows()"
+          [columns]="userColumns"
+          [extraFilters]="userFilters"
+          [fields]="userFields"
+          (saved)="onSaveUser($event)"
+          (statusToggled)="salesData.toggleUserStatus($event)"
+          (deleted)="salesData.deleteUser($event)"
+        />
+      }
+
+      <!-- ==================== BRANCHES & MASTER CATALOGS CRUD VIEW ==================== -->
+      @if (activeSection() === 'settings') {
+        <div class="space-y-4">
+          <div
+            role="tablist"
+            aria-label="Catálogos maestros del sistema"
+            class="inline-flex flex-wrap rounded-xl border border-border bg-surface p-1 shadow-xs gap-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="settingsTab() === 'branches'"
+              (click)="settingsTab.set('branches')"
+              class="rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              [class]="settingsTab() === 'branches' ? 'bg-brand text-brand-ink shadow-xs' : 'text-ink-muted hover:text-ink'"
+            >
+              Locales y almacenes
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="settingsTab() === 'categories'"
+              (click)="settingsTab.set('categories')"
+              class="rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              [class]="settingsTab() === 'categories' ? 'bg-brand text-brand-ink shadow-xs' : 'text-ink-muted hover:text-ink'"
+            >
+              Categorías y marcas
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="settingsTab() === 'payments'"
+              (click)="settingsTab.set('payments')"
+              class="rounded-lg px-4 py-2 text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              [class]="settingsTab() === 'payments' ? 'bg-brand text-brand-ink shadow-xs' : 'text-ink-muted hover:text-ink'"
+            >
+              Medios de pago y moneda
+            </button>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            @for (cust of filteredCustomers(); track cust.idCliente) {
-              <article class="rounded-2xl border border-border bg-surface-muted p-4 space-y-2.5 flex flex-col justify-between">
-                <div class="space-y-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold tabular-nums text-brand">{{ cust.codigoCliente }}</span>
-                    <span
-                      class="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                      [class]="
-                        cust.tipoPersona === 'JUR'
-                          ? 'bg-accent-soft text-accent'
-                          : 'bg-success-bg text-success'
-                      "
-                    >
-                      {{ cust.tipoPersona === 'JUR' ? 'Jurídica (RUC)' : 'Natural (DNI)' }}
-                    </span>
-                  </div>
-                  <h3 class="font-bold text-base text-ink">{{ cust.razonSocial }}</h3>
-                  <p class="text-xs text-ink-muted tabular-nums">
-                    {{ cust.tipoPersona === 'JUR' ? 'RUC' : 'DNI' }} {{ cust.numeroDocumento }} · {{ cust.distrito }}
+          @if (settingsTab() === 'branches') {
+            <app-master-crud
+              idPrefix="branches"
+              title="Gestión de locales y almacenes"
+              subtitle="Sucursales operativas vinculadas a su almacén de despacho y series tributarias."
+              createButtonLabel="Nuevo local"
+              searchLabel="Buscar local"
+              searchPlaceholder="Buscar por sucursal, almacén o distrito…"
+              primaryColumnLabel="Local / Código"
+              moduleFooterTitle="Módulo de Locales y Almacenes"
+              dataSourceLabel="Tabla local_empresa / almacen"
+              entityPlural="Locales"
+              [items]="branchCrudRows()"
+              [columns]="branchColumns"
+              [fields]="branchFields"
+              (saved)="onSaveBranch($event)"
+              (statusToggled)="salesData.toggleBranchStatus(+$event)"
+              (deleted)="salesData.deleteBranch(+$event)"
+            />
+          }
+
+          @if (settingsTab() === 'categories') {
+            <app-master-crud
+              idPrefix="categories"
+              title="Gestión de categorías y marcas"
+              subtitle="Clasificación jerárquica de productos, marcas principales y unidades base."
+              createButtonLabel="Nueva categoría"
+              searchLabel="Buscar categoría"
+              searchPlaceholder="Buscar por código, categoría o marca…"
+              primaryColumnLabel="Categoría / Código"
+              moduleFooterTitle="Módulo de Catálogos de Producto"
+              dataSourceLabel="Tabla categoria / marca / unidad_medida"
+              entityPlural="Categorías"
+              [items]="categoryCrudRows()"
+              [columns]="categoryColumns"
+              [extraFilters]="categoryFilters"
+              [fields]="categoryFields"
+              (saved)="onSaveCategory($event)"
+              (statusToggled)="salesData.toggleCategoryStatus($event)"
+              (deleted)="salesData.deleteCategory($event)"
+            />
+          }
+
+          @if (settingsTab() === 'payments') {
+            <div class="space-y-4">
+              <section
+                aria-labelledby="payment-methods-master-heading"
+                class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
+              >
+                <div>
+                  <h3 id="payment-methods-master-heading" class="text-lg font-bold text-ink">
+                    Medios de pago y moneda
+                  </h3>
+                  <p class="text-sm text-ink-muted">
+                    Moneda predeterminada: <strong>Sol Peruano (PEN · S/)</strong> · Tipo de cambio referencial USD: <strong>3.74</strong>.
                   </p>
-                  @if (cust.correo) {
-                    <p class="text-xs text-ink-muted truncate">{{ cust.correo }}</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  @for (m of salesData.paymentMethods; track m.idMediPago) {
+                    <article class="rounded-xl border border-border bg-surface-muted p-4 space-y-1">
+                      <p class="font-semibold text-sm text-ink">{{ m.descMedioPago }}</p>
+                      <p class="text-xs text-ink-muted">
+                        {{ m.hasQr ? 'Con código QR activo' : 'Canal estándar' }}
+                        @if (m.isDefault) {
+                          · <strong class="text-brand">Predeterminado</strong>
+                        }
+                      </p>
+                    </article>
                   }
                 </div>
-              </article>
-            }
-          </div>
-        </section>
-      }
+              </section>
 
-      <!-- ==================== OFFERS VIEW ==================== -->
-      @if (activeSection() === 'offers') {
-        <section
-          aria-labelledby="offers-heading"
-          class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-5"
-        >
-          <div>
-            <h2 id="offers-heading" class="text-xl font-bold text-ink">
-              Ofertas y descuentos vigentes (<code class="text-base">oferta</code> · <code class="text-base">ofertas_productos</code>)
-            </h2>
-            <p class="text-sm text-ink-muted">
-              Descuentos aplicados automáticamente al agregar estos productos en el registro de venta.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            @for (prod of activeOfferProducts(); track prod.idProducto) {
-              <article class="rounded-2xl border border-border bg-surface-muted p-5 space-y-3 flex flex-col justify-between">
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="rounded-full bg-accent-soft text-accent px-3 py-0.5 text-xs font-bold">
-                      -{{ prod.porcentajeOferta }}% · {{ prod.ofertaActiva }}
-                    </span>
-                    <span class="text-xs font-semibold tabular-nums text-ink-muted">{{ prod.codigoProducto }}</span>
+              <footer
+                aria-label="Resumen operativo de medios de pago"
+                class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+                  <div class="min-w-0">
+                    <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Medios de Pago y Moneda</p>
+                    <p class="text-xs text-white/80">Canales habilitados de cobro, QR digital y configuración tributaria.</p>
                   </div>
-                  <h3 class="font-bold text-base text-ink">{{ prod.descProducto }}</h3>
-                  <p class="text-xs text-ink-muted">
-                    {{ prod.marca }} · Precio lista:
-                    <strong class="text-ink tabular-nums">{{ prod.precioVenta | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
-                    · Stock disponible: <strong class="text-ink tabular-nums">{{ prod.stockActual }}</strong>
-                  </p>
                 </div>
-
-                <div class="pt-3 border-t border-border flex justify-end">
-                  <button
-                    type="button"
-                    [disabled]="prod.stockActual === 0"
-                    (click)="openNewSale(prod.idProducto)"
-                    class="rounded-xl bg-brand text-brand-ink px-4 py-2 text-xs font-semibold hover:bg-brand-hover transition-colors cursor-pointer disabled:opacity-40"
-                  >
-                    Vender con oferta
-                  </button>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                    <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+                    <strong class="font-semibold text-white">Tabla medio_pago / moneda</strong>
+                  </div>
+                  <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+                    <span class="text-white/70 block text-[11px]">Total registros</span>
+                    <strong class="font-semibold text-white">{{ salesData.paymentMethods.length }} Canales · PEN (S/)</strong>
+                  </div>
+                  <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                    <span class="text-white/70 block text-[11px]">Sincronización</span>
+                    <strong class="font-semibold text-emerald-300">● En línea · Vigente</strong>
+                  </div>
                 </div>
-              </article>
-            }
-          </div>
-        </section>
-      }
-
-      <!-- ==================== USERS & RBAC VIEW ==================== -->
-      @if (activeSection() === 'users') {
-        <section
-          aria-labelledby="users-heading"
-          class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-5"
-        >
-          <div>
-            <h2 id="users-heading" class="text-xl font-bold text-ink">
-              Usuarios y perfiles RBAC (<code class="text-base">usuario</code> · <code class="text-base">perfil</code>)
-            </h2>
-            <p class="text-sm text-ink-muted">
-              Operadores activos asignados por sucursal y nivel de acceso en <code>jsoftsystemventa</code>.
-            </p>
-          </div>
-
-          <div class="overflow-x-auto rounded-xl border border-border">
-            <table class="w-full text-xs sm:text-sm border-collapse min-w-[640px]">
-              <thead class="bg-surface-muted text-ink-muted">
-                <tr>
-                  <th class="px-4 py-3 text-start font-semibold">Código</th>
-                  <th class="px-4 py-3 text-start font-semibold">Operador</th>
-                  <th class="px-4 py-3 text-start font-semibold">Perfil RBAC</th>
-                  <th class="px-4 py-3 text-start font-semibold">Local asignado</th>
-                  <th class="px-4 py-3 text-center font-semibold">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (op of systemOperators; track op.codigo) {
-                  <tr class="border-t border-border">
-                    <td class="px-4 py-3 font-bold tabular-nums text-brand">{{ op.codigo }}</td>
-                    <td class="px-4 py-3">
-                      <p class="font-semibold text-ink">{{ op.nombre }}</p>
-                      <p class="text-[11px] text-ink-muted">{{ op.correo }}</p>
-                    </td>
-                    <td class="px-4 py-3 text-ink">{{ op.perfil }}</td>
-                    <td class="px-4 py-3 text-ink-muted">{{ op.local }}</td>
-                    <td class="px-4 py-3 text-center">
-                      <span class="inline-flex rounded-full bg-success-bg text-success px-2.5 py-0.5 text-xs font-bold">
-                        Activo
-                      </span>
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        </section>
-      }
-
-      <!-- ==================== BRANCHES & MASTER CATALOGS VIEW ==================== -->
-      @if (activeSection() === 'settings') {
-        <div class="space-y-6">
-          <section
-            aria-labelledby="branches-master-heading"
-            class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
-          >
-            <div>
-              <h2 id="branches-master-heading" class="text-xl font-bold text-ink">
-                Locales y almacenes (<code class="text-base">local_empresa</code> · <code class="text-base">almacen</code>)
-              </h2>
-              <p class="text-sm text-ink-muted">
-                Sucursales operativas vinculadas a su almacén de despacho y series tributarias.
-              </p>
+              </footer>
             </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              @for (branch of salesData.branches; track branch.idLocal) {
-                <article class="rounded-2xl border border-border bg-surface-muted p-4 space-y-1.5">
-                  <span class="text-xs font-bold text-brand">Local #{{ branch.idLocal }}</span>
-                  <h3 class="font-bold text-base text-ink">{{ branch.descLocal }}</h3>
-                  <p class="text-xs text-ink-muted">{{ branch.direccion }} · {{ branch.distrito }}</p>
-                  <p class="text-xs text-ink pt-1">
-                    Almacén: <strong>{{ branch.descAlmacen }}</strong>
-                  </p>
-                </article>
-              }
-            </div>
-          </section>
-
-          <section
-            aria-labelledby="payment-methods-master-heading"
-            class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
-          >
-            <div>
-              <h3 id="payment-methods-master-heading" class="text-lg font-bold text-ink">
-                Medios de pago y moneda (<code class="text-base">medio_pago</code> · <code class="text-base">moneda</code>)
-              </h3>
-              <p class="text-sm text-ink-muted">
-                Moneda predeterminada: <strong>Sol Peruano (PEN · S/)</strong> · Tipo de cambio referencial USD: <strong>3.74</strong>.
-              </p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              @for (m of salesData.paymentMethods; track m.idMediPago) {
-                <article class="rounded-xl border border-border bg-surface-muted p-4 space-y-1">
-                  <p class="font-semibold text-sm text-ink">{{ m.descMedioPago }}</p>
-                  <p class="text-xs text-ink-muted">
-                    {{ m.hasQr ? 'Con código QR activo' : 'Canal estándar' }}
-                    @if (m.isDefault) {
-                      · <strong class="text-brand">Predeterminado</strong>
-                    }
-                  </p>
-                </article>
-              }
-            </div>
-          </section>
+          }
         </div>
       }
 
@@ -1587,6 +1870,33 @@
               }
             </div>
           </section>
+
+          <footer
+            aria-label="Resumen de arquitectura de base de datos"
+            class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+              <div class="min-w-0">
+                <p class="text-sm font-bold tracking-wide uppercase truncate">Arquitectura de Base de Datos</p>
+                <p class="text-xs text-white/80">Esquema relacional depurado para operaciones comerciales y ERP de ventas.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Esquema activo</span>
+                <strong class="font-semibold text-white">jsoftsystemventa (MySQL)</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+                <span class="text-white/70 block text-[11px]">Cobertura</span>
+                <strong class="font-semibold text-white">27 Activas · 7 Excluidas</strong>
+              </div>
+              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+                <span class="text-white/70 block text-[11px]">Estado</span>
+                <strong class="font-semibold text-emerald-300">● Verificado</strong>
+              </div>
+            </div>
+          </footer>
         </div>
       }
     </main>

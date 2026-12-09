@@ -17,20 +17,20 @@ export interface PaymentMixEntry {
       aria-labelledby="chart-section-heading"
       class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 flex flex-col gap-5 h-full"
     >
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
+      <div class="flex flex-wrap xl:flex-nowrap items-start justify-between gap-3">
+        <div class="min-w-0">
           <h2 id="chart-section-heading" class="text-lg font-bold tracking-tight text-ink">
             Ritmo comercial de los últimos 7 días
           </h2>
-          <p class="mt-0.5 text-sm text-ink-muted">
-            Comparativa entre comprobantes emitidos y compras ingresadas a almacén
+          <p class="mt-0.5 text-[13px] text-ink-muted">
+            Comprobantes emitidos frente a compras ingresadas a almacén
           </p>
         </div>
 
         <div
           role="tablist"
           aria-label="Vistas del gráfico comercial"
-          class="inline-flex items-center border-b border-border gap-1"
+          class="inline-flex shrink-0 items-center border-b border-border gap-1"
         >
           <button
             type="button"
@@ -38,7 +38,7 @@ export interface PaymentMixEntry {
             id="tab-series"
             [attr.aria-selected]="activeTab() === 'series'"
             (click)="activeTab.set('series')"
-            class="dash-tab px-3 py-2 text-xs sm:text-sm font-semibold text-ink-muted hover:text-ink cursor-pointer"
+            class="dash-tab px-2.5 py-2 text-[13px] font-semibold text-ink-muted hover:text-ink whitespace-nowrap cursor-pointer"
           >
             Ventas vs. Compras
           </button>
@@ -48,7 +48,7 @@ export interface PaymentMixEntry {
             id="tab-channels"
             [attr.aria-selected]="activeTab() === 'channels'"
             (click)="activeTab.set('channels')"
-            class="dash-tab px-3 py-2 text-xs sm:text-sm font-semibold text-ink-muted hover:text-ink cursor-pointer"
+            class="dash-tab px-2.5 py-2 text-[13px] font-semibold text-ink-muted hover:text-ink whitespace-nowrap cursor-pointer"
           >
             Medios de pago
           </button>
@@ -59,9 +59,9 @@ export interface PaymentMixEntry {
         role="tabpanel"
         aria-labelledby="tab-series"
         [hidden]="activeTab() !== 'series'"
-        class="flex flex-col gap-4"
+        class="flex-1 flex flex-col gap-4"
       >
-        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-[13px]">
           <div class="flex items-center gap-4">
             <span class="inline-flex items-center gap-1.5 font-medium text-ink">
               <span class="palette-swatch-dot h-2.5 w-2.5 rounded-sm bg-brand" aria-hidden="true"></span>
@@ -74,7 +74,7 @@ export interface PaymentMixEntry {
           </div>
 
           @if (selectedPoint(); as pt) {
-            <div class="rounded-lg bg-surface-muted border border-border px-3 py-1.5 text-xs tabular-nums flex items-center gap-3">
+            <div class="rounded-lg bg-surface-muted border border-border px-3 py-1.5 text-[13px] tabular-nums flex items-center gap-2.5">
               <span class="font-semibold text-ink">{{ pt.fullDate }}</span>
               <span class="text-brand font-bold">
                 {{ pt.ventas | currency: 'PEN' : 'S/ ' : '1.0-0' }}
@@ -86,10 +86,10 @@ export interface PaymentMixEntry {
           }
         </div>
 
-        <div class="w-full overflow-x-auto">
+        <div class="w-full flex-1 flex items-center">
           <svg
             viewBox="0 0 640 220"
-            class="w-full min-w-[440px] h-52 block select-none"
+            class="w-full min-w-0 h-auto max-h-72 block select-none"
             role="img"
             aria-label="Gráfico de barras de ventas diarias y compras de los últimos 7 días"
           >
@@ -202,7 +202,7 @@ export interface PaymentMixEntry {
                   class="w-full h-2.5 rounded-full bg-surface-muted border border-border overflow-hidden"
                 >
                   <div
-                    class="palette-swatch-dot h-full rounded-full bg-brand transition-all duration-300"
+                    class="palette-swatch-dot h-full rounded-full bg-brand transition-[width] duration-200"
                     [style.width.%]="item.share"
                   ></div>
                 </div>

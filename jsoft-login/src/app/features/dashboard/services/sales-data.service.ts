@@ -1,10 +1,12 @@
 import { computed, Injectable, signal } from '@angular/core';
 import {
+  CategoryCatalogRecord,
   CustomerRecord,
   DailySeriesPoint,
   DeprecatedTableSummary,
   InstallmentRecord,
   KardexMovement,
+  OfferRecord,
   PaymentMethodInfo,
   PaymentTransaction,
   PeriodFilter,
@@ -15,6 +17,8 @@ import {
   SalesReceipt,
   SchemaTableSummary,
   StoreBranch,
+  SupplierRecord,
+  SystemUserRecord,
 } from '../models/sales-schema.model';
 
 const INITIAL_CUSTOMERS: readonly CustomerRecord[] = [
@@ -26,6 +30,8 @@ const INITIAL_CUSTOMERS: readonly CustomerRecord[] = [
     tipoPersona: 'JUR',
     distrito: 'San Isidro, Lima',
     correo: 'compras@andinas.pe',
+    telefono: '987654321',
+    estado: 'ACT',
   },
   {
     idCliente: 'cli-02',
@@ -35,6 +41,8 @@ const INITIAL_CUSTOMERS: readonly CustomerRecord[] = [
     tipoPersona: 'NAT',
     distrito: 'Miraflores, Lima',
     correo: 'valeria.mendoza@gmail.com',
+    telefono: '991234567',
+    estado: 'ACT',
   },
   {
     idCliente: 'cli-03',
@@ -44,6 +52,8 @@ const INITIAL_CUSTOMERS: readonly CustomerRecord[] = [
     tipoPersona: 'JUR',
     distrito: 'Los Olivos, Lima',
     correo: 'logistica@clinicasangabriel.pe',
+    telefono: '945112233',
+    estado: 'ACT',
   },
   {
     idCliente: 'cli-04',
@@ -53,6 +63,8 @@ const INITIAL_CUSTOMERS: readonly CustomerRecord[] = [
     tipoPersona: 'JUR',
     distrito: 'Cayma, Arequipa',
     correo: 'finanzas@surlogistics.pe',
+    telefono: '954887766',
+    estado: 'ACT',
   },
   {
     idCliente: 'cli-05',
@@ -62,6 +74,8 @@ const INITIAL_CUSTOMERS: readonly CustomerRecord[] = [
     tipoPersona: 'NAT',
     distrito: 'Santiago de Surco, Lima',
     correo: 'carlos.quiroz@outlook.com',
+    telefono: '977334455',
+    estado: 'INA',
   },
   {
     idCliente: 'cli-06',
@@ -71,6 +85,189 @@ const INITIAL_CUSTOMERS: readonly CustomerRecord[] = [
     tipoPersona: 'JUR',
     distrito: 'San Borja, Lima',
     correo: 'gerencia@constructorahorizonte.pe',
+    telefono: '962001122',
+    estado: 'ACT',
+  },
+];
+
+const INITIAL_SUPPLIERS: readonly SupplierRecord[] = [
+  {
+    idProveedor: 'prov-01',
+    codigoProveedor: 'PRV-2026-001',
+    razonSocial: 'Ingram Micro Perú S.A.',
+    ruc: '20389230724',
+    contactoNombre: 'Ricardo Salinas',
+    contactoTelefono: '987451203',
+    correo: 'rsalinas@ingrammicro.pe',
+    distrito: 'San Isidro, Lima',
+    estado: 'ACT',
+  },
+  {
+    idProveedor: 'prov-02',
+    codigoProveedor: 'PRV-2026-002',
+    razonSocial: 'Dell Partner Distribution S.A.',
+    ruc: '20499812011',
+    contactoNombre: 'Lucía Chávez',
+    contactoTelefono: '994120554',
+    correo: 'lchavez@dellpartner.pe',
+    distrito: 'Miraflores, Lima',
+    estado: 'ACT',
+  },
+  {
+    idProveedor: 'prov-03',
+    codigoProveedor: 'PRV-2026-003',
+    razonSocial: 'Importadora Global Periféricos S.R.L.',
+    ruc: '20603318920',
+    contactoNombre: 'Marco Paredes',
+    contactoTelefono: '955801239',
+    correo: 'ventas@globalperifericos.pe',
+    distrito: 'Los Olivos, Lima',
+    estado: 'ACT',
+  },
+  {
+    idProveedor: 'prov-04',
+    codigoProveedor: 'PRV-2026-004',
+    razonSocial: 'Epson Mayorista Sur S.A.C.',
+    ruc: '20512904418',
+    contactoNombre: 'Fiorella Quispe',
+    contactoTelefono: '951223344',
+    correo: 'fquispe@epsonmayorista.pe',
+    distrito: 'Cayma, Arequipa',
+    estado: 'INA',
+  },
+];
+
+const INITIAL_OFFERS: readonly OfferRecord[] = [
+  {
+    idOferta: 'ofe-01',
+    codigoOferta: 'OFE-2026-001',
+    nombreOferta: 'Campaña Corporativa Q4',
+    productoCodigo: 'LAP-LEN-T14',
+    productoNombre: 'Laptop Lenovo ThinkPad E14 Gen 6',
+    porcentajeDescuento: 8,
+    cantidadMinima: 2,
+    fechaInicio: '2026-11-01',
+    fechaFin: '2026-12-31',
+    estado: 'ACT',
+  },
+  {
+    idOferta: 'ofe-02',
+    codigoOferta: 'OFE-2026-002',
+    nombreOferta: 'Bono Proveedor Epson',
+    productoCodigo: 'IMP-EPS-L55',
+    productoNombre: 'Impresora Multifunción Epson EcoTank L5590',
+    porcentajeDescuento: 5,
+    cantidadMinima: 1,
+    fechaInicio: '2026-11-15',
+    fechaFin: '2026-12-28',
+    estado: 'ACT',
+  },
+  {
+    idOferta: 'ofe-03',
+    codigoOferta: 'OFE-2026-003',
+    nombreOferta: 'Liquidación Periféricos Oficina',
+    productoCodigo: 'PER-LOG-MX3',
+    productoNombre: 'Mouse Inalámbrico Logitech MX Master 3S',
+    porcentajeDescuento: 10,
+    cantidadMinima: 3,
+    fechaInicio: '2026-10-01',
+    fechaFin: '2026-11-30',
+    estado: 'INA',
+  },
+];
+
+const INITIAL_USERS: readonly SystemUserRecord[] = [
+  {
+    idUsuario: 'usr-01',
+    codigo: 'ADMIN01',
+    nombre: 'Carlos Alberto Becerra Rojas',
+    documento: '42819012',
+    correo: 'admin@jsoft.pe',
+    telefono: '987112233',
+    perfil: 'Administrador General',
+    local: 'Sede Central Miraflores',
+    estado: 'ACT',
+  },
+  {
+    idUsuario: 'usr-02',
+    codigo: 'VEND04',
+    nombre: 'Andrea Lucía Paredes Quispe',
+    documento: '71450982',
+    correo: 'aparedes@jsoft.pe',
+    telefono: '991445566',
+    perfil: 'Cajero / Vendedor de Tienda',
+    local: 'Tienda MegaPlaza Norte',
+    estado: 'ACT',
+  },
+  {
+    idUsuario: 'usr-03',
+    codigo: 'VEND05',
+    nombre: 'Diego Martín Huamán Torres',
+    documento: '46120987',
+    correo: 'dhuaman@jsoft.pe',
+    telefono: '954778899',
+    perfil: 'Cajero / Vendedor de Tienda',
+    local: 'Sucursal Arequipa Cayma',
+    estado: 'ACT',
+  },
+  {
+    idUsuario: 'usr-04',
+    codigo: 'ALM02',
+    nombre: 'Sofía Milagros Castro Vega',
+    documento: '70239145',
+    correo: 'scastro@jsoft.pe',
+    telefono: '982334411',
+    perfil: 'Jefe de Almacén y Compras',
+    local: 'Sede Central Miraflores',
+    estado: 'INA',
+  },
+];
+
+const INITIAL_CATEGORIES: readonly CategoryCatalogRecord[] = [
+  {
+    idCategoria: 'cat-01',
+    codigo: 'CAT-TEC-01',
+    nombre: 'Cómputo Empresarial',
+    categoriaPadre: 'Tecnología',
+    marcaPrincipal: 'Lenovo',
+    unidadBase: 'UND',
+    estado: 'ACT',
+  },
+  {
+    idCategoria: 'cat-02',
+    codigo: 'CAT-TEC-02',
+    nombre: 'Monitores',
+    categoriaPadre: 'Tecnología',
+    marcaPrincipal: 'Dell',
+    unidadBase: 'UND',
+    estado: 'ACT',
+  },
+  {
+    idCategoria: 'cat-03',
+    codigo: 'CAT-RED-01',
+    nombre: 'Impresión y POS',
+    categoriaPadre: 'Redes y POS',
+    marcaPrincipal: 'Epson',
+    unidadBase: 'UND',
+    estado: 'ACT',
+  },
+  {
+    idCategoria: 'cat-04',
+    codigo: 'CAT-MOB-01',
+    nombre: 'Sillas Ejecutivas',
+    categoriaPadre: 'Mobiliario',
+    marcaPrincipal: 'ErgonPro',
+    unidadBase: 'UND',
+    estado: 'ACT',
+  },
+  {
+    idCategoria: 'cat-05',
+    codigo: 'CAT-PER-01',
+    nombre: 'Periféricos Inalámbricos',
+    categoriaPadre: 'Tecnología',
+    marcaPrincipal: 'Logitech',
+    unidadBase: 'UND',
+    estado: 'ACT',
   },
 ];
 
@@ -850,14 +1047,14 @@ export const ACTIVE_SCHEMA_TABLES: readonly SchemaTableSummary[] = [
   {
     name: 'medio_pago / tipo_pago',
     domain: 'Cobranza y Pagos',
-    role: 'Condición Contado/Crédito y canales de pago incluyendo QR digital (`DESC_IMAGEN_QR`).',
+    role: 'Condición Contado/Crédito y canales de pago incluyendo QR digital (DESC_IMAGEN_QR).',
     keyColumns: ['ID_MEDI_PAGO', 'DESC_IMAGEN_QR', 'CODIGO_TIPO_PAGO'],
     status: 'active',
   },
   {
     name: 'producto / categoria / marca / unidad_medida',
     domain: 'Catálogo e Inventario',
-    role: 'Maestro de SKU con código de barras, categoría jerárquica (`ID_CATEGORIA_PADRE`), costo y precio de venta.',
+    role: 'Maestro de SKU con código de barras, categoría jerárquica (ID_CATEGORIA_PADRE), costo y precio de venta.',
     keyColumns: ['ID_PRODUCTO', 'CODIGO_BARRA_PRODUCTO', 'IMPORTE_PRECIO_VENTA', 'IMPORTE_PRECIO_COSTO'],
     status: 'active',
   },
@@ -871,7 +1068,7 @@ export const ACTIVE_SCHEMA_TABLES: readonly SchemaTableSummary[] = [
   {
     name: 'almacen / local_empresa / local_almacen / producto_almacen',
     domain: 'Catálogo e Inventario',
-    role: 'Control de existencias por sucursal y almacén con umbral de alerta (`STOCK_MININO` vs `STOCK_ACTUAL`).',
+    role: 'Control de existencias por sucursal y almacén con umbral de alerta (STOCK_MININO vs STOCK_ACTUAL).',
     keyColumns: ['ID_LOCAL', 'ID_ALMACEN', 'STOCK_ACTUAL', 'STOCK_MININO'],
     status: 'active',
   },
@@ -921,13 +1118,14 @@ export const DEPRECATED_SCHEMA_TABLES: readonly DeprecatedTableSummary[] = [
   { name: 'maid_promocion', reason: 'Asignación de promociones de turnos a personal de atención.' },
   {
     name: 'promocion',
-    reason: 'Orientada a paquetes de turnos (`NUMERO_TURNOS_MINIMO`, `IMPORTE_TARIFA_PAQUETE`); para ventas se mantiene `oferta` + `ofertas_productos`.',
+    reason: 'Orientada a paquetes de turnos (NUMERO_TURNOS_MINIMO, IMPORTE_TARIFA_PAQUETE); para ventas se mantiene oferta + ofertas_productos.',
   },
 ];
 
 @Injectable({ providedIn: 'root' })
 export class SalesDataService {
   readonly branches = INITIAL_BRANCHES;
+  readonly branchesList = signal<StoreBranch[]>(INITIAL_BRANCHES.map((b) => ({ ...b, estado: 'ACT' })));
   readonly paymentMethods = INITIAL_PAYMENT_METHODS;
   readonly dailySeries = signal<DailySeriesPoint[]>([...DAILY_SERIES]);
   readonly activeSchemaTables = ACTIVE_SCHEMA_TABLES;
@@ -937,7 +1135,11 @@ export class SalesDataService {
   readonly selectedPeriod = signal<PeriodFilter>('month');
 
   readonly customers = signal<CustomerRecord[]>([...INITIAL_CUSTOMERS]);
-  readonly products = signal<ProductInventoryItem[]>([...INITIAL_PRODUCTS]);
+  readonly suppliers = signal<SupplierRecord[]>([...INITIAL_SUPPLIERS]);
+  readonly offers = signal<OfferRecord[]>([...INITIAL_OFFERS]);
+  readonly users = signal<SystemUserRecord[]>([...INITIAL_USERS]);
+  readonly categories = signal<CategoryCatalogRecord[]>([...INITIAL_CATEGORIES]);
+  readonly products = signal<ProductInventoryItem[]>(INITIAL_PRODUCTS.map((p) => ({ ...p, estado: 'ACT' })));
   readonly receipts = signal<SalesReceipt[]>([...INITIAL_RECEIPTS]);
   readonly installments = signal<InstallmentRecord[]>([...INITIAL_INSTALLMENTS]);
   readonly payments = signal<PaymentTransaction[]>([...INITIAL_PAYMENTS]);
@@ -1360,5 +1562,226 @@ export class SalesDataService {
     );
 
     return receipt;
+  }
+
+  // ==================== MASTER CRUD OPERATIONS ====================
+
+  saveCustomer(record: Omit<CustomerRecord, 'idCliente'> & { idCliente?: string }): void {
+    if (record.idCliente) {
+      this.customers.update((list) =>
+        list.map((c) => (c.idCliente === record.idCliente ? { ...c, ...record } : c)),
+      );
+      return;
+    }
+    const nextNum = String(this.customers().length + 1).padStart(3, '0');
+    this.customers.update((list) => [
+      {
+        ...record,
+        idCliente: `cli-${Date.now()}`,
+        codigoCliente: record.codigoCliente || `CLI-2026-${nextNum}`,
+        estado: record.estado ?? 'ACT',
+      },
+      ...list,
+    ]);
+  }
+
+  toggleCustomerStatus(idCliente: string): void {
+    this.customers.update((list) =>
+      list.map((c) => (c.idCliente === idCliente ? { ...c, estado: c.estado === 'INA' ? 'ACT' : 'INA' } : c)),
+    );
+  }
+
+  deleteCustomer(idCliente: string): void {
+    this.customers.update((list) => list.filter((c) => c.idCliente !== idCliente));
+  }
+
+  saveProduct(record: Partial<ProductInventoryItem> & { descProducto: string; codigoProducto: string }): void {
+    if (record.idProducto) {
+      this.products.update((list) =>
+        list.map((p) => (p.idProducto === record.idProducto ? { ...p, ...record } : p)),
+      );
+      return;
+    }
+    const branch = this.branchesList()[0] ?? this.branches[0];
+    this.products.update((list) => [
+      {
+        idProducto: `prod-${Date.now()}`,
+        codigoProducto: record.codigoProducto,
+        codigoBarra: record.codigoBarra || `7751200${Math.floor(100000 + Math.random() * 899999)}`,
+        descProducto: record.descProducto,
+        categoriaPadre: record.categoriaPadre || 'Tecnología',
+        categoriaHija: record.categoriaHija || 'General',
+        marca: record.marca || 'Genérico',
+        unidadMedida: record.unidadMedida || 'UND',
+        tallaOEspecificacion: record.tallaOEspecificacion || 'Estándar',
+        color: record.color || 'Negro',
+        precioVenta: Number(record.precioVenta ?? 0),
+        precioCosto: Number(record.precioCosto ?? 0),
+        idLocal: Number(record.idLocal ?? branch.idLocal),
+        idAlmacen: Number(record.idAlmacen ?? branch.almacenId),
+        stockActual: Number(record.stockActual ?? 0),
+        stockMinimo: Number(record.stockMinimo ?? 5),
+        estado: record.estado ?? 'ACT',
+      },
+      ...list,
+    ]);
+  }
+
+  toggleProductStatus(idProducto: string): void {
+    this.products.update((list) =>
+      list.map((p) => (p.idProducto === idProducto ? { ...p, estado: p.estado === 'INA' ? 'ACT' : 'INA' } : p)),
+    );
+  }
+
+  deleteProduct(idProducto: string): void {
+    this.products.update((list) => list.filter((p) => p.idProducto !== idProducto));
+  }
+
+  saveSupplier(record: Omit<SupplierRecord, 'idProveedor'> & { idProveedor?: string }): void {
+    if (record.idProveedor) {
+      this.suppliers.update((list) =>
+        list.map((s) => (s.idProveedor === record.idProveedor ? { ...s, ...record } : s)),
+      );
+      return;
+    }
+    const nextNum = String(this.suppliers().length + 1).padStart(3, '0');
+    this.suppliers.update((list) => [
+      {
+        ...record,
+        idProveedor: `prov-${Date.now()}`,
+        codigoProveedor: record.codigoProveedor || `PRV-2026-${nextNum}`,
+        estado: record.estado ?? 'ACT',
+      },
+      ...list,
+    ]);
+  }
+
+  toggleSupplierStatus(idProveedor: string): void {
+    this.suppliers.update((list) =>
+      list.map((s) => (s.idProveedor === idProveedor ? { ...s, estado: s.estado === 'INA' ? 'ACT' : 'INA' } : s)),
+    );
+  }
+
+  deleteSupplier(idProveedor: string): void {
+    this.suppliers.update((list) => list.filter((s) => s.idProveedor !== idProveedor));
+  }
+
+  saveOffer(record: Omit<OfferRecord, 'idOferta'> & { idOferta?: string }): void {
+    if (record.idOferta) {
+      this.offers.update((list) =>
+        list.map((o) => (o.idOferta === record.idOferta ? { ...o, ...record } : o)),
+      );
+      return;
+    }
+    const nextNum = String(this.offers().length + 1).padStart(3, '0');
+    this.offers.update((list) => [
+      {
+        ...record,
+        idOferta: `ofe-${Date.now()}`,
+        codigoOferta: record.codigoOferta || `OFE-2026-${nextNum}`,
+        estado: record.estado ?? 'ACT',
+      },
+      ...list,
+    ]);
+  }
+
+  toggleOfferStatus(idOferta: string): void {
+    this.offers.update((list) =>
+      list.map((o) => (o.idOferta === idOferta ? { ...o, estado: o.estado === 'INA' ? 'ACT' : 'INA' } : o)),
+    );
+  }
+
+  deleteOffer(idOferta: string): void {
+    this.offers.update((list) => list.filter((o) => o.idOferta !== idOferta));
+  }
+
+  saveUser(record: Omit<SystemUserRecord, 'idUsuario'> & { idUsuario?: string }): void {
+    if (record.idUsuario) {
+      this.users.update((list) =>
+        list.map((u) => (u.idUsuario === record.idUsuario ? { ...u, ...record } : u)),
+      );
+      return;
+    }
+    const nextNum = String(this.users().length + 1).padStart(2, '0');
+    this.users.update((list) => [
+      {
+        ...record,
+        idUsuario: `usr-${Date.now()}`,
+        codigo: record.codigo || `USR${nextNum}`,
+        estado: record.estado ?? 'ACT',
+      },
+      ...list,
+    ]);
+  }
+
+  toggleUserStatus(idUsuario: string): void {
+    this.users.update((list) =>
+      list.map((u) => (u.idUsuario === idUsuario ? { ...u, estado: u.estado === 'INA' ? 'ACT' : 'INA' } : u)),
+    );
+  }
+
+  deleteUser(idUsuario: string): void {
+    this.users.update((list) => list.filter((u) => u.idUsuario !== idUsuario));
+  }
+
+  saveBranch(record: Partial<StoreBranch> & { descLocal: string; descAlmacen: string }): void {
+    if (record.idLocal) {
+      this.branchesList.update((list) =>
+        list.map((b) => (b.idLocal === record.idLocal ? { ...b, ...record } : b)),
+      );
+      return;
+    }
+    const nextId = Math.max(...this.branchesList().map((b) => b.idLocal), 0) + 1;
+    this.branchesList.update((list) => [
+      ...list,
+      {
+        idLocal: nextId,
+        descLocal: record.descLocal,
+        distrito: record.distrito || 'Lima',
+        direccion: record.direccion || 'Sin dirección',
+        almacenId: 100 + nextId,
+        descAlmacen: record.descAlmacen,
+        estado: record.estado ?? 'ACT',
+      },
+    ]);
+  }
+
+  toggleBranchStatus(idLocal: number): void {
+    this.branchesList.update((list) =>
+      list.map((b) => (b.idLocal === idLocal ? { ...b, estado: b.estado === 'INA' ? 'ACT' : 'INA' } : b)),
+    );
+  }
+
+  deleteBranch(idLocal: number): void {
+    this.branchesList.update((list) => list.filter((b) => b.idLocal !== idLocal));
+  }
+
+  saveCategory(record: Omit<CategoryCatalogRecord, 'idCategoria'> & { idCategoria?: string }): void {
+    if (record.idCategoria) {
+      this.categories.update((list) =>
+        list.map((c) => (c.idCategoria === record.idCategoria ? { ...c, ...record } : c)),
+      );
+      return;
+    }
+    const nextNum = String(this.categories().length + 1).padStart(2, '0');
+    this.categories.update((list) => [
+      {
+        ...record,
+        idCategoria: `cat-${Date.now()}`,
+        codigo: record.codigo || `CAT-0${nextNum}`,
+        estado: record.estado ?? 'ACT',
+      },
+      ...list,
+    ]);
+  }
+
+  toggleCategoryStatus(idCategoria: string): void {
+    this.categories.update((list) =>
+      list.map((c) => (c.idCategoria === idCategoria ? { ...c, estado: c.estado === 'INA' ? 'ACT' : 'INA' } : c)),
+    );
+  }
+
+  deleteCategory(idCategoria: string): void {
+    this.categories.update((list) => list.filter((c) => c.idCategoria !== idCategoria));
   }
 }

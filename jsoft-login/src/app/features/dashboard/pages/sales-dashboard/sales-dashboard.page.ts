@@ -7,6 +7,13 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { ThemeId } from '../../../../core/models/theme.model';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { SchemeToggleComponent } from '../../../../shared/components/scheme-toggle/scheme-toggle.component';
+import {
+  CrudColumnDef,
+  CrudFieldDef,
+  CrudFilterDef,
+  CrudRowItem,
+  MasterCrudComponent,
+} from '../../components/master-crud/master-crud.component';
 import { ReceiptDetailDialogComponent } from '../../components/receipt-detail-dialog.component';
 import { SaleRegisterComponent } from '../../components/sale-register/sale-register.component';
 import { SalesChartCardComponent } from '../../components/sales-chart-card.component';
@@ -43,6 +50,7 @@ const COLLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
     SalesChartCardComponent,
     ReceiptDetailDialogComponent,
     SaleRegisterComponent,
+    MasterCrudComponent,
   ],
   templateUrl: './sales-dashboard.page.html',
   styleUrl: './sales-dashboard.page.css',
@@ -82,8 +90,8 @@ export class SalesDashboardPage {
   // Schema explorer filter
   protected readonly schemaDomainFilter = signal<string>('ALL');
 
-  // Customers search filter
-  protected readonly customerSearchQuery = signal('');
+  // Settings master tab
+  protected readonly settingsTab = signal<'branches' | 'categories' | 'payments'>('branches');
 
   protected readonly navGroups: readonly NavGroup[] = [
     {
@@ -103,8 +111,10 @@ export class SalesDashboardPage {
       id: 'warehouse',
       label: 'Almacén y compras',
       items: [
+        { id: 'products', label: 'Productos' },
         { id: 'inventory', label: 'Inventario y kardex' },
-        { id: 'purchases', label: 'Compras y proveedores' },
+        { id: 'suppliers', label: 'Proveedores' },
+        { id: 'purchases', label: 'Compras' },
       ],
     },
     {
@@ -125,32 +135,158 @@ export class SalesDashboardPage {
     },
   ];
 
-  protected readonly systemOperators = [
+  // ==================== MASTER CRUD CONFIGS ====================
+
+  protected readonly customerColumns: readonly CrudColumnDef[] = [
+    { key: 'numeroDocumento', label: 'Documento', subKey: 'docTipoLabel' },
+    { key: 'tipoPersonaLabel', label: 'Tipo persona', badge: true },
+    { key: 'correo', label: 'Contacto / Ubicación', subKey: 'contactoSub' },
+  ];
+  protected readonly customerFilters: readonly CrudFilterDef[] = [
+    { key: 'tipoPersonaLabel', label: 'Tipo persona', allLabel: 'Todos los tipos' },
+    { key: 'distrito', label: 'Distrito', allLabel: 'Todos los distritos' },
+  ];
+  protected readonly customerFields: readonly CrudFieldDef[] = [
+    { key: 'razonSocial', label: 'Nombre o razón social', type: 'text', required: true, placeholder: 'Ej. Corporación Lima S.A.C.' },
     {
-      codigo: 'ADMIN01',
-      nombre: 'Carlos Alberto Becerra Rojas',
-      correo: 'admin@jsoft.pe',
-      perfil: 'Administrador General',
-      local: 'Sede Central Miraflores',
-      estado: 'ACT',
+      key: 'tipoPersona',
+      label: 'Tipo de persona',
+      type: 'select',
+      required: true,
+      defaultValue: 'JUR',
+      options: [
+        { value: 'NAT', label: 'Natural (DNI)' },
+        { value: 'JUR', label: 'Jurídica (RUC)' },
+      ],
+    },
+    { key: 'numeroDocumento', label: 'DNI / RUC', type: 'text', required: true, placeholder: '8 u 11 dígitos' },
+    { key: 'telefono', label: 'Teléfono', type: 'text', placeholder: '987654321' },
+    { key: 'distrito', label: 'Distrito', type: 'text', required: true, placeholder: 'Miraflores, Lima' },
+    { key: 'correo', label: 'Correo electrónico', type: 'email', placeholder: 'contacto@empresa.pe' },
+  ];
+
+  protected readonly productColumns: readonly CrudColumnDef[] = [
+    { key: 'categoriaPadre', label: 'Categoría / Marca', subKey: 'marcaSub' },
+    { key: 'precioVentaFmt', label: 'Precio venta / Costo', subKey: 'precioCostoFmt', align: 'end' },
+    { key: 'stockLabel', label: 'Stock actual', badge: true, align: 'end' },
+  ];
+  protected readonly productFilters: readonly CrudFilterDef[] = [
+    { key: 'categoriaPadre', label: 'Categoría', allLabel: 'Todas las categorías' },
+    { key: 'marca', label: 'Marca', allLabel: 'Todas las marcas' },
+  ];
+  protected readonly productFields: readonly CrudFieldDef[] = [
+    { key: 'codigoProducto', label: 'Código SKU', type: 'text', required: true, placeholder: 'Ej. LAP-LEN-T14' },
+    { key: 'descProducto', label: 'Nombre del producto', type: 'text', required: true, placeholder: 'Descripción comercial' },
+    { key: 'categoriaPadre', label: 'Categoría', type: 'text', required: true, defaultValue: 'Tecnología' },
+    { key: 'marca', label: 'Marca', type: 'text', required: true, placeholder: 'Lenovo, Dell, Epson…' },
+    { key: 'unidadMedida', label: 'Unidad', type: 'text', required: true, defaultValue: 'UND' },
+    { key: 'precioCosto', label: 'Precio costo (S/)', type: 'number', required: true, defaultValue: 100 },
+    { key: 'precioVenta', label: 'Precio venta (S/)', type: 'number', required: true, defaultValue: 150 },
+    { key: 'stockActual', label: 'Stock actual', type: 'number', required: true, defaultValue: 10 },
+    { key: 'stockMinimo', label: 'Stock mínimo', type: 'number', required: true, defaultValue: 5 },
+  ];
+
+  protected readonly supplierColumns: readonly CrudColumnDef[] = [
+    { key: 'ruc', label: 'RUC', subKey: 'rucLabel' },
+    { key: 'contactoNombre', label: 'Contacto comercial', subKey: 'contactoTelefono' },
+    { key: 'correo', label: 'Correo / Distrito', subKey: 'distrito' },
+  ];
+  protected readonly supplierFilters: readonly CrudFilterDef[] = [
+    { key: 'distrito', label: 'Distrito', allLabel: 'Todos los distritos' },
+  ];
+  protected readonly supplierFields: readonly CrudFieldDef[] = [
+    { key: 'razonSocial', label: 'Razón social', type: 'text', required: true, placeholder: 'Ej. Distribuidora Tech S.A.C.' },
+    { key: 'ruc', label: 'RUC (11 dígitos)', type: 'text', required: true, placeholder: '20548912031' },
+    { key: 'contactoNombre', label: 'Nombre de contacto', type: 'text', required: true, placeholder: 'Ejecutivo comercial' },
+    { key: 'contactoTelefono', label: 'Teléfono', type: 'text', required: true, placeholder: '987451203' },
+    { key: 'distrito', label: 'Distrito', type: 'text', required: true, placeholder: 'San Isidro, Lima' },
+    { key: 'correo', label: 'Correo electrónico', type: 'email', required: true, placeholder: 'ventas@proveedor.pe' },
+  ];
+
+  protected readonly offerColumns: readonly CrudColumnDef[] = [
+    { key: 'productoNombre', label: 'Producto aplicado', subKey: 'productoCodigo' },
+    { key: 'descuentoBadge', label: 'Descuento', badge: true },
+    { key: 'vigencia', label: 'Vigencia', subKey: 'minQtyLabel' },
+  ];
+  protected readonly offerFilters: readonly CrudFilterDef[] = [
+    { key: 'productoCodigo', label: 'Producto (SKU)', allLabel: 'Todos los productos' },
+  ];
+  protected readonly offerFields: readonly CrudFieldDef[] = [
+    { key: 'nombreOferta', label: 'Nombre de la campaña', type: 'text', required: true, placeholder: 'Ej. Campaña Corporativa Q4' },
+    { key: 'productoCodigo', label: 'Código SKU', type: 'text', required: true, placeholder: 'LAP-LEN-T14' },
+    { key: 'productoNombre', label: 'Producto', type: 'text', required: true, placeholder: 'Nombre del producto' },
+    { key: 'porcentajeDescuento', label: 'Descuento (%)', type: 'number', required: true, defaultValue: 5 },
+    { key: 'cantidadMinima', label: 'Cantidad mínima', type: 'number', required: true, defaultValue: 1 },
+    { key: 'fechaInicio', label: 'Fecha inicio', type: 'date', required: true, defaultValue: '2026-12-01' },
+    { key: 'fechaFin', label: 'Fecha fin', type: 'date', required: true, defaultValue: '2026-12-31' },
+  ];
+
+  protected readonly userColumns: readonly CrudColumnDef[] = [
+    { key: 'documento', label: 'DNI', subKey: 'docLabel' },
+    { key: 'perfil', label: 'Perfil RBAC', badge: true },
+    { key: 'correo', label: 'Contacto / Local', subKey: 'localSub' },
+  ];
+  protected readonly userFilters: readonly CrudFilterDef[] = [
+    { key: 'perfil', label: 'Perfil RBAC', allLabel: 'Todos los perfiles' },
+    { key: 'local', label: 'Local asignado', allLabel: 'Todos los locales' },
+  ];
+  protected readonly userFields: readonly CrudFieldDef[] = [
+    { key: 'codigo', label: 'Código usuario', type: 'text', required: true, placeholder: 'Ej. VEND06' },
+    { key: 'nombre', label: 'Nombres y apellidos', type: 'text', required: true, placeholder: 'Nombre completo' },
+    { key: 'documento', label: 'DNI (8 dígitos)', type: 'text', required: true, placeholder: '45891234' },
+    { key: 'telefono', label: 'Teléfono', type: 'text', placeholder: '987112233' },
+    {
+      key: 'perfil',
+      label: 'Perfil RBAC',
+      type: 'select',
+      required: true,
+      defaultValue: 'Cajero / Vendedor de Tienda',
+      options: [
+        { value: 'Administrador General', label: 'Administrador General' },
+        { value: 'Cajero / Vendedor de Tienda', label: 'Cajero / Vendedor de Tienda' },
+        { value: 'Jefe de Almacén y Compras', label: 'Jefe de Almacén y Compras' },
+      ],
     },
     {
-      codigo: 'VEND04',
-      nombre: 'Andrea Lucía Paredes Quispe',
-      correo: 'aparedes@jsoft.pe',
-      perfil: 'Cajero / Vendedor de Tienda',
-      local: 'Tienda MegaPlaza Norte',
-      estado: 'ACT',
+      key: 'local',
+      label: 'Local asignado',
+      type: 'select',
+      required: true,
+      defaultValue: 'Sede Central Miraflores',
+      options: [
+        { value: 'Sede Central Miraflores', label: 'Sede Central Miraflores' },
+        { value: 'Tienda MegaPlaza Norte', label: 'Tienda MegaPlaza Norte' },
+        { value: 'Sucursal Arequipa Cayma', label: 'Sucursal Arequipa Cayma' },
+      ],
     },
-    {
-      codigo: 'VEND05',
-      nombre: 'Diego Martín Huamán Torres',
-      correo: 'dhuaman@jsoft.pe',
-      perfil: 'Cajero / Vendedor de Tienda',
-      local: 'Sucursal Arequipa Cayma',
-      estado: 'ACT',
-    },
-  ] as const;
+    { key: 'correo', label: 'Correo electrónico', type: 'email', required: true, placeholder: 'usuario@jsoft.pe' },
+  ];
+
+  protected readonly branchColumns: readonly CrudColumnDef[] = [
+    { key: 'descAlmacen', label: 'Almacén vinculado', badge: true },
+    { key: 'direccion', label: 'Dirección / Distrito', subKey: 'distrito' },
+  ];
+  protected readonly branchFields: readonly CrudFieldDef[] = [
+    { key: 'descLocal', label: 'Nombre del local', type: 'text', required: true, placeholder: 'Ej. Sucursal Cusco Centro' },
+    { key: 'descAlmacen', label: 'Almacén asignado', type: 'text', required: true, placeholder: 'Ej. Almacén Cusco' },
+    { key: 'direccion', label: 'Dirección', type: 'text', required: true, placeholder: 'Av. El Sol 420' },
+    { key: 'distrito', label: 'Distrito / Ciudad', type: 'text', required: true, placeholder: 'Cusco, Cusco' },
+  ];
+
+  protected readonly categoryColumns: readonly CrudColumnDef[] = [
+    { key: 'categoriaPadre', label: 'Línea padre', badge: true },
+    { key: 'marcaPrincipal', label: 'Marca principal', subKey: 'unidadBase' },
+  ];
+  protected readonly categoryFilters: readonly CrudFilterDef[] = [
+    { key: 'categoriaPadre', label: 'Línea padre', allLabel: 'Todas las líneas' },
+  ];
+  protected readonly categoryFields: readonly CrudFieldDef[] = [
+    { key: 'codigo', label: 'Código', type: 'text', required: true, placeholder: 'CAT-TEC-03' },
+    { key: 'nombre', label: 'Nombre de categoría', type: 'text', required: true, placeholder: 'Ej. Redes y Switches' },
+    { key: 'categoriaPadre', label: 'Línea padre', type: 'text', required: true, defaultValue: 'Tecnología' },
+    { key: 'marcaPrincipal', label: 'Marca principal', type: 'text', required: true, placeholder: 'Cisco, TP-Link…' },
+    { key: 'unidadBase', label: 'Unidad base', type: 'text', required: true, defaultValue: 'UND' },
+  ];
 
   protected readonly periodOptions: readonly { value: PeriodFilter; label: string }[] = [
     { value: 'today', label: 'Hoy' },
@@ -202,15 +338,25 @@ export class SalesDashboardPage {
           title: 'Cobranzas y cuotas',
           subtitle: 'Seguimiento de créditos, mora y bitácora de pagos',
         };
+      case 'products':
+        return {
+          title: 'Mantenimiento de productos',
+          subtitle: 'Catálogo maestro de SKU, precios, marcas y control de stock mínimo',
+        };
       case 'inventory':
         return {
           title: 'Inventario y kardex',
           subtitle: 'Existencias por almacén, alertas de reposición y movimientos',
         };
+      case 'suppliers':
+        return {
+          title: 'Mantenimiento de proveedores',
+          subtitle: 'Directorio de proveedores, RUC y contactos comerciales',
+        };
       case 'purchases':
         return {
-          title: 'Compras y proveedores',
-          subtitle: 'Órdenes de compra dirigidas a cada almacén',
+          title: 'Órdenes de compra',
+          subtitle: 'Órdenes de abastecimiento dirigidas a cada almacén',
         };
       case 'customers':
         return {
@@ -282,28 +428,246 @@ export class SalesDashboardPage {
     ...Array.from(new Set(this.salesData.activeSchemaTables.map((t) => t.domain))),
   ]);
 
-  protected readonly filteredCustomers = computed(() => {
-    const q = this.customerSearchQuery().trim().toLowerCase();
-    return this.salesData.customers().filter((c) => {
-      if (!q) return true;
-      return (
-        c.razonSocial.toLowerCase().includes(q) ||
-        c.numeroDocumento.toLowerCase().includes(q) ||
-        c.codigoCliente.toLowerCase().includes(q) ||
-        c.distrito.toLowerCase().includes(q)
-      );
-    });
-  });
-
-  protected readonly activeOfferProducts = computed(() =>
-    this.salesData.products().filter((p) => !!p.ofertaActiva),
+  protected readonly customerCrudRows = computed<CrudRowItem[]>(() =>
+    this.salesData.customers().map((c) => ({
+      id: c.idCliente,
+      primary: c.razonSocial,
+      primarySub: c.codigoCliente,
+      estado: c.estado ?? 'ACT',
+      values: {
+        razonSocial: c.razonSocial,
+        tipoPersona: c.tipoPersona,
+        tipoPersonaLabel: c.tipoPersona === 'JUR' ? 'Jurídica' : 'Natural',
+        numeroDocumento: c.numeroDocumento,
+        docTipoLabel: c.tipoPersona === 'JUR' ? 'RUC' : 'DNI',
+        correo: c.correo || 'Sin correo',
+        telefono: c.telefono || '',
+        distrito: c.distrito,
+        contactoSub: `${c.telefono ? c.telefono + ' · ' : ''}${c.distrito}`,
+      },
+    })),
   );
+
+  protected readonly productCrudRows = computed<CrudRowItem[]>(() =>
+    this.salesData.products().map((p) => ({
+      id: p.idProducto,
+      primary: p.descProducto,
+      primarySub: `${p.codigoProducto} · ${p.unidadMedida}`,
+      estado: p.estado ?? 'ACT',
+      values: {
+        codigoProducto: p.codigoProducto,
+        descProducto: p.descProducto,
+        categoriaPadre: p.categoriaPadre,
+        marca: p.marca,
+        marcaSub: `${p.marca} · ${p.categoriaHija}`,
+        unidadMedida: p.unidadMedida,
+        precioCosto: p.precioCosto,
+        precioVenta: p.precioVenta,
+        precioVentaFmt: `S/ ${p.precioVenta.toFixed(2)}`,
+        precioCostoFmt: `Costo: S/ ${p.precioCosto.toFixed(2)}`,
+        stockActual: p.stockActual,
+        stockMinimo: p.stockMinimo,
+        stockLabel: `${p.stockActual} / Mín. ${p.stockMinimo}`,
+      },
+    })),
+  );
+
+  protected readonly supplierCrudRows = computed<CrudRowItem[]>(() =>
+    this.salesData.suppliers().map((s) => ({
+      id: s.idProveedor,
+      primary: s.razonSocial,
+      primarySub: s.codigoProveedor,
+      estado: s.estado,
+      values: {
+        razonSocial: s.razonSocial,
+        ruc: s.ruc,
+        rucLabel: 'RUC',
+        contactoNombre: s.contactoNombre,
+        contactoTelefono: s.contactoTelefono,
+        correo: s.correo,
+        distrito: s.distrito,
+      },
+    })),
+  );
+
+  protected readonly offerCrudRows = computed<CrudRowItem[]>(() =>
+    this.salesData.offers().map((o) => ({
+      id: o.idOferta,
+      primary: o.nombreOferta,
+      primarySub: o.codigoOferta,
+      estado: o.estado,
+      values: {
+        nombreOferta: o.nombreOferta,
+        productoCodigo: o.productoCodigo,
+        productoNombre: o.productoNombre,
+        porcentajeDescuento: o.porcentajeDescuento,
+        descuentoBadge: `-${o.porcentajeDescuento}%`,
+        cantidadMinima: o.cantidadMinima,
+        fechaInicio: o.fechaInicio,
+        fechaFin: o.fechaFin,
+        vigencia: `${o.fechaInicio} → ${o.fechaFin}`,
+        minQtyLabel: `Mín. ${o.cantidadMinima} unid.`,
+      },
+    })),
+  );
+
+  protected readonly userCrudRows = computed<CrudRowItem[]>(() =>
+    this.salesData.users().map((u) => ({
+      id: u.idUsuario,
+      primary: u.nombre,
+      primarySub: u.codigo,
+      estado: u.estado,
+      values: {
+        codigo: u.codigo,
+        nombre: u.nombre,
+        documento: u.documento,
+        docLabel: 'DNI',
+        correo: u.correo,
+        telefono: u.telefono,
+        perfil: u.perfil,
+        local: u.local,
+        localSub: `${u.telefono ? u.telefono + ' · ' : ''}${u.local}`,
+      },
+    })),
+  );
+
+  protected readonly branchCrudRows = computed<CrudRowItem[]>(() =>
+    this.salesData.branchesList().map((b) => ({
+      id: String(b.idLocal),
+      primary: b.descLocal,
+      primarySub: `LOC-0${b.idLocal}`,
+      estado: b.estado ?? 'ACT',
+      values: {
+        descLocal: b.descLocal,
+        descAlmacen: b.descAlmacen,
+        direccion: b.direccion,
+        distrito: b.distrito,
+      },
+    })),
+  );
+
+  protected readonly categoryCrudRows = computed<CrudRowItem[]>(() =>
+    this.salesData.categories().map((c) => ({
+      id: c.idCategoria,
+      primary: c.nombre,
+      primarySub: c.codigo,
+      estado: c.estado,
+      values: {
+        codigo: c.codigo,
+        nombre: c.nombre,
+        categoriaPadre: c.categoriaPadre,
+        marcaPrincipal: c.marcaPrincipal,
+        unidadBase: c.unidadBase,
+      },
+    })),
+  );
+
+  protected onSaveCustomer(ev: { id?: string; values: Record<string, string> }): void {
+    this.salesData.saveCustomer({
+      idCliente: ev.id,
+      codigoCliente: '',
+      razonSocial: ev.values['razonSocial'] || '',
+      tipoPersona: (ev.values['tipoPersona'] === 'NAT' ? 'NAT' : 'JUR'),
+      numeroDocumento: ev.values['numeroDocumento'] || '',
+      telefono: ev.values['telefono'] || '',
+      distrito: ev.values['distrito'] || 'Lima',
+      correo: ev.values['correo'] || '',
+    });
+  }
+
+  protected onSaveProduct(ev: { id?: string; values: Record<string, string> }): void {
+    this.salesData.saveProduct({
+      idProducto: ev.id,
+      codigoProducto: ev.values['codigoProducto'] || 'SKU-NEW',
+      descProducto: ev.values['descProducto'] || '',
+      categoriaPadre: ev.values['categoriaPadre'] || 'Tecnología',
+      marca: ev.values['marca'] || 'Genérico',
+      unidadMedida: ev.values['unidadMedida'] || 'UND',
+      precioCosto: Number(ev.values['precioCosto'] || 0),
+      precioVenta: Number(ev.values['precioVenta'] || 0),
+      stockActual: Number(ev.values['stockActual'] || 0),
+      stockMinimo: Number(ev.values['stockMinimo'] || 5),
+    });
+  }
+
+  protected onSaveSupplier(ev: { id?: string; values: Record<string, string> }): void {
+    this.salesData.saveSupplier({
+      idProveedor: ev.id,
+      codigoProveedor: '',
+      razonSocial: ev.values['razonSocial'] || '',
+      ruc: ev.values['ruc'] || '',
+      contactoNombre: ev.values['contactoNombre'] || '',
+      contactoTelefono: ev.values['contactoTelefono'] || '',
+      correo: ev.values['correo'] || '',
+      distrito: ev.values['distrito'] || 'Lima',
+      estado: 'ACT',
+    });
+  }
+
+  protected onSaveOffer(ev: { id?: string; values: Record<string, string> }): void {
+    this.salesData.saveOffer({
+      idOferta: ev.id,
+      codigoOferta: '',
+      nombreOferta: ev.values['nombreOferta'] || '',
+      productoCodigo: ev.values['productoCodigo'] || '',
+      productoNombre: ev.values['productoNombre'] || '',
+      porcentajeDescuento: Number(ev.values['porcentajeDescuento'] || 5),
+      cantidadMinima: Number(ev.values['cantidadMinima'] || 1),
+      fechaInicio: ev.values['fechaInicio'] || '2026-12-01',
+      fechaFin: ev.values['fechaFin'] || '2026-12-31',
+      estado: 'ACT',
+    });
+  }
+
+  protected onSaveUser(ev: { id?: string; values: Record<string, string> }): void {
+    this.salesData.saveUser({
+      idUsuario: ev.id,
+      codigo: ev.values['codigo'] || '',
+      nombre: ev.values['nombre'] || '',
+      documento: ev.values['documento'] || '',
+      correo: ev.values['correo'] || '',
+      telefono: ev.values['telefono'] || '',
+      perfil: ev.values['perfil'] || 'Cajero / Vendedor de Tienda',
+      local: ev.values['local'] || 'Sede Central Miraflores',
+      estado: 'ACT',
+    });
+  }
+
+  protected onSaveBranch(ev: { id?: string; values: Record<string, string> }): void {
+    this.salesData.saveBranch({
+      idLocal: ev.id ? Number(ev.id) : undefined,
+      descLocal: ev.values['descLocal'] || '',
+      descAlmacen: ev.values['descAlmacen'] || '',
+      direccion: ev.values['direccion'] || '',
+      distrito: ev.values['distrito'] || 'Lima',
+    });
+  }
+
+  protected onSaveCategory(ev: { id?: string; values: Record<string, string> }): void {
+    this.salesData.saveCategory({
+      idCategoria: ev.id,
+      codigo: ev.values['codigo'] || '',
+      nombre: ev.values['nombre'] || '',
+      categoriaPadre: ev.values['categoriaPadre'] || 'Tecnología',
+      marcaPrincipal: ev.values['marcaPrincipal'] || '',
+      unidadBase: ev.values['unidadBase'] || 'UND',
+      estado: 'ACT',
+    });
+  }
 
   protected readonly filteredSchemaTables = computed(() => {
     const domain = this.schemaDomainFilter();
     if (domain === 'ALL') return this.salesData.activeSchemaTables;
     return this.salesData.activeSchemaTables.filter((t) => t.domain === domain);
   });
+
+  protected readonly sortedReceiptsTotal = computed(() =>
+    this.sortedReceipts().reduce((sum, rec) => sum + rec.importeTotal, 0),
+  );
+
+  protected readonly filteredPurchasesTotal = computed(() =>
+    this.salesData.filteredPurchaseOrders().reduce((sum, po) => sum + po.total, 0),
+  );
 
   constructor() {
     this.pageTitle.setTitle('Dashboard de Ventas | JSoft System');

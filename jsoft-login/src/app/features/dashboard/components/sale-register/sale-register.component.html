@@ -36,7 +36,7 @@
           }
         </p>
         <p class="text-xs text-ink-muted">
-          Se descontó el stock en <code>producto_almacen</code> y se registraron las salidas en <code>kardex</code>.
+          El stock por almacén y el historial de movimientos en Kardex se actualizaron automáticamente.
         </p>
       </div>
 
@@ -116,12 +116,12 @@
             >
               @for (branch of salesData.branches; track branch.idLocal) {
                 <option [value]="branch.idLocal">
-                  {{ branch.descLocal }} — {{ branch.descAlmacen }}
+                  {{ branch.descLocal }}
                 </option>
               }
             </select>
             <span class="text-xs text-ink-muted">
-              Dirección: {{ selectedBranch().direccion }} ({{ selectedBranch().distrito }})
+              {{ selectedBranch().descAlmacen }} · {{ selectedBranch().direccion }} ({{ selectedBranch().distrito }})
             </span>
           </div>
 
@@ -232,7 +232,7 @@
           @if (customerMode() === 'existing') {
             <div class="flex flex-col gap-1.5">
               <label for="sale-customer-select" class="text-xs font-semibold text-ink-muted">
-                Seleccionar cliente del maestro (<code>cliente</code>)
+                Seleccionar cliente registrado
               </label>
               <select
                 id="sale-customer-select"
@@ -453,7 +453,7 @@
                 </div>
 
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-border/70">
-                  <span class="text-base font-bold tabular-nums text-ink">
+                  <span class="text-base font-bold tabular-nums whitespace-nowrap text-ink">
                     {{ prod.precioVenta | currency: 'PEN' : 'S/ ' : '1.2-2' }}
                   </span>
 
@@ -461,7 +461,7 @@
                     type="button"
                     [disabled]="prod.stockActual === 0 || cartQuantityFor(prod.idProducto) >= prod.stockActual"
                     (click)="addProductToCart(prod)"
-                    class="touch-target rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    class="touch-target shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     [class]="
                       cartQuantityFor(prod.idProducto) > 0
                         ? 'bg-brand text-brand-ink hover:bg-brand-hover'
@@ -471,7 +471,7 @@
                     @if (prod.stockActual === 0) {
                       Sin stock
                     } @else if (cartQuantityFor(prod.idProducto) > 0) {
-                      Agregar (+1) · {{ cartQuantityFor(prod.idProducto) }} en carrito
+                      Agregar +1 ({{ cartQuantityFor(prod.idProducto) }})
                     } @else {
                       + Agregar
                     }
@@ -627,7 +627,7 @@
 
       <!-- Payment Condition (Contado / Crédito -> 2 radios) -->
       <fieldset class="space-y-2 pt-2 border-t border-border">
-        <legend class="text-xs font-bold text-ink">Condición de pago (<code>tipo_pago</code>)</legend>
+        <legend class="text-xs font-bold text-ink">Condición de pago</legend>
         <div class="grid grid-cols-2 gap-2">
           <label
             for="term-con"
@@ -675,7 +675,7 @@
 
       <!-- Payment Method (4 radios) -->
       <fieldset class="space-y-2">
-        <legend class="text-xs font-bold text-ink">Medio de pago (<code>medio_pago</code>)</legend>
+        <legend class="text-xs font-bold text-ink">Medio de pago</legend>
         <div class="grid grid-cols-2 gap-2">
           @for (method of salesData.paymentMethods; track method.idMediPago) {
             <label
@@ -724,10 +724,10 @@
       <!-- Credit Plan Configuration (when CRE) -->
       @if (tipoPago() === 'CRE') {
         <div class="rounded-2xl border border-border-strong bg-surface-muted p-4 space-y-3">
-          <p class="text-xs font-bold text-ink">Configuración de crédito (<code>cuota</code>)</p>
-          <div class="grid grid-cols-3 gap-2.5">
+          <p class="text-xs font-bold text-ink">Plan de cuotas</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div class="flex flex-col gap-1">
-              <label for="pos-initial-amount" class="text-[11px] font-semibold text-ink-muted">
+              <label for="pos-initial-amount" class="text-xs font-semibold text-ink-muted">
                 Inicial (S/)
               </label>
               <input
@@ -743,7 +743,7 @@
             </div>
 
             <div class="flex flex-col gap-1">
-              <label for="pos-installments-count" class="text-[11px] font-semibold text-ink-muted">
+              <label for="pos-installments-count" class="text-xs font-semibold text-ink-muted">
                 Nro. cuotas
               </label>
               <select
@@ -762,7 +762,7 @@
             </div>
 
             <div class="flex flex-col gap-1">
-              <label for="pos-installments-days" class="text-[11px] font-semibold text-ink-muted">
+              <label for="pos-installments-days" class="text-xs font-semibold text-ink-muted">
                 Frecuencia
               </label>
               <select
@@ -772,8 +772,8 @@
                 (ngModelChange)="diasEntreCuotas.set(+$event)"
                 class="brand-select w-full !bg-surface text-sm px-3 py-2"
               >
-                <option [value]="15">Cada 15 días</option>
-                <option [value]="30">Cada 30 días</option>
+                <option [value]="15">15 días</option>
+                <option [value]="30">30 días</option>
               </select>
             </div>
           </div>
