@@ -18,24 +18,48 @@ export type MasterEntityStatus = 'ACT' | 'INA';
 export interface CustomerRecord {
   idCliente: string;
   codigoCliente: string;
-  razonSocial: string;
-  numeroDocumento: string;
+  // Persona fields
   tipoPersona: 'NAT' | 'JUR';
-  distrito: string;
+  tipoDocumento?: 'DNI' | 'RUC' | 'CE';
+  numeroDocumento: string;
+  primerNombre?: string;
+  segundoNombre?: string;
+  primerApellido?: string;
+  segundoApellido?: string;
+  razonSocial: string;
   correo: string;
+  distrito: string;
+  direccion?: string;
+  // Cliente fields
+  fechaNacimiento?: string;
+  sexo?: 'M' | 'F' | '';
+  profesion?: string;
+  cargo?: string;
+  nombreContacto?: string;
   telefono?: string;
+  direccionContacto?: string;
   estado?: MasterEntityStatus;
 }
 
 export interface SupplierRecord {
   idProveedor: string;
   codigoProveedor: string;
-  razonSocial: string;
+  // Persona fields
+  tipoPersona?: 'NAT' | 'JUR';
+  tipoDocumento?: 'RUC' | 'DNI';
   ruc: string;
-  contactoNombre: string;
-  contactoTelefono: string;
+  primerNombre?: string;
+  primerApellido?: string;
+  razonSocial: string;
   correo: string;
   distrito: string;
+  direccion?: string;
+  // Proveedor fields
+  contactoNombre: string;
+  contactoTelefono: string;
+  contactoProfesion?: string;
+  contactoCargo?: string;
+  contactoDireccion?: string;
   estado: MasterEntityStatus;
 }
 
@@ -55,10 +79,21 @@ export interface OfferRecord {
 export interface SystemUserRecord {
   idUsuario: string;
   codigo: string;
-  nombre: string;
+  // Persona fields
+  tipoDocumento?: 'DNI' | 'CE';
   documento: string;
+  primerNombre?: string;
+  segundoNombre?: string;
+  primerApellido?: string;
+  segundoApellido?: string;
+  nombre: string;
   correo: string;
+  distrito?: string;
+  direccion?: string;
   telefono: string;
+  // Usuario + Perfil fields
+  profesion?: string;
+  tipoSanguineo?: string;
   perfil: string;
   local: string;
   estado: MasterEntityStatus;
@@ -125,6 +160,7 @@ export interface ProductInventoryItem {
   idProducto: string;
   codigoProducto: string;
   codigoBarra: string;
+  codigoExterno?: string;
   descProducto: string;
   categoriaPadre: string;
   categoriaHija: string;

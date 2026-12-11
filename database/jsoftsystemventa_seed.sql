@@ -12,14 +12,18 @@
 --    evento, evento_turno, reservacion, reservacion_detalle,
 --    usuario_evento, maid_promocion y promocion.
 -- 4. Datos geográficos reales de Perú (Departamento -> Provincia -> Distrito).
--- 5. Nota sobre columnas con nombre/tipo particular en el DDL actualizado:
---    - `cliente.NONBRE_CONTACTO` y `proveedor.NONBRE_CONTACTO` (con 'N')
---    - `producto.CODIGO_EXTERNO_PRODDUCTO` (doble 'D')
---    - `producto_almacen.STOCK_MININO` (con 'N')
---    - `pago.ID_CUOTA` permite NULL (usado en ventas al contado e iniciales)
---    - `motivo_movimiento.DESC_MOTIVO` es VARCHAR(100) NOT NULL
---    - `persona.NUMERO_DOCUMENTO` es VARCHAR(10): se usa DNI de 8 dígitos y
---      el RUC de 11 dígitos se guarda en `persona.NUMERO_RUC` (VARCHAR(20)).
+-- 5. Compatibilidad con los ajustes del esquema actualizado:
+--    - `persona` centraliza `DESC_RAZON_SOCIAL` y unifica DNI/RUC en
+--      `TIPO_DOCUMENTO` + `NUMERO_DOCUMENTO` (VARCHAR(20)) con índice único
+--      `unq_PERSONA_TIPO_NUM_DOC` (sin columna `NUMERO_RUC`).
+--    - `proveedor` hereda ahora de `persona` (`fk_PROVEEDOR_PERSONA`), por lo
+--      que cada proveedor se registra primero en `persona` (`TIPO_ACTOR='PRV'`).
+--    - `cliente` y `proveedor` usan `NOMBRE_CONTACTO` (ortografía corregida) y
+--      ya no duplican `DESC_RAZON_SOCIAL`, `NUMERO_RUC`, `DESC_MAIL` ni `NU_FONO_OFICINA1`.
+--    - `producto.CODIGO_EXTERNO_PRODUCTO` y `producto_almacen.STOCK_MINIMO`
+--      con nombres corregidos.
+--    - `pago.ID_CUOTA` permite NULL (usado en ventas al contado e iniciales).
+--    - `motivo_movimiento.DESC_MOTIVO` es VARCHAR(100) NOT NULL.
 -- ============================================================================
 
 USE `jsoftsystemventa`;
@@ -175,7 +179,7 @@ INSERT INTO `tipo_persona` (`TI_PERSONA`, `DESC_PERSONA`, `TI_ESTADO`, `FE_PERSO
   ('JUR', 'Persona Jurídica (Empresa)', 'ACT', NOW());
 
 -- ============================================================================
--- 4. PERSONAS BASE (`persona`) CON UUID()
+-- 4. PERSONAS BASE (`persona`) CON UUID() — Usuarios, Clientes y Proveedores
 -- ============================================================================
 SET @pers_admin   := UUID();
 SET @pers_vend1   := UUID();
@@ -186,21 +190,27 @@ SET @pers_cli3    := UUID(); -- Clínica San Gabriel E.I.R.L.
 SET @pers_cli4    := UUID(); -- Distribuidora Sur Logistics S.A.
 SET @pers_cli5    := UUID(); -- Carlos Quiroz Navarro
 SET @pers_cli6    := UUID(); -- Constructora Horizonte S.A.
+SET @prov_tech    := UUID(); -- TechWholesale Perú S.A.C.
+SET @prov_dell    := UUID(); -- Dell Partner Distribution S.A.
+SET @prov_glob    := UUID(); -- Importadora Global Periféricos S.R.L.
 
 INSERT INTO `persona` (
   `ID_PERSONA`, `TIPO_ACTOR`, `PRIMER_NOMBRE`, `SEGUNDO_NOMBRE`, `PRIMER_APELLIDO`, `SEGUNDO_APELLIDO`,
-  `DESC_MAIL`, `TIPO_DOCUMENTO`, `NUMERO_DOCUMENTO`, `ID_DISTRITO`, `DESC_DIRECCION`,
-  `TI_PERSONA`, `NUMERO_RUC`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`, `ID_PERSONA_MODIFICACION`, `FE_PERSONA_MODIFICACION`
+  `DESC_RAZON_SOCIAL`, `DESC_MAIL`, `TIPO_DOCUMENTO`, `NUMERO_DOCUMENTO`, `ID_DISTRITO`, `DESC_DIRECCION`,
+  `TI_PERSONA`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`, `ID_PERSONA_MODIFICACION`, `FE_PERSONA_MODIFICACION`
 ) VALUES
-  (@pers_admin, 'USR', 'Carlos', 'Alberto', 'Becerra', 'Rojas', 'admin@jsoft.pe', 'DNI', '44112233', @dist_miraflores, 'Av. José Pardo 640, Miraflores', 'NAT', '10441122331', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_vend1, 'USR', 'Andrea', 'Lucía', 'Paredes', 'Quispe', 'aparedes@jsoft.pe', 'DNI', '47881209', @dist_independencia, 'Av. Alfredo Mendiola 3698, Independencia', 'NAT', NULL, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_vend2, 'USR', 'Diego', 'Martín', 'Huamán', 'Torres', 'dhuaman@jsoft.pe', 'DNI', '70239145', @dist_cayma, 'Av. Ejército 793, Cayma', 'NAT', NULL, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli1,  'CLI', 'Jorge', 'Luis', 'Salazar', 'Vega', 'compras@andinas.pe', 'DNI', '41209384', @dist_san_isidro, 'Calle Las Begonias 475, San Isidro', 'JUR', '20548912031', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli2,  'CLI', 'Valeria', NULL, 'Mendoza', 'Paredes', 'valeria.mendoza@gmail.com', 'DNI', '46819204', @dist_miraflores, 'Calle Berlín 312, Miraflores', 'NAT', NULL, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli3,  'CLI', 'Rosa', 'Elena', 'Castillo', 'Mora', 'logistica@clinicasangabriel.pe', 'DNI', '40918273', @dist_los_olivos, 'Av. Universitaria 2140, Los Olivos', 'JUR', '20601944218', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli4,  'CLI', 'Héctor', 'Manuel', 'Zegarra', 'Luna', 'finanzas@surlogistics.pe', 'DNI', '29610482', @dist_cayma, 'Av. Trinidad Morán 118, Cayma', 'JUR', '20451988341', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli5,  'CLI', 'Carlos', 'Enrique', 'Quiroz', 'Navarro', 'carlos.quiroz@outlook.com', 'DNI', '71904412', @dist_surco, 'Av. Caminos del Inca 1420, Surco', 'NAT', NULL, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli6,  'CLI', 'Fernando', 'José', 'Alarcón', 'Díaz', 'gerencia@constructorahorizonte.pe', 'DNI', '10498271', @dist_san_borja, 'Av. Aviación 2980, San Borja', 'JUR', '20118745009', 'ACT', @pers_admin, NOW(), @pers_admin, NOW());
+  (@pers_admin, 'USR', 'Carlos', 'Alberto', 'Becerra', 'Rojas', NULL, 'admin@jsoft.pe', 'DNI', '44112233', @dist_miraflores, 'Av. José Pardo 640, Miraflores', 'NAT', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_vend1, 'USR', 'Andrea', 'Lucía', 'Paredes', 'Quispe', NULL, 'aparedes@jsoft.pe', 'DNI', '47881209', @dist_independencia, 'Av. Alfredo Mendiola 3698, Independencia', 'NAT', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_vend2, 'USR', 'Diego', 'Martín', 'Huamán', 'Torres', NULL, 'dhuaman@jsoft.pe', 'DNI', '70239145', @dist_cayma, 'Av. Ejército 793, Cayma', 'NAT', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli1,  'CLI', NULL, NULL, NULL, NULL, 'Inversiones Andinas S.A.C.', 'compras@andinas.pe', 'RUC', '20548912031', @dist_san_isidro, 'Calle Las Begonias 475, San Isidro', 'JUR', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli2,  'CLI', 'Valeria', NULL, 'Mendoza', 'Paredes', NULL, 'valeria.mendoza@gmail.com', 'DNI', '46819204', @dist_miraflores, 'Calle Berlín 312, Miraflores', 'NAT', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli3,  'CLI', NULL, NULL, NULL, NULL, 'Clínica San Gabriel E.I.R.L.', 'logistica@clinicasangabriel.pe', 'RUC', '20601944218', @dist_los_olivos, 'Av. Universitaria 2140, Los Olivos', 'JUR', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli4,  'CLI', NULL, NULL, NULL, NULL, 'Distribuidora Sur Logistics S.A.', 'finanzas@surlogistics.pe', 'RUC', '20451988341', @dist_cayma, 'Av. Trinidad Morán 118, Cayma', 'JUR', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli5,  'CLI', 'Carlos', 'Enrique', 'Quiroz', 'Navarro', NULL, 'carlos.quiroz@outlook.com', 'DNI', '71904412', @dist_surco, 'Av. Caminos del Inca 1420, Surco', 'NAT', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli6,  'CLI', NULL, NULL, NULL, NULL, 'Constructora Horizonte S.A.', 'gerencia@constructorahorizonte.pe', 'RUC', '20118745009', @dist_san_borja, 'Av. Aviación 2980, San Borja', 'JUR', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@prov_tech,  'PRV', NULL, NULL, NULL, NULL, 'TechWholesale Perú S.A.C.', 'ventas@techwholesale.pe', 'RUC', '20512890334', @dist_san_isidro, 'Av. Rivera Navarrete 510, San Isidro', 'JUR', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@prov_dell,  'PRV', NULL, NULL, NULL, NULL, 'Dell Partner Distribution S.A.', 'canales@dellpartner.pe', 'RUC', '20499812011', @dist_miraflores, 'Av. Larco 1301, Miraflores', 'JUR', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@prov_glob,  'PRV', NULL, NULL, NULL, NULL, 'Importadora Global Periféricos S.R.L.', 'pedidos@globalperifericos.pe', 'RUC', '20603318920', @dist_los_olivos, 'Av. Alfredo Mendiola 1840, Los Olivos', 'JUR', 'ACT', @pers_admin, NOW(), @pers_admin, NOW());
 
 -- Completamos auditoría de creación en los catálogos base
 UPDATE `estado`              SET `ID_PERSONA_CREACION` = @pers_admin, `ID_PERSONA_MODIFICACION` = @pers_admin, `FE_PERSONA_MODIFICACION` = NOW();
@@ -335,16 +345,16 @@ INSERT INTO `usuario_perfil` (`ID_PERFIL`, `ID_USUARIO`, `TI_ESTADO`, `ID_PERSON
 -- 7. CLIENTES (`cliente`)
 -- ============================================================================
 INSERT INTO `cliente` (
-  `ID_CLIENTE`, `CO_CLIENTE`, `DESC_RAZON_SOCIAL`, `FE_NACIMIENTO`, `OP_SEXO`,
-  `NONBRE_CONTACTO`, `NUMERO_TELEFONO_CONTACTO`, `ID_DISTRITO_CONTACTO`, `DESC_DIRECCION_CONTACTO`,
-  `ID_PROFESION`, `ID_CARGO`, `NU_FONO_OFICINA1`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`, `ID_PERSONA_MODIFICACION`, `FE_PERSONA_MODIFICACION`
+  `ID_CLIENTE`, `CO_CLIENTE`, `FE_NACIMIENTO`, `OP_SEXO`,
+  `NOMBRE_CONTACTO`, `NUMERO_TELEFONO_CONTACTO`, `ID_DISTRITO_CONTACTO`, `DESC_DIRECCION_CONTACTO`,
+  `ID_PROFESION`, `ID_CARGO`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`, `ID_PERSONA_MODIFICACION`, `FE_PERSONA_MODIFICACION`
 ) VALUES
-  (@pers_cli1, 'CLI-2026-001', 'Inversiones Andinas S.A.C.', '1988-04-12 00:00:00', 'M', 'Jorge Salazar', '987654321', @dist_san_isidro, 'Las Begonias 475, San Isidro', @prof_adm, @cargo_compras, '014421090', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli2, 'CLI-2026-002', 'Valeria Mendoza Paredes', '1994-09-23 00:00:00', 'F', 'Valeria Mendoza', '945112098', @dist_miraflores, 'Calle Berlín 312, Miraflores', @prof_arq, NULL, NULL, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli3, 'CLI-2026-003', 'Clínica San Gabriel E.I.R.L.', '1982-11-05 00:00:00', 'F', 'Rosa Castillo', '991230445', @dist_los_olivos, 'Av. Universitaria 2140, Los Olivos', @prof_cont, @cargo_logistica, '014852210', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli4, 'CLI-2026-004', 'Distribuidora Sur Logistics S.A.', '1985-07-19 00:00:00', 'M', 'Héctor Zegarra', '954320119', @dist_cayma, 'Av. Trinidad Morán 118, Cayma', @prof_adm, @cargo_logistica, '054251900', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli5, 'CLI-2026-005', 'Carlos Quiroz Navarro', '1996-02-14 00:00:00', 'M', 'Carlos Quiroz', '981223344', @dist_surco, 'Av. Caminos del Inca 1420, Surco', @prof_sis, NULL, NULL, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@pers_cli6, 'CLI-2026-006', 'Constructora Horizonte S.A.', '1979-06-30 00:00:00', 'M', 'Fernando Alarcón', '998877665', @dist_san_borja, 'Av. Aviación 2980, San Borja', @prof_arq, @cargo_admin, '012258800', 'ACT', @pers_admin, NOW(), @pers_admin, NOW());
+  (@pers_cli1, 'CLI-2026-001', '1988-04-12 00:00:00', 'M', 'Jorge Salazar', '987654321', @dist_san_isidro, 'Las Begonias 475, San Isidro', @prof_adm, @cargo_compras, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli2, 'CLI-2026-002', '1994-09-23 00:00:00', 'F', 'Valeria Mendoza', '945112098', @dist_miraflores, 'Calle Berlín 312, Miraflores', @prof_arq, NULL, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli3, 'CLI-2026-003', '1982-11-05 00:00:00', 'F', 'Rosa Castillo', '991230445', @dist_los_olivos, 'Av. Universitaria 2140, Los Olivos', @prof_cont, @cargo_logistica, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli4, 'CLI-2026-004', '1985-07-19 00:00:00', 'M', 'Héctor Zegarra', '954320119', @dist_cayma, 'Av. Trinidad Morán 118, Cayma', @prof_adm, @cargo_logistica, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli5, 'CLI-2026-005', '1996-02-14 00:00:00', 'M', 'Carlos Quiroz', '981223344', @dist_surco, 'Av. Caminos del Inca 1420, Surco', @prof_sis, NULL, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@pers_cli6, 'CLI-2026-006', '1979-06-30 00:00:00', 'M', 'Fernando Alarcón', '998877665', @dist_san_borja, 'Av. Aviación 2980, San Borja', @prof_arq, @cargo_admin, 'ACT', @pers_admin, NOW(), @pers_admin, NOW());
 
 -- ============================================================================
 -- 8. MONEDA, FACTOR DE CONVERSIÓN, UNIDADES, CATEGORÍAS, MARCAS, PRODUCTOS Y STOCK
@@ -354,8 +364,8 @@ INSERT INTO `moneda` (`CO_MONEDA`, `DESC_MONEDA`, `DESC_SIMBOLO_MONEDA`, `DESC_C
   ('USD', 'Dólar Americano', '$', 'en-US', 'N', 'ACT', @pers_admin, NOW());
 
 INSERT INTO `factor_conversion_moneda` (`CO_MONE_ORIG`, `CO_MONE_DEST`, `IMPORTE_FACTOR_CONVERSION`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`, `ID_PERSONA_MODIFICACION`, `FE_PERSONA_MODIFICACION`) VALUES
-  ('USD', 'PEN', 3.74, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  ('PEN', 'USD', 0.27, 'ACT', @pers_admin, NOW(), @pers_admin, NOW());
+  ('USD', 'PEN', 3.7400, 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  ('PEN', 'USD', 0.2674, 'ACT', @pers_admin, NOW(), @pers_admin, NOW());
 
 INSERT INTO `unidad_medida` (`CO_UNIDAD_MEDIDA`, `DESC_UNIDAD_MEDIDA`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`) VALUES
   ('UND', 'Unidad', 'ACT', @pers_admin, NOW()),
@@ -410,7 +420,7 @@ SET @prod_pos     := UUID();
 SET @prod_router  := UUID();
 
 INSERT INTO `producto` (
-  `ID_PRODUCTO`, `CODIGO_PRODUCTO`, `CODIGO_BARRA_PRODUCTO`, `CODIGO_EXTERNO_PRODDUCTO`, `DESC_PRODUCTO`,
+  `ID_PRODUCTO`, `CODIGO_PRODUCTO`, `CODIGO_BARRA_PRODUCTO`, `CODIGO_EXTERNO_PRODUCTO`, `DESC_PRODUCTO`,
   `ID_CATEGORIA`, `CO_UNIDAD_MEDIDA`, `NUMERO_TALLA`, `ID_MARCA`, `DESC_COLOR`, `CO_MONEDA`,
   `IMPORTE_PRECIO_VENTA`, `IMPORTE_PRECIO_COSTO`, `DESC_OBSERVACION`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`
 ) VALUES
@@ -422,8 +432,8 @@ INSERT INTO `producto` (
   (@prod_pos,     'POS-TER-80M', '7751200011479', 'EPS-TM80',  'Impresora Térmica POS 80mm USB Red', @cat_pos, 'UND', '80 mm', @mar_epson, 'Negro Mate', 'PEN', 640.00, 445.00, 'Corte automático para caja', 'ACT', @pers_admin, NOW()),
   (@prod_router,  'RED-TPL-AX5', '7751200011585', 'TPL-AX30',  'Router Empresarial TP-Link Omada WiFi 6', @cat_pos, 'CJA', 'AX3000', @mar_tplink, 'Blanco', 'PEN', 560.00, 400.00, 'Cobertura oficina', 'ACT', @pers_admin, NOW());
 
--- Existencias por almacén (incluye ítems por debajo de `STOCK_MININO` para alertas)
-INSERT INTO `producto_almacen` (`ID_ALMACEN`, `ID_PRODUCTO`, `STOCK_MININO`, `STOCK_ACTUAL`, `TI_ESTADO`, `DESC_OBSERVACION`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`) VALUES
+-- Existencias por almacén (incluye ítems por debajo de `STOCK_MINIMO` para alertas)
+INSERT INTO `producto_almacen` (`ID_ALMACEN`, `ID_PRODUCTO`, `STOCK_MINIMO`, `STOCK_ACTUAL`, `TI_ESTADO`, `DESC_OBSERVACION`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`) VALUES
   (@alm_central, @prod_laptop,  6,  4,  'ACT', 'Requiere reposición urgente', @pers_admin, NOW()),
   (@alm_central, @prod_monitor, 5,  14, 'ACT', 'Stock saludable', @pers_admin, NOW()),
   (@alm_central, @prod_silla,   8,  19, 'ACT', 'Stock saludable', @pers_admin, NOW()),
@@ -519,18 +529,15 @@ INSERT INTO `pago` (`ID_PAGO`, `ID_COMPROBANTE`, `ID_CUOTA`, `IMPORTE_PAGO`, `FE
 -- ============================================================================
 -- 11. PROVEEDORES, ÓRDENES DE COMPRA Y KARDEX
 -- ============================================================================
-SET @prov_tech := UUID();
-SET @prov_dell := UUID();
-SET @prov_glob := UUID();
-
+-- Nota: @prov_tech, @prov_dell y @prov_glob ya existen en `persona` (fk_PROVEEDOR_PERSONA)
 INSERT INTO `proveedor` (
-  `ID_PROVEEDOR`, `DESC_RAZON_SOCIAL`, `NUMERO_RUC`, `DESC_MAIL`, `NONBRE_CONTACTO`,
+  `ID_PROVEEDOR`, `NOMBRE_CONTACTO`,
   `NUMERO_TELEFONO_CONTACTO`, `ID_PROFESION_CONTACTO`, `ID_CARGO_CONTACTO`, `ID_DISTRITO_CONTACTO`,
   `DESC_DIRECCION_CONTACTO`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`, `ID_PERSONA_MODIFICACION`, `FE_PERSONA_MODIFICACION`
 ) VALUES
-  (@prov_tech, 'TechWholesale Perú S.A.C.', '20512890334', 'ventas@techwholesale.pe', 'Ricardo Salinas', '987451203', @prof_adm, @cargo_ventas, @dist_san_isidro, 'Av. Rivera Navarrete 510, San Isidro', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@prov_dell, 'Dell Partner Distribution S.A.', '20499812011', 'canales@dellpartner.pe', 'Lucía Chávez', '994120554', @prof_sis, @cargo_ventas, @dist_miraflores, 'Av. Larco 1301, Miraflores', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
-  (@prov_glob, 'Importadora Global Periféricos S.R.L.', '20603318920', 'pedidos@globalperifericos.pe', 'Marco Paredes', '955801239', @prof_adm, @cargo_logistica, @dist_los_olivos, 'Av. Alfredo Mendiola 1840, Los Olivos', 'ACT', @pers_admin, NOW(), @pers_admin, NOW());
+  (@prov_tech, 'Ricardo Salinas', '987451203', @prof_adm, @cargo_ventas, @dist_san_isidro, 'Av. Rivera Navarrete 510, San Isidro', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@prov_dell, 'Lucía Chávez', '994120554', @prof_sis, @cargo_ventas, @dist_miraflores, 'Av. Larco 1301, Miraflores', 'ACT', @pers_admin, NOW(), @pers_admin, NOW()),
+  (@prov_glob, 'Marco Paredes', '955801239', @prof_adm, @cargo_logistica, @dist_los_olivos, 'Av. Alfredo Mendiola 1840, Los Olivos', 'ACT', @pers_admin, NOW(), @pers_admin, NOW());
 
 SET @oc_01 := UUID();
 SET @oc_02 := UUID();
@@ -546,9 +553,9 @@ INSERT INTO `orden_compra` (
   (@oc_03, @prov_glob, 'OC', 'OC02-000088', @tp_contado, '2026-12-06 11:20:00', @local_norte,   @alm_norte,    4237.29,  762.71, 3.60, 180.00,  4820.00, 'PEN', @pers_vend1, NOW());
 
 INSERT INTO `detalle_orden_compra` (`ID_ORDEN_COMPRA`, `ID_PRODUCTO`, `NUMERO_CANTIDAD`, `IMPORTE_PRECIO`, `PORCENTAJE_DESCUENTO`, `IMPORTE_DESCUENTO`, `IMPORTE_FINAL`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`) VALUES
-  (@oc_01, @prod_laptop,  6, 2740, 2.74, 450.00, 15990, @pers_admin, NOW()),
-  (@oc_02, @prod_monitor, 8, 1290, 0.00,   0.00, 10320, @pers_admin, NOW()),
-  (@oc_03, @prod_mouse,  14,  305, 3.60, 180.00,  4820, @pers_vend1, NOW());
+  (@oc_01, @prod_laptop,  6, 2740.00, 2.74, 450.00, 15990.00, @pers_admin, NOW()),
+  (@oc_02, @prod_monitor, 8, 1290.00, 0.00,   0.00, 10320.00, @pers_admin, NOW()),
+  (@oc_03, @prod_mouse,  14,  305.00, 3.60, 180.00,  4820.00, @pers_vend1, NOW());
 
 INSERT INTO `motivo_movimiento` (`ID_MOTIVO`, `DESC_MOTIVO`, `TI_ESTADO`, `ID_PERSONA_CREACION`, `FE_PERSONA_CREACION`) VALUES
   (1, 'Ingreso a almacén por Orden de Compra', 'ACT', @pers_admin, NOW()),

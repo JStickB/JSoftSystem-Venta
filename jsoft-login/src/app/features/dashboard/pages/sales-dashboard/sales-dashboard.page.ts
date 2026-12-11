@@ -147,22 +147,162 @@ export class SalesDashboardPage {
     { key: 'distrito', label: 'Distrito', allLabel: 'Todos los distritos' },
   ];
   protected readonly customerFields: readonly CrudFieldDef[] = [
-    { key: 'razonSocial', label: 'Nombre o razón social', type: 'text', required: true, placeholder: 'Ej. Corporación Lima S.A.C.' },
+    // Sección 1: Datos de Persona (herencia 1:1)
     {
       key: 'tipoPersona',
       label: 'Tipo de persona',
       type: 'select',
       required: true,
       defaultValue: 'JUR',
+      section: '1. Datos de Persona (Identidad y ubicación)',
       options: [
-        { value: 'NAT', label: 'Natural (DNI)' },
-        { value: 'JUR', label: 'Jurídica (RUC)' },
+        { value: 'NAT', label: 'Persona Natural' },
+        { value: 'JUR', label: 'Persona Jurídica (Empresa)' },
       ],
     },
-    { key: 'numeroDocumento', label: 'DNI / RUC', type: 'text', required: true, placeholder: '8 u 11 dígitos' },
-    { key: 'telefono', label: 'Teléfono', type: 'text', placeholder: '987654321' },
-    { key: 'distrito', label: 'Distrito', type: 'text', required: true, placeholder: 'Miraflores, Lima' },
-    { key: 'correo', label: 'Correo electrónico', type: 'email', placeholder: 'contacto@empresa.pe' },
+    {
+      key: 'tipoDocumento',
+      label: 'Tipo documento',
+      type: 'select',
+      required: true,
+      defaultValue: 'RUC',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      options: [
+        { value: 'RUC', label: 'RUC (11 dígitos)' },
+        { value: 'DNI', label: 'DNI (8 dígitos)' },
+        { value: 'CE', label: 'Carné de Extranjería' },
+      ],
+    },
+    {
+      key: 'numeroDocumento',
+      label: 'Número de documento',
+      type: 'text',
+      required: true,
+      placeholder: 'DNI, RUC o CE',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+    },
+    {
+      key: 'razonSocial',
+      label: 'Razón social',
+      type: 'text',
+      required: true,
+      placeholder: 'Ej. Corporación Lima S.A.C.',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      colSpan: 2,
+      visibleWhen: { key: 'tipoPersona', values: ['JUR'] },
+    },
+    {
+      key: 'primerNombre',
+      label: 'Primer nombre',
+      type: 'text',
+      required: true,
+      placeholder: 'Ej. Valeria',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      visibleWhen: { key: 'tipoPersona', values: ['NAT'] },
+    },
+    {
+      key: 'segundoNombre',
+      label: 'Segundo nombre',
+      type: 'text',
+      placeholder: 'Opcional',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      visibleWhen: { key: 'tipoPersona', values: ['NAT'] },
+    },
+    {
+      key: 'primerApellido',
+      label: 'Primer apellido',
+      type: 'text',
+      required: true,
+      placeholder: 'Ej. Mendoza',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      visibleWhen: { key: 'tipoPersona', values: ['NAT'] },
+    },
+    {
+      key: 'segundoApellido',
+      label: 'Segundo apellido',
+      type: 'text',
+      placeholder: 'Ej. Paredes',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      visibleWhen: { key: 'tipoPersona', values: ['NAT'] },
+    },
+    {
+      key: 'correo',
+      label: 'Correo electrónico',
+      type: 'email',
+      placeholder: 'contacto@empresa.pe',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+    },
+    {
+      key: 'distrito',
+      label: 'Distrito',
+      type: 'text',
+      required: true,
+      placeholder: 'Miraflores, Lima',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+    },
+    {
+      key: 'direccion',
+      label: 'Dirección fiscal / domicilio',
+      type: 'text',
+      placeholder: 'Av. José Pardo 640',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      colSpan: 2,
+    },
+    // Sección 2: Datos de Cliente
+    {
+      key: 'fechaNacimiento',
+      label: 'Fecha de nacimiento',
+      type: 'date',
+      section: '2. Datos de Cliente (Perfil y contacto)',
+    },
+    {
+      key: 'sexo',
+      label: 'Sexo',
+      type: 'select',
+      defaultValue: '',
+      section: '2. Datos de Cliente (Perfil y contacto)',
+      options: [
+        { value: '', label: 'No especificado' },
+        { value: 'M', label: 'Masculino' },
+        { value: 'F', label: 'Femenino' },
+      ],
+    },
+    {
+      key: 'profesion',
+      label: 'Profesión',
+      type: 'text',
+      placeholder: 'Ej. Administración de Empresas',
+      section: '2. Datos de Cliente (Perfil y contacto)',
+    },
+    {
+      key: 'cargo',
+      label: 'Cargo',
+      type: 'text',
+      placeholder: 'Ej. Gerente de Compras',
+      section: '2. Datos de Cliente (Perfil y contacto)',
+    },
+    {
+      key: 'nombreContacto',
+      label: 'Nombre de contacto',
+      type: 'text',
+      placeholder: 'Persona de contacto',
+      section: '2. Datos de Cliente (Perfil y contacto)',
+    },
+    {
+      key: 'telefono',
+      label: 'Teléfono de contacto',
+      type: 'text',
+      placeholder: '987654321',
+      section: '2. Datos de Cliente (Perfil y contacto)',
+    },
+    {
+      key: 'direccionContacto',
+      label: 'Dirección de contacto',
+      type: 'text',
+      placeholder: 'Dirección de entrega o referencia',
+      section: '2. Datos de Cliente (Perfil y contacto)',
+      colSpan: 2,
+    },
   ];
 
   protected readonly productColumns: readonly CrudColumnDef[] = [
@@ -175,19 +315,20 @@ export class SalesDashboardPage {
     { key: 'marca', label: 'Marca', allLabel: 'Todas las marcas' },
   ];
   protected readonly productFields: readonly CrudFieldDef[] = [
-    { key: 'codigoProducto', label: 'Código SKU', type: 'text', required: true, placeholder: 'Ej. LAP-LEN-T14' },
-    { key: 'descProducto', label: 'Nombre del producto', type: 'text', required: true, placeholder: 'Descripción comercial' },
-    { key: 'categoriaPadre', label: 'Categoría', type: 'text', required: true, defaultValue: 'Tecnología' },
-    { key: 'marca', label: 'Marca', type: 'text', required: true, placeholder: 'Lenovo, Dell, Epson…' },
-    { key: 'unidadMedida', label: 'Unidad', type: 'text', required: true, defaultValue: 'UND' },
-    { key: 'precioCosto', label: 'Precio costo (S/)', type: 'number', required: true, defaultValue: 100 },
-    { key: 'precioVenta', label: 'Precio venta (S/)', type: 'number', required: true, defaultValue: 150 },
-    { key: 'stockActual', label: 'Stock actual', type: 'number', required: true, defaultValue: 10 },
-    { key: 'stockMinimo', label: 'Stock mínimo', type: 'number', required: true, defaultValue: 5 },
+    { key: 'codigoProducto', label: 'Código SKU', type: 'text', required: true, placeholder: 'Ej. LAP-LEN-T14', section: '1. Identificación y clasificación' },
+    { key: 'codigoExterno', label: 'Código externo', type: 'text', placeholder: 'Ej. LEN-E14G6', section: '1. Identificación y clasificación' },
+    { key: 'unidadMedida', label: 'Unidad de medida', type: 'text', required: true, defaultValue: 'UND', section: '1. Identificación y clasificación' },
+    { key: 'descProducto', label: 'Nombre del producto', type: 'text', required: true, placeholder: 'Descripción comercial', section: '1. Identificación y clasificación', colSpan: 2 },
+    { key: 'categoriaPadre', label: 'Categoría', type: 'text', required: true, defaultValue: 'Tecnología', section: '1. Identificación y clasificación' },
+    { key: 'marca', label: 'Marca', type: 'text', required: true, placeholder: 'Lenovo, Dell, Epson…', section: '1. Identificación y clasificación' },
+    { key: 'precioCosto', label: 'Precio costo (S/)', type: 'number', required: true, defaultValue: 100, section: '2. Precios y control de stock' },
+    { key: 'precioVenta', label: 'Precio venta (S/)', type: 'number', required: true, defaultValue: 150, section: '2. Precios y control de stock' },
+    { key: 'stockActual', label: 'Stock actual', type: 'number', required: true, defaultValue: 10, section: '2. Precios y control de stock' },
+    { key: 'stockMinimo', label: 'Stock mínimo', type: 'number', required: true, defaultValue: 5, section: '2. Precios y control de stock' },
   ];
 
   protected readonly supplierColumns: readonly CrudColumnDef[] = [
-    { key: 'ruc', label: 'RUC', subKey: 'rucLabel' },
+    { key: 'ruc', label: 'Documento', subKey: 'rucLabel' },
     { key: 'contactoNombre', label: 'Contacto comercial', subKey: 'contactoTelefono' },
     { key: 'correo', label: 'Correo / Distrito', subKey: 'distrito' },
   ];
@@ -195,12 +336,69 @@ export class SalesDashboardPage {
     { key: 'distrito', label: 'Distrito', allLabel: 'Todos los distritos' },
   ];
   protected readonly supplierFields: readonly CrudFieldDef[] = [
-    { key: 'razonSocial', label: 'Razón social', type: 'text', required: true, placeholder: 'Ej. Distribuidora Tech S.A.C.' },
-    { key: 'ruc', label: 'RUC (11 dígitos)', type: 'text', required: true, placeholder: '20548912031' },
-    { key: 'contactoNombre', label: 'Nombre de contacto', type: 'text', required: true, placeholder: 'Ejecutivo comercial' },
-    { key: 'contactoTelefono', label: 'Teléfono', type: 'text', required: true, placeholder: '987451203' },
-    { key: 'distrito', label: 'Distrito', type: 'text', required: true, placeholder: 'San Isidro, Lima' },
-    { key: 'correo', label: 'Correo electrónico', type: 'email', required: true, placeholder: 'ventas@proveedor.pe' },
+    // Sección 1: Datos de Persona (herencia 1:1)
+    {
+      key: 'tipoPersona',
+      label: 'Tipo de persona',
+      type: 'select',
+      required: true,
+      defaultValue: 'JUR',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      options: [
+        { value: 'JUR', label: 'Persona Jurídica (Empresa)' },
+        { value: 'NAT', label: 'Persona Natural' },
+      ],
+    },
+    {
+      key: 'tipoDocumento',
+      label: 'Tipo documento',
+      type: 'select',
+      required: true,
+      defaultValue: 'RUC',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      options: [
+        { value: 'RUC', label: 'RUC (11 dígitos)' },
+        { value: 'DNI', label: 'DNI (8 dígitos)' },
+      ],
+    },
+    { key: 'ruc', label: 'Número de documento', type: 'text', required: true, placeholder: '20548912031', section: '1. Datos de Persona (Identidad y ubicación)' },
+    {
+      key: 'razonSocial',
+      label: 'Razón social',
+      type: 'text',
+      required: true,
+      placeholder: 'Ej. TechWholesale Perú S.A.C.',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      colSpan: 2,
+      visibleWhen: { key: 'tipoPersona', values: ['JUR'] },
+    },
+    {
+      key: 'primerNombre',
+      label: 'Nombres',
+      type: 'text',
+      required: true,
+      placeholder: 'Ej. Ricardo',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      visibleWhen: { key: 'tipoPersona', values: ['NAT'] },
+    },
+    {
+      key: 'primerApellido',
+      label: 'Apellidos',
+      type: 'text',
+      required: true,
+      placeholder: 'Ej. Salinas',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      visibleWhen: { key: 'tipoPersona', values: ['NAT'] },
+    },
+    { key: 'correo', label: 'Correo electrónico', type: 'email', required: true, placeholder: 'ventas@proveedor.pe', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'distrito', label: 'Distrito', type: 'text', required: true, placeholder: 'San Isidro, Lima', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'direccion', label: 'Dirección fiscal', type: 'text', placeholder: 'Av. Rivera Navarrete 510', section: '1. Datos de Persona (Identidad y ubicación)', colSpan: 2 },
+    // Sección 2: Datos de Proveedor
+    { key: 'contactoNombre', label: 'Nombre de contacto', type: 'text', required: true, placeholder: 'Ejecutivo comercial', section: '2. Datos de Proveedor (Contacto comercial)' },
+    { key: 'contactoTelefono', label: 'Teléfono de contacto', type: 'text', required: true, placeholder: '987451203', section: '2. Datos de Proveedor (Contacto comercial)' },
+    { key: 'contactoProfesion', label: 'Profesión contacto', type: 'text', placeholder: 'Ej. Administración', section: '2. Datos de Proveedor (Contacto comercial)' },
+    { key: 'contactoCargo', label: 'Cargo contacto', type: 'text', placeholder: 'Ej. Ejecutivo de Ventas', section: '2. Datos de Proveedor (Contacto comercial)' },
+    { key: 'contactoDireccion', label: 'Dirección de contacto', type: 'text', placeholder: 'Oficina o almacén de despacho', section: '2. Datos de Proveedor (Contacto comercial)', colSpan: 2 },
   ];
 
   protected readonly offerColumns: readonly CrudColumnDef[] = [
@@ -212,17 +410,17 @@ export class SalesDashboardPage {
     { key: 'productoCodigo', label: 'Producto (SKU)', allLabel: 'Todos los productos' },
   ];
   protected readonly offerFields: readonly CrudFieldDef[] = [
-    { key: 'nombreOferta', label: 'Nombre de la campaña', type: 'text', required: true, placeholder: 'Ej. Campaña Corporativa Q4' },
-    { key: 'productoCodigo', label: 'Código SKU', type: 'text', required: true, placeholder: 'LAP-LEN-T14' },
-    { key: 'productoNombre', label: 'Producto', type: 'text', required: true, placeholder: 'Nombre del producto' },
-    { key: 'porcentajeDescuento', label: 'Descuento (%)', type: 'number', required: true, defaultValue: 5 },
-    { key: 'cantidadMinima', label: 'Cantidad mínima', type: 'number', required: true, defaultValue: 1 },
-    { key: 'fechaInicio', label: 'Fecha inicio', type: 'date', required: true, defaultValue: '2026-12-01' },
-    { key: 'fechaFin', label: 'Fecha fin', type: 'date', required: true, defaultValue: '2026-12-31' },
+    { key: 'nombreOferta', label: 'Nombre de la campaña', type: 'text', required: true, placeholder: 'Ej. Campaña Corporativa Q4', section: '1. Campaña y producto', colSpan: 2 },
+    { key: 'productoCodigo', label: 'Código SKU', type: 'text', required: true, placeholder: 'LAP-LEN-T14', section: '1. Campaña y producto' },
+    { key: 'productoNombre', label: 'Producto', type: 'text', required: true, placeholder: 'Nombre del producto', section: '1. Campaña y producto', colSpan: 2 },
+    { key: 'porcentajeDescuento', label: 'Descuento (%)', type: 'number', required: true, defaultValue: 5, section: '2. Condiciones y vigencia' },
+    { key: 'cantidadMinima', label: 'Cantidad mínima', type: 'number', required: true, defaultValue: 1, section: '2. Condiciones y vigencia' },
+    { key: 'fechaInicio', label: 'Fecha inicio', type: 'date', required: true, defaultValue: '2026-12-01', section: '2. Condiciones y vigencia' },
+    { key: 'fechaFin', label: 'Fecha fin', type: 'date', required: true, defaultValue: '2026-12-31', section: '2. Condiciones y vigencia' },
   ];
 
   protected readonly userColumns: readonly CrudColumnDef[] = [
-    { key: 'documento', label: 'DNI', subKey: 'docLabel' },
+    { key: 'documento', label: 'Documento', subKey: 'docLabel' },
     { key: 'perfil', label: 'Perfil RBAC', badge: true },
     { key: 'correo', label: 'Contacto / Local', subKey: 'localSub' },
   ];
@@ -231,16 +429,39 @@ export class SalesDashboardPage {
     { key: 'local', label: 'Local asignado', allLabel: 'Todos los locales' },
   ];
   protected readonly userFields: readonly CrudFieldDef[] = [
-    { key: 'codigo', label: 'Código usuario', type: 'text', required: true, placeholder: 'Ej. VEND06' },
-    { key: 'nombre', label: 'Nombres y apellidos', type: 'text', required: true, placeholder: 'Nombre completo' },
-    { key: 'documento', label: 'DNI (8 dígitos)', type: 'text', required: true, placeholder: '45891234' },
-    { key: 'telefono', label: 'Teléfono', type: 'text', placeholder: '987112233' },
+    // Sección 1: Datos de Persona (herencia 1:1)
+    {
+      key: 'tipoDocumento',
+      label: 'Tipo documento',
+      type: 'select',
+      required: true,
+      defaultValue: 'DNI',
+      section: '1. Datos de Persona (Identidad y ubicación)',
+      options: [
+        { value: 'DNI', label: 'DNI (8 dígitos)' },
+        { value: 'CE', label: 'Carné de Extranjería' },
+      ],
+    },
+    { key: 'documento', label: 'Número de documento', type: 'text', required: true, placeholder: '45891234', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'correo', label: 'Correo electrónico', type: 'email', required: true, placeholder: 'usuario@jsoft.pe', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'primerNombre', label: 'Primer nombre', type: 'text', required: true, placeholder: 'Ej. Carlos', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'segundoNombre', label: 'Segundo nombre', type: 'text', placeholder: 'Opcional', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'primerApellido', label: 'Primer apellido', type: 'text', required: true, placeholder: 'Ej. Becerra', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'segundoApellido', label: 'Segundo apellido', type: 'text', placeholder: 'Ej. Rojas', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'telefono', label: 'Teléfono', type: 'text', placeholder: '987112233', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'distrito', label: 'Distrito', type: 'text', placeholder: 'Miraflores, Lima', section: '1. Datos de Persona (Identidad y ubicación)' },
+    { key: 'direccion', label: 'Dirección', type: 'text', placeholder: 'Av. José Pardo 640', section: '1. Datos de Persona (Identidad y ubicación)', colSpan: 2 },
+    // Sección 2: Datos de Usuario y Acceso (RBAC)
+    { key: 'codigo', label: 'Código usuario', type: 'text', required: true, placeholder: 'Ej. VEND06', section: '2. Datos de Usuario y Acceso (RBAC)' },
+    { key: 'profesion', label: 'Profesión', type: 'text', placeholder: 'Ej. Ingeniería de Sistemas', section: '2. Datos de Usuario y Acceso (RBAC)' },
+    { key: 'tipoSanguineo', label: 'Tipo sanguíneo', type: 'text', placeholder: 'Ej. O+, A+', section: '2. Datos de Usuario y Acceso (RBAC)' },
     {
       key: 'perfil',
       label: 'Perfil RBAC',
       type: 'select',
       required: true,
       defaultValue: 'Cajero / Vendedor de Tienda',
+      section: '2. Datos de Usuario y Acceso (RBAC)',
       options: [
         { value: 'Administrador General', label: 'Administrador General' },
         { value: 'Cajero / Vendedor de Tienda', label: 'Cajero / Vendedor de Tienda' },
@@ -253,13 +474,13 @@ export class SalesDashboardPage {
       type: 'select',
       required: true,
       defaultValue: 'Sede Central Miraflores',
+      section: '2. Datos de Usuario y Acceso (RBAC)',
       options: [
         { value: 'Sede Central Miraflores', label: 'Sede Central Miraflores' },
         { value: 'Tienda MegaPlaza Norte', label: 'Tienda MegaPlaza Norte' },
         { value: 'Sucursal Arequipa Cayma', label: 'Sucursal Arequipa Cayma' },
       ],
     },
-    { key: 'correo', label: 'Correo electrónico', type: 'email', required: true, placeholder: 'usuario@jsoft.pe' },
   ];
 
   protected readonly branchColumns: readonly CrudColumnDef[] = [
@@ -429,23 +650,38 @@ export class SalesDashboardPage {
   ]);
 
   protected readonly customerCrudRows = computed<CrudRowItem[]>(() =>
-    this.salesData.customers().map((c) => ({
-      id: c.idCliente,
-      primary: c.razonSocial,
-      primarySub: c.codigoCliente,
-      estado: c.estado ?? 'ACT',
-      values: {
-        razonSocial: c.razonSocial,
-        tipoPersona: c.tipoPersona,
-        tipoPersonaLabel: c.tipoPersona === 'JUR' ? 'Jurídica' : 'Natural',
-        numeroDocumento: c.numeroDocumento,
-        docTipoLabel: c.tipoPersona === 'JUR' ? 'RUC' : 'DNI',
-        correo: c.correo || 'Sin correo',
-        telefono: c.telefono || '',
-        distrito: c.distrito,
-        contactoSub: `${c.telefono ? c.telefono + ' · ' : ''}${c.distrito}`,
-      },
-    })),
+    this.salesData.customers().map((c) => {
+      const docType = c.tipoDocumento ?? (c.tipoPersona === 'JUR' ? 'RUC' : 'DNI');
+      return {
+        id: c.idCliente,
+        primary: c.razonSocial,
+        primarySub: c.codigoCliente,
+        estado: c.estado ?? 'ACT',
+        values: {
+          tipoPersona: c.tipoPersona,
+          tipoPersonaLabel: c.tipoPersona === 'JUR' ? 'Jurídica' : 'Natural',
+          tipoDocumento: docType,
+          numeroDocumento: c.numeroDocumento,
+          docTipoLabel: docType,
+          razonSocial: c.razonSocial,
+          primerNombre: c.primerNombre || '',
+          segundoNombre: c.segundoNombre || '',
+          primerApellido: c.primerApellido || '',
+          segundoApellido: c.segundoApellido || '',
+          correo: c.correo || 'Sin correo',
+          distrito: c.distrito,
+          direccion: c.direccion || '',
+          fechaNacimiento: c.fechaNacimiento || '',
+          sexo: c.sexo || '',
+          profesion: c.profesion || '',
+          cargo: c.cargo || '',
+          nombreContacto: c.nombreContacto || '',
+          telefono: c.telefono || '',
+          direccionContacto: c.direccionContacto || '',
+          contactoSub: `${c.telefono ? c.telefono + ' · ' : ''}${c.distrito}`,
+        },
+      };
+    }),
   );
 
   protected readonly productCrudRows = computed<CrudRowItem[]>(() =>
@@ -456,6 +692,7 @@ export class SalesDashboardPage {
       estado: p.estado ?? 'ACT',
       values: {
         codigoProducto: p.codigoProducto,
+        codigoExterno: p.codigoExterno || '',
         descProducto: p.descProducto,
         categoriaPadre: p.categoriaPadre,
         marca: p.marca,
@@ -479,13 +716,21 @@ export class SalesDashboardPage {
       primarySub: s.codigoProveedor,
       estado: s.estado,
       values: {
-        razonSocial: s.razonSocial,
+        tipoPersona: s.tipoPersona ?? 'JUR',
+        tipoDocumento: s.tipoDocumento ?? 'RUC',
         ruc: s.ruc,
-        rucLabel: 'RUC',
-        contactoNombre: s.contactoNombre,
-        contactoTelefono: s.contactoTelefono,
+        rucLabel: s.tipoDocumento ?? 'RUC',
+        razonSocial: s.razonSocial,
+        primerNombre: s.primerNombre || '',
+        primerApellido: s.primerApellido || '',
         correo: s.correo,
         distrito: s.distrito,
+        direccion: s.direccion || '',
+        contactoNombre: s.contactoNombre,
+        contactoTelefono: s.contactoTelefono,
+        contactoProfesion: s.contactoProfesion || '',
+        contactoCargo: s.contactoCargo || '',
+        contactoDireccion: s.contactoDireccion || '',
       },
     })),
   );
@@ -520,10 +765,19 @@ export class SalesDashboardPage {
       values: {
         codigo: u.codigo,
         nombre: u.nombre,
+        primerNombre: u.primerNombre || '',
+        segundoNombre: u.segundoNombre || '',
+        primerApellido: u.primerApellido || '',
+        segundoApellido: u.segundoApellido || '',
+        tipoDocumento: u.tipoDocumento ?? 'DNI',
         documento: u.documento,
-        docLabel: 'DNI',
+        docLabel: u.tipoDocumento ?? 'DNI',
         correo: u.correo,
         telefono: u.telefono,
+        distrito: u.distrito || '',
+        direccion: u.direccion || '',
+        profesion: u.profesion || '',
+        tipoSanguineo: u.tipoSanguineo || '',
         perfil: u.perfil,
         local: u.local,
         localSub: `${u.telefono ? u.telefono + ' · ' : ''}${u.local}`,
@@ -563,13 +817,46 @@ export class SalesDashboardPage {
   );
 
   protected onSaveCustomer(ev: { id?: string; values: Record<string, string> }): void {
+    const tipoPersona = ev.values['tipoPersona'] === 'NAT' ? 'NAT' : 'JUR';
+    const rawDoc = ev.values['tipoDocumento'];
+    const tipoDocumento: 'DNI' | 'RUC' | 'CE' =
+      rawDoc === 'DNI' || rawDoc === 'RUC' || rawDoc === 'CE'
+        ? rawDoc
+        : tipoPersona === 'JUR'
+          ? 'RUC'
+          : 'DNI';
+    const fullName = [
+      ev.values['primerNombre'],
+      ev.values['segundoNombre'],
+      ev.values['primerApellido'],
+      ev.values['segundoApellido'],
+    ]
+      .map((s) => (s || '').trim())
+      .filter(Boolean)
+      .join(' ');
+    const razonSocial = tipoPersona === 'NAT' ? fullName || ev.values['razonSocial'] || '' : ev.values['razonSocial'] || '';
+    const sexoRaw = ev.values['sexo'];
+    const sexo: 'M' | 'F' | '' = sexoRaw === 'M' || sexoRaw === 'F' ? sexoRaw : '';
+
     this.salesData.saveCustomer({
       idCliente: ev.id,
       codigoCliente: '',
-      razonSocial: ev.values['razonSocial'] || '',
-      tipoPersona: (ev.values['tipoPersona'] === 'NAT' ? 'NAT' : 'JUR'),
+      tipoPersona,
+      tipoDocumento,
       numeroDocumento: ev.values['numeroDocumento'] || '',
+      primerNombre: ev.values['primerNombre'] || '',
+      segundoNombre: ev.values['segundoNombre'] || '',
+      primerApellido: ev.values['primerApellido'] || '',
+      segundoApellido: ev.values['segundoApellido'] || '',
+      razonSocial,
+      fechaNacimiento: ev.values['fechaNacimiento'] || '',
+      sexo,
+      profesion: ev.values['profesion'] || '',
+      cargo: ev.values['cargo'] || '',
+      nombreContacto: ev.values['nombreContacto'] || '',
       telefono: ev.values['telefono'] || '',
+      direccion: ev.values['direccion'] || '',
+      direccionContacto: ev.values['direccionContacto'] || '',
       distrito: ev.values['distrito'] || 'Lima',
       correo: ev.values['correo'] || '',
     });
@@ -579,6 +866,7 @@ export class SalesDashboardPage {
     this.salesData.saveProduct({
       idProducto: ev.id,
       codigoProducto: ev.values['codigoProducto'] || 'SKU-NEW',
+      codigoExterno: ev.values['codigoExterno'] || '',
       descProducto: ev.values['descProducto'] || '',
       categoriaPadre: ev.values['categoriaPadre'] || 'Tecnología',
       marca: ev.values['marca'] || 'Genérico',
@@ -591,14 +879,27 @@ export class SalesDashboardPage {
   }
 
   protected onSaveSupplier(ev: { id?: string; values: Record<string, string> }): void {
+    const tipoPersona = ev.values['tipoPersona'] === 'NAT' ? 'NAT' : 'JUR';
+    const natName = [ev.values['primerNombre'], ev.values['primerApellido']]
+      .map((s) => (s || '').trim())
+      .filter(Boolean)
+      .join(' ');
     this.salesData.saveSupplier({
       idProveedor: ev.id,
       codigoProveedor: '',
-      razonSocial: ev.values['razonSocial'] || '',
+      tipoPersona,
+      razonSocial: tipoPersona === 'NAT' ? natName || ev.values['razonSocial'] || '' : ev.values['razonSocial'] || '',
+      primerNombre: ev.values['primerNombre'] || '',
+      primerApellido: ev.values['primerApellido'] || '',
+      tipoDocumento: ev.values['tipoDocumento'] === 'DNI' ? 'DNI' : 'RUC',
       ruc: ev.values['ruc'] || '',
       contactoNombre: ev.values['contactoNombre'] || '',
       contactoTelefono: ev.values['contactoTelefono'] || '',
+      contactoProfesion: ev.values['contactoProfesion'] || '',
+      contactoCargo: ev.values['contactoCargo'] || '',
+      contactoDireccion: ev.values['contactoDireccion'] || '',
       correo: ev.values['correo'] || '',
+      direccion: ev.values['direccion'] || '',
       distrito: ev.values['distrito'] || 'Lima',
       estado: 'ACT',
     });
@@ -620,13 +921,31 @@ export class SalesDashboardPage {
   }
 
   protected onSaveUser(ev: { id?: string; values: Record<string, string> }): void {
+    const fullName = [
+      ev.values['primerNombre'],
+      ev.values['segundoNombre'],
+      ev.values['primerApellido'],
+      ev.values['segundoApellido'],
+    ]
+      .map((s) => (s || '').trim())
+      .filter(Boolean)
+      .join(' ');
     this.salesData.saveUser({
       idUsuario: ev.id,
       codigo: ev.values['codigo'] || '',
-      nombre: ev.values['nombre'] || '',
+      primerNombre: ev.values['primerNombre'] || '',
+      segundoNombre: ev.values['segundoNombre'] || '',
+      primerApellido: ev.values['primerApellido'] || '',
+      segundoApellido: ev.values['segundoApellido'] || '',
+      nombre: fullName || ev.values['nombre'] || '',
+      tipoDocumento: ev.values['tipoDocumento'] === 'CE' ? 'CE' : 'DNI',
       documento: ev.values['documento'] || '',
       correo: ev.values['correo'] || '',
       telefono: ev.values['telefono'] || '',
+      distrito: ev.values['distrito'] || '',
+      direccion: ev.values['direccion'] || '',
+      profesion: ev.values['profesion'] || '',
+      tipoSanguineo: ev.values['tipoSanguineo'] || '',
       perfil: ev.values['perfil'] || 'Cajero / Vendedor de Tienda',
       local: ev.values['local'] || 'Sede Central Miraflores',
       estado: 'ACT',
