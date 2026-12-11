@@ -2,12 +2,11 @@
   class="ambient-canvas dashboard-shell text-ink transition-colors duration-200"
   [class.sidebar-hidden]="!desktopSidebarOpen()"
 >
-  <!-- Single polite live region for interactive announcements -->
+  <!-- Región viva para avisos de accesibilidad -->
   <div class="visually-hidden" aria-live="polite" aria-atomic="true">
     {{ liveAnnouncement() }}
   </div>
 
-  <!-- Mobile drawer backdrop -->
   @if (mobileNavOpen()) {
     <div
       class="fixed inset-0 z-30 bg-black/50 backdrop-blur-xs lg:hidden"
@@ -16,7 +15,7 @@
     ></div>
   }
 
-  <!-- Sidebar Navigation -->
+  <!-- Menú lateral de navegación -->
   <aside
     id="dashboard-sidebar"
     aria-label="Navegación del sistema de ventas"
@@ -27,7 +26,6 @@
     "
   >
     <div>
-      <!-- Brand Banner -->
       <div class="theme-panel-card px-4 py-4 text-white flex items-center justify-between gap-2.5">
         <div class="flex items-center gap-3 min-w-0">
           <div
@@ -52,7 +50,7 @@
         </button>
       </div>
 
-      <!-- Grouped Modules Menu (modulo / opcion RBAC mapping) -->
+      <!-- Módulos agrupados según la estructura de permisos -->
       <nav aria-label="Módulos de JSoftSystem Venta" class="px-3 py-4 space-y-5">
         @for (group of navGroups; track group.id) {
           <div class="space-y-1">
@@ -170,7 +168,7 @@
       </nav>
     </div>
 
-    <!-- Polished Operator, Database & Sign-Out Footer -->
+    <!-- Pie del menú con la sesión activa y cierre de sesión -->
     <div class="p-3.5 border-t border-border bg-surface-muted/60 space-y-2.5">
       <div class="rounded-2xl border border-border bg-surface p-3 shadow-2xs space-y-2.5">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -216,13 +214,11 @@
     </div>
   </aside>
 
-  <!-- Main Workspace -->
   <div class="dashboard-main flex flex-col min-h-dvh w-full">
-    <!-- Top Header Controls -->
+    <!-- Barra superior con título, alertas, tema y perfil -->
     <header class="sticky top-0 z-20 w-full bg-surface/90 backdrop-blur-md border-b border-border px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
       <div class="w-full flex items-center justify-between gap-2 sm:gap-3">
         <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-          <!-- Mobile drawer icon button -->
           <button
             type="button"
             (click)="mobileNavOpen.set(true)"
@@ -238,7 +234,6 @@
             </svg>
           </button>
 
-          <!-- Desktop icon-only Show/Hide Sidebar button -->
           <button
             type="button"
             (click)="toggleDesktopSidebar()"
@@ -276,9 +271,7 @@
           </div>
         </div>
 
-        <!-- Global Header Utility Actions (Alerts, Theme Scheme, User Profile) -->
         <div class="shrink-0 flex items-center gap-1.5 sm:gap-2.5">
-          <!-- Alerts Bell Popover Trigger -->
           <button
             type="button"
             popovertarget="header-alerts-panel"
@@ -299,7 +292,7 @@
             }
           </button>
 
-          <!-- Alerts Popover Panel -->
+          <!-- Panel desplegable de alertas operativas -->
           <div
             #alertsPopover
             id="header-alerts-panel"
@@ -347,14 +340,12 @@
             }
           </div>
 
-          <!-- Light / Dark Mode Switch -->
           <app-scheme-toggle
             [compactOnMobile]="true"
             darkActionLabel="Claro"
             lightActionLabel="Oscuro"
           />
 
-          <!-- User Profile Avatar Button -->
           <button
             type="button"
             popovertarget="user-profile-panel"
@@ -366,7 +357,7 @@
             {{ currentOperatorInitials() }}
           </button>
 
-          <!-- User Profile Popover (Button Group Pattern per viewport-aware-dropdowns) -->
+          <!-- Menú desplegable del perfil de usuario -->
           <div
             #profilePopover
             id="user-profile-panel"
@@ -443,11 +434,9 @@
       </div>
     </header>
 
-    <!-- Main Content Body (Full Screen Width) -->
     <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      <!-- ==================== OVERVIEW ==================== -->
+      <!-- Vista de resumen comercial -->
       @if (activeSection() === 'overview') {
-        <!-- Contextual Filters for Resumen Comercial -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3">
           <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full sm:w-auto">
             <label for="overview-branch-filter" class="visually-hidden">Filtrar resumen por local</label>
@@ -487,7 +476,7 @@
           </div>
         </div>
 
-        <!-- Primary KPI Band -->
+        <!-- Tarjetas principales de KPIs -->
         <section aria-label="Indicadores clave de ventas" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <article class="theme-card bg-surface border border-border shadow-md p-5 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between gap-2">
@@ -557,7 +546,7 @@
           </article>
         </section>
 
-        <!-- Asymmetric Chart + Stock Alerts Split -->
+        <!-- Gráfico de ventas junto a las alertas de stock crítico -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
           <div class="lg:col-span-7">
             <app-sales-chart-card
@@ -650,7 +639,7 @@
           </section>
         </div>
 
-        <!-- Recent Receipts Preview Table -->
+        <!-- Tabla rápida de comprobantes recientes -->
         <section
           aria-labelledby="recent-receipts-heading"
           class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
@@ -773,7 +762,7 @@
         </section>
       }
 
-      <!-- ==================== NEW SALE / POS VIEW ==================== -->
+      <!-- Vista de nueva venta / POS -->
       @if (activeSection() === 'new-sale') {
         <app-sale-register
           [preselectedProductId]="preselectedProductForSale()"
@@ -784,10 +773,9 @@
         />
       }
 
-      <!-- ==================== INVOICES VIEW (STANDARD ERP LAYOUT) ==================== -->
+      <!-- Vista de comprobantes y caja -->
       @if (activeSection() === 'invoices') {
         <div class="space-y-4">
-          <!-- 1. Module Header Banner -->
           <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
               <div
@@ -821,7 +809,6 @@
             </button>
           </section>
 
-          <!-- 2. Multi-Column Filter Bar -->
           <section aria-label="Filtros de comprobantes" class="theme-card bg-surface border border-border shadow-sm p-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
               <div class="flex flex-col gap-1">
@@ -887,7 +874,6 @@
             </div>
           </section>
 
-          <!-- 3. Data Table Card -->
           <section class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
             <div tabindex="0" role="region" aria-labelledby="invoices-heading" class="sales-table-wrapper !border-0 !rounded-none">
               <table class="sales-table sales-table-actions text-xs sm:text-sm">
@@ -978,7 +964,6 @@
             </div>
           </section>
 
-          <!-- 4. Bottom Status Bar -->
           <footer
             aria-label="Resumen operativo de comprobantes"
             class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
@@ -1008,10 +993,9 @@
         </div>
       }
 
-      <!-- ==================== COLLECTIONS & INSTALLMENTS (STANDARD ERP LAYOUT) ==================== -->
+      <!-- Vista de cobranzas y cuotas -->
       @if (activeSection() === 'collections') {
         <div class="space-y-4">
-          <!-- 1. Module Header Banner -->
           <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
               <div
@@ -1050,7 +1034,7 @@
             </div>
           </section>
 
-          <!-- 2. Installments Schedule -->
+          <!-- Tarjetas con el cronograma de cuotas -->
           <section
             aria-labelledby="cuotas-heading"
             class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
@@ -1114,7 +1098,7 @@
             </div>
           </section>
 
-          <!-- 3. Payments Ledger -->
+          <!-- Tabla con la bitácora de ingresos -->
           <section
             aria-labelledby="payments-ledger-heading"
             class="theme-card bg-surface border border-border shadow-lg overflow-hidden"
@@ -1155,7 +1139,6 @@
             </div>
           </section>
 
-          <!-- 4. Bottom Status Bar -->
           <footer
             aria-label="Resumen operativo de cobranzas"
             class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
@@ -1185,10 +1168,9 @@
         </div>
       }
 
-      <!-- ==================== INVENTORY & KARDEX (STANDARD ERP LAYOUT) ==================== -->
+      <!-- Vista de inventario y kardex -->
       @if (activeSection() === 'inventory') {
         <div class="space-y-4">
-          <!-- 1. Module Header Banner -->
           <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
               <div
@@ -1234,7 +1216,7 @@
             </div>
           </section>
 
-          <!-- 2. Stock Table -->
+          <!-- Tabla de stock actual por producto -->
           <section
             aria-labelledby="inventory-heading"
             class="theme-card bg-surface border border-border shadow-lg overflow-hidden"
@@ -1313,7 +1295,7 @@
             </div>
           </section>
 
-          <!-- 3. Kardex Movements Table -->
+          <!-- Tabla de movimientos de kardex -->
           <section
             aria-labelledby="kardex-heading"
             class="theme-card bg-surface border border-border shadow-lg overflow-hidden"
@@ -1369,7 +1351,6 @@
             </div>
           </section>
 
-          <!-- 4. Bottom Status Bar -->
           <footer
             aria-label="Resumen operativo de inventario"
             class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
@@ -1399,10 +1380,9 @@
         </div>
       }
 
-      <!-- ==================== PURCHASES (STANDARD ERP LAYOUT) ==================== -->
+      <!-- Vista de órdenes de compra -->
       @if (activeSection() === 'purchases') {
         <div class="space-y-4">
-          <!-- 1. Module Header Banner -->
           <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex items-center gap-3.5 min-w-0">
               <div
@@ -1448,7 +1428,6 @@
             </div>
           </section>
 
-          <!-- 2. Purchase Orders Table Card -->
           <section class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-xs sm:text-sm border-collapse min-w-[680px]">
@@ -1508,7 +1487,6 @@
             </div>
           </section>
 
-          <!-- 3. Bottom Status Bar -->
           <footer
             aria-label="Resumen operativo de compras"
             class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
@@ -1538,7 +1516,7 @@
         </div>
       }
 
-      <!-- ==================== PRODUCTS CRUD VIEW ==================== -->
+      <!-- Vista CRUD de productos -->
       @if (activeSection() === 'products') {
         <app-master-crud
           idPrefix="products"
@@ -1561,7 +1539,7 @@
         />
       }
 
-      <!-- ==================== SUPPLIERS CRUD VIEW ==================== -->
+      <!-- Vista CRUD de proveedores -->
       @if (activeSection() === 'suppliers') {
         <app-master-crud
           idPrefix="suppliers"
@@ -1584,7 +1562,7 @@
         />
       }
 
-      <!-- ==================== CUSTOMERS CRUD VIEW ==================== -->
+      <!-- Vista CRUD de clientes -->
       @if (activeSection() === 'customers') {
         <app-master-crud
           idPrefix="customers"
@@ -1607,7 +1585,7 @@
         />
       }
 
-      <!-- ==================== OFFERS CRUD VIEW ==================== -->
+      <!-- Vista CRUD de ofertas y descuentos -->
       @if (activeSection() === 'offers') {
         <app-master-crud
           idPrefix="offers"
@@ -1630,7 +1608,7 @@
         />
       }
 
-      <!-- ==================== USERS CRUD VIEW ==================== -->
+      <!-- Vista CRUD de usuarios y perfiles -->
       @if (activeSection() === 'users') {
         <app-master-crud
           idPrefix="users"
@@ -1653,7 +1631,7 @@
         />
       }
 
-      <!-- ==================== BRANCHES & MASTER CATALOGS CRUD VIEW ==================== -->
+      <!-- Vista de locales y catálogos maestros -->
       @if (activeSection() === 'settings') {
         <div class="space-y-4">
           <div
@@ -1797,7 +1775,7 @@
         </div>
       }
 
-      <!-- ==================== SCHEMA ANALYSIS ==================== -->
+      <!-- Vista de análisis del esquema BD -->
       @if (activeSection() === 'schema') {
         <div class="space-y-6">
           <section
@@ -1902,13 +1880,13 @@
     </main>
   </div>
 
-  <!-- Receipt Details Native Modal -->
+  <!-- Modal con el detalle del comprobante -->
   <app-receipt-detail-dialog
     [receipt]="selectedReceipt()"
     (closed)="selectedReceipt.set(null)"
   />
 
-  <!-- Operator Profile Native Modal -->
+  <!-- Modal con el perfil del operador -->
   <dialog
     #profileDialog
     aria-labelledby="profile-dialog-title"

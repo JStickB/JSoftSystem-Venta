@@ -1,10 +1,10 @@
 <div class="space-y-6">
-  <!-- Single polite live region for POS updates -->
+  <!-- Región viva para anunciar cambios del POS a lectores de pantalla -->
   <div class="visually-hidden" aria-live="polite" aria-atomic="true">
     {{ statusAnnouncement() }}
   </div>
 
-  <!-- Confirmation Banner after emitting a sale -->
+  <!-- Aviso cuando ya se emitió el comprobante -->
   @if (lastEmittedReceipt(); as emitted) {
     <section
       role="status"
@@ -66,11 +66,9 @@
     </section>
   }
 
-  <!-- Main POS Workspace Grid -->
   <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-    <!-- ==================== LEFT COLUMN: RECEIPT CONFIG, CUSTOMER & CATALOG ==================== -->
+    <!-- Columna izquierda: comprobante, cliente y catálogo -->
     <div class="xl:col-span-7 space-y-6">
-      <!-- 1. Branch & Document Type -->
       <section
         aria-labelledby="new-sale-heading"
         class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-5"
@@ -102,7 +100,6 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <!-- Branch selector -->
           <div class="flex flex-col gap-1.5">
             <label for="sale-branch" class="text-sm font-semibold text-ink">
               Local de emisión <span aria-hidden="true" class="text-error">*</span>
@@ -125,7 +122,6 @@
             </span>
           </div>
 
-          <!-- Document Type (2 exclusive options -> radio buttons) -->
           <fieldset class="space-y-1.5">
             <legend class="text-sm font-semibold text-ink">
               Tipo de comprobante <span aria-hidden="true" class="text-error">*</span>
@@ -178,7 +174,7 @@
           </fieldset>
         </div>
 
-        <!-- 2. Customer Selector -->
+        <!-- Selección o registro rápido de cliente -->
         <div class="pt-2 border-t border-border space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h3 class="text-sm font-bold text-ink">Datos del cliente</h3>
@@ -365,7 +361,7 @@
         </div>
       </section>
 
-      <!-- 3. Product Catalog Search & Picker -->
+      <!-- Catálogo para buscar y agregar productos -->
       <section
         aria-labelledby="catalog-picker-heading"
         class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4"
@@ -484,7 +480,7 @@
       </section>
     </div>
 
-    <!-- ==================== RIGHT COLUMN: CHECKOUT FORM & SUMMARY ==================== -->
+    <!-- Columna derecha: resumen del detalle y cobro -->
     <form
       method="post"
       action="#"
@@ -514,7 +510,7 @@
         }
       </div>
 
-      <!-- Error summary (focusable on failed submit) -->
+      <!-- Resumen de errores al validar (recibe foco si falla el envío) -->
       @if (validationErrors().length > 0) {
         <div
           #errorSummary
@@ -531,7 +527,6 @@
         </div>
       }
 
-      <!-- Cart Items List -->
       @if (cartLines().length === 0) {
         <div class="rounded-2xl border border-dashed border-border-strong bg-surface-muted/60 p-6 text-center space-y-1.5">
           <p class="text-sm font-semibold text-ink">El comprobante aún no tiene productos</p>
@@ -564,7 +559,6 @@
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-3">
-                <!-- Quantity stepper -->
                 <div class="inline-flex items-center rounded-xl border border-border-strong bg-surface">
                   <button
                     type="button"
@@ -586,7 +580,6 @@
                   </button>
                 </div>
 
-                <!-- Store & Supplier discount % -->
                 <div class="flex items-center gap-2">
                   <label class="flex items-center gap-1 text-[11px] text-ink-muted">
                     <span>Dscto %</span>
@@ -625,7 +618,6 @@
         </div>
       }
 
-      <!-- Payment Condition (Contado / Crédito -> 2 radios) -->
       <fieldset class="space-y-2 pt-2 border-t border-border">
         <legend class="text-xs font-bold text-ink">Condición de pago</legend>
         <div class="grid grid-cols-2 gap-2">
@@ -673,7 +665,6 @@
         </div>
       </fieldset>
 
-      <!-- Payment Method (4 radios) -->
       <fieldset class="space-y-2">
         <legend class="text-xs font-bold text-ink">Medio de pago</legend>
         <div class="grid grid-cols-2 gap-2">
@@ -702,7 +693,6 @@
         </div>
       </fieldset>
 
-      <!-- Operation Number -->
       <div class="flex flex-col gap-1.5">
         <label for="pos-op-number" class="text-xs font-semibold text-ink">
           Nro. de operación / voucher (opcional)
@@ -721,7 +711,7 @@
         />
       </div>
 
-      <!-- Credit Plan Configuration (when CRE) -->
+      <!-- Plan de cuotas cuando se elige crédito -->
       @if (tipoPago() === 'CRE') {
         <div class="rounded-2xl border border-border-strong bg-surface-muted p-4 space-y-3">
           <p class="text-xs font-bold text-ink">Plan de cuotas</p>
@@ -796,7 +786,6 @@
         </div>
       }
 
-      <!-- Tax & Totals Summary -->
       <div class="rounded-2xl border border-border bg-surface-muted p-4 space-y-2 text-sm tabular-nums">
         <div class="flex items-center justify-between text-ink-muted">
           <span>Op. Gravada (Subtotal)</span>
@@ -818,7 +807,6 @@
         </div>
       </div>
 
-      <!-- Primary Submit Action (Exact Amount per forms guide) -->
       <button
         type="submit"
         [disabled]="isSubmitting()"

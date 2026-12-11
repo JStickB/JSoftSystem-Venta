@@ -18,7 +18,7 @@ export type MasterEntityStatus = 'ACT' | 'INA';
 export interface CustomerRecord {
   idCliente: string;
   codigoCliente: string;
-  // Persona fields
+  // Campos que vienen de persona
   tipoPersona: 'NAT' | 'JUR';
   tipoDocumento?: 'DNI' | 'RUC' | 'CE';
   numeroDocumento: string;
@@ -30,7 +30,7 @@ export interface CustomerRecord {
   correo: string;
   distrito: string;
   direccion?: string;
-  // Cliente fields
+  // Campos propios de cliente
   fechaNacimiento?: string;
   sexo?: 'M' | 'F' | '';
   profesion?: string;
@@ -44,7 +44,7 @@ export interface CustomerRecord {
 export interface SupplierRecord {
   idProveedor: string;
   codigoProveedor: string;
-  // Persona fields
+  // Campos que vienen de persona
   tipoPersona?: 'NAT' | 'JUR';
   tipoDocumento?: 'RUC' | 'DNI';
   ruc: string;
@@ -54,7 +54,7 @@ export interface SupplierRecord {
   correo: string;
   distrito: string;
   direccion?: string;
-  // Proveedor fields
+  // Campos propios de proveedor
   contactoNombre: string;
   contactoTelefono: string;
   contactoProfesion?: string;
@@ -79,7 +79,7 @@ export interface OfferRecord {
 export interface SystemUserRecord {
   idUsuario: string;
   codigo: string;
-  // Persona fields
+  // Campos que vienen de persona
   tipoDocumento?: 'DNI' | 'CE';
   documento: string;
   primerNombre?: string;
@@ -91,7 +91,7 @@ export interface SystemUserRecord {
   distrito?: string;
   direccion?: string;
   telefono: string;
-  // Usuario + Perfil fields
+  // Campos de usuario y perfil
   profesion?: string;
   tipoSanguineo?: string;
   perfil: string;

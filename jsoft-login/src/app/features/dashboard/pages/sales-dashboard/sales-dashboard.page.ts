@@ -2,7 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { Router /* , RouterLink */ } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { ThemeId } from '../../../../core/models/theme.model';
 import { ThemeService } from '../../../../core/services/theme.service';
@@ -45,7 +45,6 @@ const COLLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
   imports: [
     CurrencyPipe,
     FormsModule,
-    // RouterLink,
     SchemeToggleComponent,
     SalesChartCardComponent,
     ReceiptDetailDialogComponent,
@@ -77,20 +76,20 @@ export class SalesDashboardPage {
   protected readonly selectedReceipt = signal<SalesReceipt | null>(null);
   protected readonly liveAnnouncement = signal('');
 
-  // Invoices filters & sort
+  // Filtros y ordenamiento para la tabla de comprobantes
   protected readonly searchQuery = signal('');
   protected readonly docFilter = signal<DocumentTypeCode | 'ALL'>('ALL');
   protected readonly termFilter = signal<PaymentTermCode | 'ALL'>('ALL');
   protected readonly sortColumn = signal<'numero' | 'cliente' | 'total' | 'pendiente'>('numero');
   protected readonly sortDirection = signal<'ascending' | 'descending'>('descending');
 
-  // Installment payment selector
+  // Medio de pago que uso al cobrar una cuota
   protected readonly selectedPayMethodId = signal<number>(1);
 
-  // Schema explorer filter
+  // Filtro por dominio en la vista de arquitectura BD
   protected readonly schemaDomainFilter = signal<string>('ALL');
 
-  // Settings master tab
+  // Pestaña activa en locales y catálogos
   protected readonly settingsTab = signal<'branches' | 'categories' | 'payments'>('branches');
 
   protected readonly navGroups: readonly NavGroup[] = [
@@ -135,7 +134,7 @@ export class SalesDashboardPage {
     },
   ];
 
-  // ==================== MASTER CRUD CONFIGS ====================
+  // Configuración de columnas, filtros y formularios para los CRUD maestros
 
   protected readonly customerColumns: readonly CrudColumnDef[] = [
     { key: 'numeroDocumento', label: 'Documento', subKey: 'docTipoLabel' },
@@ -147,7 +146,7 @@ export class SalesDashboardPage {
     { key: 'distrito', label: 'Distrito', allLabel: 'Todos los distritos' },
   ];
   protected readonly customerFields: readonly CrudFieldDef[] = [
-    // Sección 1: Datos de Persona (herencia 1:1)
+    // Aquí defino los campos de clientes incluyendo lo que hereda de persona
     {
       key: 'tipoPersona',
       label: 'Tipo de persona',
@@ -248,7 +247,7 @@ export class SalesDashboardPage {
       section: '1. Datos de Persona (Identidad y ubicación)',
       colSpan: 2,
     },
-    // Sección 2: Datos de Cliente
+    // Campos propios de cliente
     {
       key: 'fechaNacimiento',
       label: 'Fecha de nacimiento',
@@ -336,7 +335,7 @@ export class SalesDashboardPage {
     { key: 'distrito', label: 'Distrito', allLabel: 'Todos los distritos' },
   ];
   protected readonly supplierFields: readonly CrudFieldDef[] = [
-    // Sección 1: Datos de Persona (herencia 1:1)
+    // Campos de persona que hereda proveedor
     {
       key: 'tipoPersona',
       label: 'Tipo de persona',
@@ -393,7 +392,7 @@ export class SalesDashboardPage {
     { key: 'correo', label: 'Correo electrónico', type: 'email', required: true, placeholder: 'ventas@proveedor.pe', section: '1. Datos de Persona (Identidad y ubicación)' },
     { key: 'distrito', label: 'Distrito', type: 'text', required: true, placeholder: 'San Isidro, Lima', section: '1. Datos de Persona (Identidad y ubicación)' },
     { key: 'direccion', label: 'Dirección fiscal', type: 'text', placeholder: 'Av. Rivera Navarrete 510', section: '1. Datos de Persona (Identidad y ubicación)', colSpan: 2 },
-    // Sección 2: Datos de Proveedor
+    // Campos propios de proveedor
     { key: 'contactoNombre', label: 'Nombre de contacto', type: 'text', required: true, placeholder: 'Ejecutivo comercial', section: '2. Datos de Proveedor (Contacto comercial)' },
     { key: 'contactoTelefono', label: 'Teléfono de contacto', type: 'text', required: true, placeholder: '987451203', section: '2. Datos de Proveedor (Contacto comercial)' },
     { key: 'contactoProfesion', label: 'Profesión contacto', type: 'text', placeholder: 'Ej. Administración', section: '2. Datos de Proveedor (Contacto comercial)' },
@@ -429,7 +428,7 @@ export class SalesDashboardPage {
     { key: 'local', label: 'Local asignado', allLabel: 'Todos los locales' },
   ];
   protected readonly userFields: readonly CrudFieldDef[] = [
-    // Sección 1: Datos de Persona (herencia 1:1)
+    // Campos de persona que hereda usuario
     {
       key: 'tipoDocumento',
       label: 'Tipo documento',
@@ -451,7 +450,7 @@ export class SalesDashboardPage {
     { key: 'telefono', label: 'Teléfono', type: 'text', placeholder: '987112233', section: '1. Datos de Persona (Identidad y ubicación)' },
     { key: 'distrito', label: 'Distrito', type: 'text', placeholder: 'Miraflores, Lima', section: '1. Datos de Persona (Identidad y ubicación)' },
     { key: 'direccion', label: 'Dirección', type: 'text', placeholder: 'Av. José Pardo 640', section: '1. Datos de Persona (Identidad y ubicación)', colSpan: 2 },
-    // Sección 2: Datos de Usuario y Acceso (RBAC)
+    // Campos de acceso y perfil del usuario
     { key: 'codigo', label: 'Código usuario', type: 'text', required: true, placeholder: 'Ej. VEND06', section: '2. Datos de Usuario y Acceso (RBAC)' },
     { key: 'profesion', label: 'Profesión', type: 'text', placeholder: 'Ej. Ingeniería de Sistemas', section: '2. Datos de Usuario y Acceso (RBAC)' },
     { key: 'tipoSanguineo', label: 'Tipo sanguíneo', type: 'text', placeholder: 'Ej. O+, A+', section: '2. Datos de Usuario y Acceso (RBAC)' },
@@ -612,6 +611,7 @@ export class SalesDashboardPage {
     }
   });
 
+  // Filtro los comprobantes por texto, documento o pago y los ordeno según la columna activa
   protected readonly sortedReceipts = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const doc = this.docFilter();
@@ -1039,6 +1039,7 @@ export class SalesDashboardPage {
     this.themeService.setTheme(themeId as ThemeId);
   }
 
+  // Con esta función ordeno la tabla de comprobantes según la columna elegida
   protected sortBy(column: 'numero' | 'cliente' | 'total' | 'pendiente'): void {
     if (this.sortColumn() === column) {
       this.sortDirection.update((d) => (d === 'ascending' ? 'descending' : 'ascending'));
@@ -1081,12 +1082,12 @@ export class SalesDashboardPage {
     try {
       profileEl?.hidePopover?.();
     } catch {
-      // Ignore if already closed or unsupported
+      // Lo ignoro si ya estaba cerrado o el navegador no soporta popover
     }
     try {
       alertsEl?.hidePopover?.();
     } catch {
-      // Ignore if already closed or unsupported
+      // Igual acá, si ya cerró no hago nada
     }
   }
 

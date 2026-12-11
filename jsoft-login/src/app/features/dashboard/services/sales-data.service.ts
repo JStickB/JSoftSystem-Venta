@@ -1304,6 +1304,7 @@ export class SalesDataService {
     return this.purchaseOrders().filter((po) => localId === 'all' || po.idLocal === localId);
   });
 
+  // Aquí calculo los totales de ventas, IGV, margen y ticket promedio según el filtro activo
   readonly kpiSummary = computed(() => {
     const list = this.filteredReceipts();
     const productMap = new Map(this.products().map((p) => [p.idProducto, p]));
@@ -1384,6 +1385,7 @@ export class SalesDataService {
     };
   });
 
+  // Con este método cobro una cuota pendiente, actualizo el saldo del comprobante y guardo el pago
   registerInstallmentPayment(idCuota: string, idMediPago: number, nroOperacion: string): void {
     const target = this.installments().find((c) => c.idCuota === idCuota);
     if (!target || target.estado === 'PAG') return;
@@ -1426,6 +1428,7 @@ export class SalesDataService {
     ]);
   }
 
+  // Sumo stock rápido al producto y dejo el ingreso registrado en el kardex
   restockProduct(idProducto: string, qty = 8): void {
     const product = this.products().find((p) => p.idProducto === idProducto);
     if (!product) return;
@@ -1459,6 +1462,7 @@ export class SalesDataService {
     ]);
   }
 
+  // Saco el siguiente correlativo según el tipo de documento y el local
   getNextReceiptNumber(tipoDocumento: 'FAC' | 'BOL', idLocal: number): string {
     const prefix = tipoDocumento === 'FAC' ? `F00${idLocal}` : `B00${idLocal}`;
     let maxCorrelative = tipoDocumento === 'FAC' ? (idLocal === 1 ? 841 : idLocal === 2 ? 514 : 192) : (idLocal === 1 ? 2319 : idLocal === 2 ? 1804 : 100);
@@ -1475,6 +1479,7 @@ export class SalesDataService {
     return `${prefix}-${String(maxCorrelative + 1).padStart(6, '0')}`;
   }
 
+  // Con esta función registro la venta y actualizo stock, kardex y cuotas
   registerSale(payload: RegisterSalePayload): SalesReceipt {
     const branch = this.branches.find((b) => b.idLocal === payload.idLocal) ?? this.branches[0];
     const method = this.paymentMethods.find((m) => m.idMediPago === payload.idMediPago) ?? this.paymentMethods[0];
@@ -1529,6 +1534,7 @@ export class SalesDataService {
       ? Math.max(0, Number((importeTotal - montoInicial).toFixed(2)))
       : 0;
 
+    // Si registran un cliente nuevo desde la venta, lo agrego primero al padrón
     let resolvedClientId = payload.idCliente;
     if (resolvedClientId === 'new') {
       resolvedClientId = `cli-${Date.now()}`;
@@ -1577,10 +1583,9 @@ export class SalesDataService {
       detalles,
     };
 
-    // 1. Add receipt
     this.receipts.update((list) => [receipt, ...list]);
 
-    // 2. Deduct stock & append Kardex entries
+    // Descuento el stock vendido y preparo las salidas para el kardex
     const soldQtyMap = new Map<string, number>();
     for (const d of detalles) {
       soldQtyMap.set(d.idProducto, (soldQtyMap.get(d.idProducto) ?? 0) + d.cantidad);
@@ -1623,7 +1628,7 @@ export class SalesDataService {
       this.kardex.update((entries) => [...newKardexRows.reverse(), ...entries]);
     }
 
-    // 3. Register immediate payment (Contado or Crédito initial amount) with idCuota = null
+    // Registro el pago inmediato (al contado o la inicial del crédito, por eso idCuota va en null)
     if (montoInicial > 0) {
       const defaultOpPrefix = method.idMediPago === 1 ? 'YP' : method.idMediPago === 2 ? 'TRF' : method.idMediPago === 3 ? 'POS' : 'CAJ';
       const opCode = payload.nroOperacion.trim() || `${defaultOpPrefix}-${Math.floor(100000 + Math.random() * 899999)}`;
@@ -1643,7 +1648,7 @@ export class SalesDataService {
       ]);
     }
 
-    // 4. Generate installments for Credit sales
+    // Si la venta es al crédito y queda saldo, genero las cuotas con sus fechas de vencimiento
     if (isCredit && importePendiente > 0) {
       const count = Math.max(1, Math.min(12, Math.round(payload.numeroCuotas || 1)));
       const intervalDays = Math.max(7, Math.round(payload.diasEntreCuotas || 30));
@@ -1675,7 +1680,7 @@ export class SalesDataService {
       this.installments.update((list) => [...generated, ...list]);
     }
 
-    // 5. Update today's series point for live chart feedback
+    // Sumo la venta al día de hoy para que el gráfico se actualice al momento
     this.dailySeries.update((series) =>
       series.map((pt, idx) =>
         idx === series.length - 1
@@ -1691,8 +1696,7 @@ export class SalesDataService {
     return receipt;
   }
 
-  // ==================== MASTER CRUD OPERATIONS ====================
-
+  // Mantenimientos de las tablas maestras
   saveCustomer(record: Omit<CustomerRecord, 'idCliente'> & { idCliente?: string }): void {
     if (record.idCliente) {
       this.customers.update((list) =>

@@ -1,3 +1,4 @@
+// Con esto agrego o quito el id del error en aria-describedby sin pisar el hint del campo
 export function linkErrorDescription(input: HTMLInputElement, showError: boolean): void {
   const errorId = input.dataset['error'];
   if (!errorId) return;
@@ -16,6 +17,7 @@ export function linkErrorDescription(input: HTMLInputElement, showError: boolean
   }
 }
 
+// Sincronizo las clases visuales y atributos ARIA según la validez nativa del input
 export function syncControlValidity(input: HTMLInputElement): boolean {
   const isValid = input.validity.valid;
   input.classList.toggle('user-invalid-fallback', !isValid);
@@ -25,6 +27,7 @@ export function syncControlValidity(input: HTMLInputElement): boolean {
   return isValid;
 }
 
+// Limpio las clases y marcas de error cuando reseteo el formulario
 export function clearControlValidity(input: HTMLInputElement): void {
   input.classList.remove('user-invalid-fallback', 'user-valid-fallback');
   input.setAttribute('aria-invalid', 'false');

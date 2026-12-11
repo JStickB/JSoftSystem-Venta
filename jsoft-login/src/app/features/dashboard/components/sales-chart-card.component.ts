@@ -93,7 +93,6 @@ export interface PaymentMixEntry {
             role="img"
             aria-label="Gráfico de barras de ventas diarias y compras de los últimos 7 días"
           >
-            <!-- Horizontal gridlines -->
             @for (lineY of [30, 75, 120, 165]; track lineY) {
               <line
                 x1="44"
@@ -107,7 +106,6 @@ export interface PaymentMixEntry {
             }
             <line x1="44" y1="185" x2="624" y2="185" stroke="var(--theme-border-strong)" stroke-width="1" />
 
-            <!-- Axis labels -->
             <text x="6" y="34" fill="var(--theme-ink-muted)" font-size="10">15k</text>
             <text x="6" y="79" fill="var(--theme-ink-muted)" font-size="10">10k</text>
             <text x="12" y="124" fill="var(--theme-ink-muted)" font-size="10">5k</text>
@@ -122,7 +120,6 @@ export interface PaymentMixEntry {
                 (focus)="hoveredIndex.set($index)"
                 (mouseleave)="hoveredIndex.set(null)"
               >
-                <!-- Hover column backdrop -->
                 <rect
                   [attr.x]="bar.groupX - 10"
                   y="18"
@@ -131,7 +128,6 @@ export interface PaymentMixEntry {
                   rx="10"
                   [attr.fill]="hoveredIndex() === $index ? 'var(--theme-accent-soft)' : 'transparent'"
                 />
-                <!-- Sales bar -->
                 <rect
                   [attr.x]="bar.groupX"
                   [attr.y]="bar.salesY"
@@ -142,7 +138,6 @@ export interface PaymentMixEntry {
                   fill="var(--theme-brand)"
                   [attr.opacity]="hoveredIndex() === null || hoveredIndex() === $index ? 1 : 0.65"
                 />
-                <!-- Purchases bar -->
                 <rect
                   [attr.x]="bar.groupX + 26"
                   [attr.y]="bar.purchaseY"
@@ -153,7 +148,6 @@ export interface PaymentMixEntry {
                   fill="var(--theme-accent)"
                   [attr.opacity]="hoveredIndex() === null || hoveredIndex() === $index ? 0.85 : 0.45"
                 />
-                <!-- Day label -->
                 <text
                   [attr.x]="bar.groupX + 24"
                   y="206"
@@ -236,12 +230,14 @@ export class SalesChartCardComponent {
   protected readonly activeTab = signal<'series' | 'channels'>('series');
   protected readonly hoveredIndex = signal<number | null>(null);
 
+  // Muestro el punto sobre el que está el cursor o el último día por defecto
   protected readonly selectedPoint = computed(() => {
     const idx = this.hoveredIndex();
     const list = this.series();
     return idx !== null ? list[idx] ?? null : list[list.length - 1] ?? null;
   });
 
+  // Calculo las coordenadas y alturas de cada par de barras según el monto máximo de la semana
   protected readonly chartBars = computed(() => {
     const list = this.series();
     const maxVal = Math.max(...list.map((p) => Math.max(p.ventas, p.compras)), 15000);

@@ -37,6 +37,7 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
+    // Verifico que el login arranque en Aurora Cobalto y sin selector de temas
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Iniciar sesión');
     expect(document.documentElement.dataset['theme']).toBe('aurora-cobalt');
@@ -118,11 +119,12 @@ describe('AppComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
+    // Aquí verifico que el login redirija bien al dashboard tras enviar el formulario
     expect(router.url).toBe('/dashboard');
     expect(compiled.querySelector('h1')?.textContent).toContain('Panel de Control Comercial');
     expect(compiled.querySelector('table.sales-table')).toBeTruthy();
 
-    // Sidebar should have 5 grouped sections (11 items) and header should have profile + alerts popovers
+    // Reviso que el sidebar tenga 5 grupos (11 botones) y el header sus popovers sin selects
     const sidebarGroupHeaders = compiled.querySelectorAll('#dashboard-sidebar nav p');
     const sidebarNavButtons = compiled.querySelectorAll('#dashboard-sidebar nav button');
     expect(sidebarGroupHeaders.length).toBe(5);
@@ -159,7 +161,7 @@ describe('AppComponent', () => {
       'Registrar nueva venta',
     );
 
-    // 1. Submitting empty cart should show validation error summary
+    // Intento enviar el carrito vacío para confirmar que aparece la alerta de validación
     const submitBtn = compiled.querySelector('form button[type="submit"]') as HTMLButtonElement;
     submitBtn.click();
     fixture.detectChanges();
@@ -167,7 +169,7 @@ describe('AppComponent', () => {
       'Agrega al menos un producto',
     );
 
-    // 2. Add first product in branch 1 (prod-001 Laptop)
+    // Agrego el primer producto disponible de la sucursal (prod-001 Laptop)
     const addButtons = Array.from(compiled.querySelectorAll('article button')).filter((b) =>
       b.textContent?.includes('Agregar'),
     ) as HTMLButtonElement[];
@@ -175,7 +177,7 @@ describe('AppComponent', () => {
     addButtons[0].click();
     fixture.detectChanges();
 
-    // 3. Switch to Credit (CRE) and submit sale
+    // Cambio a venta al crédito (CRE) y registro la venta
     const creditRadio = compiled.querySelector('#term-cre') as HTMLInputElement;
     creditRadio.click();
     fixture.detectChanges();
@@ -183,7 +185,7 @@ describe('AppComponent', () => {
     submitBtn.click();
     fixture.detectChanges();
 
-    // 4. Verify atomic updates across receipts, stock, kardex, installments & confirmation banner
+    // Reviso que se actualicen comprobantes, stock, kardex, cuotas y el aviso de éxito
     expect(salesData.receipts().length).toBe(initialReceipts + 1);
     expect(salesData.kardex().length).toBe(initialKardex + 1);
     expect(salesData.installments().length).toBe(initialInstallments + 2);

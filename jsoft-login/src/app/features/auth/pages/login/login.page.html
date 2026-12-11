@@ -1,10 +1,9 @@
 <div class="ambient-canvas min-h-dvh flex flex-col text-ink transition-colors duration-200">
-  <!-- Single centralized polite live region for accessibility -->
+  <!-- Región viva centralizada para anuncios accesibles sin recargar la lectura -->
   <div class="visually-hidden" aria-live="polite" aria-atomic="true">
     {{ liveAnnouncement() }}
   </div>
 
-  <!-- Top Header Chrome -->
   <header class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3">
       <div
@@ -22,7 +21,7 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <!-- Selector/enlace a catálogo de plantillas ocultado para diseño final
+      <!-- Oculté este enlace al catálogo de plantillas para el diseño final
       <a
         [routerLink]="['/plantilla', themeService.activeThemeId()]"
         class="touch-target inline-flex items-center gap-2 rounded-full border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-accent shadow-xs hover:bg-accent-soft transition-colors"
@@ -42,10 +41,9 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
   <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 flex items-center">
     <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
-      <!-- Primary Login Card (Placed first in DOM for mobile & keyboard efficiency) -->
+      <!-- Pongo primero el login en el DOM para mejorar la navegación en móvil y con teclado -->
       <section class="lg:col-span-6 theme-card bg-surface border border-border shadow-xl p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
         <div>
           <div class="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent mb-5">
@@ -119,7 +117,6 @@
               (submit)="onSubmit($event)"
               class="mt-6 space-y-5"
             >
-              <!-- Email Field -->
               <div class="field-group flex flex-col gap-1.5">
                 <label for="email" class="text-sm font-semibold text-ink">
                   Correo electrónico <span aria-hidden="true" class="text-error">*</span>
@@ -154,7 +151,6 @@
                 </div>
               </div>
 
-              <!-- Password Field -->
               <div class="field-group flex flex-col gap-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <label for="password" class="text-sm font-semibold text-ink">
@@ -221,7 +217,6 @@
                 </div>
               </div>
 
-              <!-- Remember Session -->
               <div class="branded-checkbox-wrap flex items-center gap-2.5 pt-1">
                 <input
                   id="remember"
@@ -236,7 +231,6 @@
                 </label>
               </div>
 
-              <!-- Submit Action -->
               <button
                 type="submit"
                 [disabled]="isSubmitting()"
@@ -255,12 +249,10 @@
         </div>
       </section>
 
-      <!-- Production Brand & Appearance Panel -->
       <aside
         aria-label="Información del sistema y apariencia"
         class="lg:col-span-6 theme-card bg-surface border border-border shadow-xl overflow-hidden flex flex-col"
       >
-        <!-- Brand Banner (Aurora Cobalto) -->
         <div class="theme-panel-card p-6 sm:p-8 text-white flex flex-col gap-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1 text-xs font-semibold tracking-wide">
@@ -303,7 +295,7 @@
             </div>
           </div>
 
-          <!-- Paletas de diseño ocultadas para versión final:
+          <!-- Oculté las muestras de paleta para la versión final:
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
             @for (swatch of themeService.activeTheme().swatches; track swatch.tailwindToken) {
               <div class="rounded-xl bg-black/35 px-2.5 py-2 flex items-center gap-2 border border-white/15">
@@ -315,9 +307,7 @@
           -->
         </div>
 
-        <!-- Mode Switcher & Security Summary -->
         <div class="p-6 sm:p-7 flex-1 flex flex-col justify-between gap-6">
-          <!-- 3-State Color Scheme Selector (Sistema / Claro / Oscuro) -->
           <fieldset class="space-y-2.5">
             <legend class="text-sm font-semibold text-ink">
               Modo de apariencia (Claro / Oscuro)
@@ -362,7 +352,7 @@
             </p>
           </div>
 
-          <!-- Selector de 8 diseños ocultado (comentado para futura referencia):
+          <!-- Oculté el selector de 8 diseños para referencia futura:
           <fieldset class="space-y-3">
             <legend class="text-sm font-semibold text-ink">
               Paletas y acceso directo a plantillas
@@ -406,7 +396,6 @@
     </div>
   </main>
 
-  <!-- Native Accessible Dialog for Forgot Password -->
   <dialog
     #resetDialog
     aria-labelledby="reset-dialog-title"

@@ -67,25 +67,25 @@ export class SaleRegisterComponent {
   private readonly newClientNameInput = viewChild<ElementRef<HTMLInputElement>>('newClientNameInput');
   private readonly newClientDocInput = viewChild<ElementRef<HTMLInputElement>>('newClientDocInput');
 
-  // Document & branch
+  // Datos del comprobante y local donde se emite
   protected readonly selectedLocalId = signal<number>(1);
   protected readonly tipoDocumento = signal<'BOL' | 'FAC'>('BOL');
 
-  // Customer selection
+  // Manejo del cliente seleccionado o uno nuevo
   protected readonly customerMode = signal<'existing' | 'new'>('existing');
   protected readonly selectedCustomerId = signal<string>('cli-02');
   protected readonly newCustomerName = signal('');
   protected readonly newCustomerType = signal<'NAT' | 'JUR'>('NAT');
   protected readonly newCustomerDoc = signal('');
 
-  // Catalog search
+  // Filtro para buscar en el catálogo
   protected readonly catalogQuery = signal('');
   protected readonly showAllBranchesCatalog = signal(false);
 
-  // Cart state
+  // Ítems que voy agregando al carrito
   protected readonly cartDrafts = signal<CartLineDraft[]>([]);
 
-  // Payment & credit
+  // Condición de pago y cuotas si va al crédito
   protected readonly tipoPago = signal<PaymentTermCode>('CON');
   protected readonly selectedPayMethodId = signal<number>(1);
   protected readonly nroOperacion = signal('');
@@ -93,7 +93,7 @@ export class SaleRegisterComponent {
   protected readonly numeroCuotas = signal<number>(2);
   protected readonly diasEntreCuotas = signal<number>(30);
 
-  // Validation & feedback
+  // Estado del envío, errores y avisos
   protected readonly isSubmitting = signal(false);
   protected readonly validationErrors = signal<string[]>([]);
   protected readonly lastEmittedReceipt = signal<SalesReceipt | null>(null);
@@ -133,6 +133,7 @@ export class SaleRegisterComponent {
     });
   });
 
+  // Calculo los descuentos de tienda/proveedor y el total por cada línea
   protected readonly cartLines = computed<ComputedCartLine[]>(() => {
     const productMap = new Map(this.salesData.products().map((p) => [p.idProducto, p]));
     const lines: ComputedCartLine[] = [];
@@ -194,6 +195,7 @@ export class SaleRegisterComponent {
     return Math.max(0, Number((total - initial).toFixed(2)));
   });
 
+  // Armo la vista previa del cronograma de cuotas cuando es a crédito
   protected readonly installmentPreview = computed<InstallmentPreviewRow[]>(() => {
     const pending = this.pendingCreditAmount();
     if (this.tipoPago() !== 'CRE' || pending <= 0) return [];
@@ -227,13 +229,13 @@ export class SaleRegisterComponent {
   });
 
   constructor() {
-    // Sync initial branch with global dashboard branch filter when a single branch is active
+    // Si hay un solo local filtrado en el dashboard, lo tomo por defecto aquí
     const globalBranch = this.salesData.selectedLocalId();
     if (globalBranch !== 'all') {
       this.selectedLocalId.set(globalBranch);
     }
 
-    // Handle quick "Vender" action from Inventory
+    // Capturo el producto preseleccionado cuando vienen directo desde Inventario
     effect(() => {
       const prodId = this.preselectedProductId();
       if (!prodId) return;
@@ -379,6 +381,7 @@ export class SaleRegisterComponent {
     this.validationErrors.set([]);
   }
 
+  // Valido el formulario, enfoco el primer error si falta algo y registro la venta
   protected onSubmitSale(event: Event): void {
     event.preventDefault();
     if (this.isSubmitting()) return;

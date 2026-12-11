@@ -29,12 +29,20 @@ export interface CrudFieldDef {
   visibleWhen?: { key: string; values: readonly string[] };
 }
 
+export interface CrudAuditInfo {
+  createdBy: string;
+  createdAt: string;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
 export interface CrudRowItem {
   id: string;
   primary: string;
   primarySub?: string;
   estado: MasterEntityStatus;
   values: Record<string, string | number | undefined>;
+  audit?: CrudAuditInfo;
 }
 
 interface FieldSectionGroup {
@@ -47,15 +55,12 @@ interface FieldSectionGroup {
   imports: [FormsModule],
   template: `
     <div class="space-y-4">
-      <!-- Live status announcement for screen readers -->
       <div class="visually-hidden" aria-live="polite" aria-atomic="true">
         {{ liveStatus() }}
       </div>
 
       @if (viewMode() === 'form' && useFullPageForm()) {
-        <!-- ==================== FULL-PAGE CREATE / EDIT VIEW (> 5 FIELDS) ==================== -->
         <div class="space-y-4">
-          <!-- 1. Full-page Form Header Banner -->
           <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-1 min-w-0">
               <button
@@ -85,7 +90,6 @@ interface FieldSectionGroup {
             </button>
           </section>
 
-          <!-- 2. Sectioned Full-Page Form -->
           <form (submit)="submitForm($event)" class="space-y-4">
             @for (group of formSections(); track group.name) {
               <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
@@ -140,7 +144,6 @@ interface FieldSectionGroup {
               </section>
             }
 
-            <!-- 3. Form Submit Bar -->
             <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col-reverse sm:flex-row sm:items-center justify-end gap-2.5">
               <button
                 type="button"
@@ -158,38 +161,65 @@ interface FieldSectionGroup {
             </section>
           </form>
 
-          <!-- 4. Bottom Status Bar -->
           <footer
-            aria-label="Resumen operativo del formulario"
-            class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+            aria-label="Bloque de seguridad y auditoría operativa"
+            class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg space-y-3"
           >
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
-              <div class="min-w-0">
-                <p class="text-sm font-bold tracking-wide uppercase truncate">
-                  {{ moduleFooterTitle() }} · {{ editingId() ? 'Edición' : 'Nuevo registro' }}
-                </p>
-                <p class="text-xs text-white/80">
-                  Formulario extendido con herencia de esquema y validación de campos obligatorios.
-                </p>
-              </div>
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 shrink-0 rounded-full bg-cyan-300 ring-4 ring-cyan-300/20" aria-hidden="true"></span>
+              <p class="text-xs font-bold tracking-[0.12em] uppercase text-cyan-200">
+                Bloque de seguridad y auditoría operativa
+              </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
-                <span class="text-white/70 block text-[11px]">Módulo de datos</span>
-                <strong class="font-semibold text-white">{{ dataSourceLabel() }}</strong>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="space-y-1.5">
+                <p class="text-[11px] font-semibold tracking-wider uppercase text-white/70">
+                  Metadatos de creación (registrado por):
+                </p>
+                <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2.5 flex flex-wrap items-center gap-3 text-xs">
+                  <span class="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/15 border border-cyan-300/30 text-cyan-200 px-2.5 py-1 font-bold tabular-nums">
+                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    <span>{{ activeAudit().createdBy }}</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 text-white/85 tabular-nums">
+                    <svg class="h-3.5 w-3.5 shrink-0 text-white/65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>{{ activeAudit().createdAt }}</span>
+                  </span>
+                </div>
               </div>
-              <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
-                <span class="text-white/70 block text-[11px]">Registros actuales</span>
-                <strong class="font-semibold text-white">{{ items().length }} {{ entityPlural() }}</strong>
+
+              <div class="space-y-1.5">
+                <p class="text-[11px] font-semibold tracking-wider uppercase text-white/70">
+                  Historial de última modificación:
+                </p>
+                <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2.5 flex flex-wrap items-center gap-3 text-xs">
+                  <span class="inline-flex items-center gap-1.5 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200 px-2.5 py-1 font-bold tabular-nums">
+                    <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
+                    <span>{{ activeAudit().updatedBy || 'Sin cambios' }}</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1.5 text-white/85 tabular-nums">
+                    <svg class="h-3.5 w-3.5 shrink-0 text-white/65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10" />
+                      <polyline points="12 6 12 12 16 14" />
+                    </svg>
+                    <span>{{ activeAudit().updatedAt || 'Pendiente de registro' }}</span>
+                  </span>
+                </div>
               </div>
             </div>
           </footer>
         </div>
       } @else {
-        <!-- ==================== LIST VIEW ==================== -->
-        <!-- 1. Module Header Banner -->
         <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5 min-w-0">
             <div
@@ -223,7 +253,6 @@ interface FieldSectionGroup {
           </button>
         </section>
 
-        <!-- 2. Multi-Column Filter Bar -->
         <section
           aria-label="Filtros de búsqueda"
           class="theme-card bg-surface border border-border shadow-sm p-4"
@@ -232,7 +261,6 @@ interface FieldSectionGroup {
             class="grid grid-cols-1 sm:grid-cols-2 gap-3"
             [class]="extraFilters().length >= 2 ? 'xl:grid-cols-4' : extraFilters().length === 1 ? 'xl:grid-cols-3' : 'xl:grid-cols-2'"
           >
-            <!-- Search box -->
             <div class="flex flex-col gap-1">
               <label [for]="idPrefix() + '-search'" class="text-xs font-semibold text-ink-muted">
                 {{ searchLabel() }}
@@ -260,7 +288,6 @@ interface FieldSectionGroup {
               </div>
             </div>
 
-            <!-- Status filter -->
             <div class="flex flex-col gap-1">
               <label [for]="idPrefix() + '-status'" class="text-xs font-semibold text-ink-muted">
                 Estado
@@ -277,7 +304,6 @@ interface FieldSectionGroup {
               </select>
             </div>
 
-            <!-- Extra dynamic filters -->
             @for (flt of extraFilters(); track flt.key) {
               <div class="flex flex-col gap-1">
                 <label [for]="idPrefix() + '-flt-' + flt.key" class="text-xs font-semibold text-ink-muted">
@@ -299,9 +325,7 @@ interface FieldSectionGroup {
           </div>
         </section>
 
-        <!-- 3. Data Table & Pagination -->
         <section class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
-          <!-- Desktop / Tablet Table -->
           <div class="hidden md:block overflow-x-auto">
             <table class="w-full text-sm border-collapse">
               <thead class="bg-surface-muted/80 border-b border-border text-ink-muted text-xs">
@@ -329,7 +353,6 @@ interface FieldSectionGroup {
                 } @else {
                   @for (item of pagedItems(); track item.id) {
                     <tr class="hover:bg-surface-muted/50 transition-colors">
-                      <!-- Primary with initials avatar -->
                       <td class="px-5 py-3.5">
                         <div class="flex items-center gap-3 min-w-0">
                           <div
@@ -347,7 +370,6 @@ interface FieldSectionGroup {
                         </div>
                       </td>
 
-                      <!-- Dynamic columns -->
                       @for (col of columns(); track col.key) {
                         <td
                           class="px-4 py-3.5"
@@ -366,7 +388,6 @@ interface FieldSectionGroup {
                         </td>
                       }
 
-                      <!-- Status pill -->
                       <td class="px-4 py-3.5 text-center whitespace-nowrap">
                         @if (item.estado === 'ACT') {
                           <span class="inline-flex items-center gap-1.5 rounded-full bg-success-bg text-success px-2.5 py-0.5 text-xs font-semibold">
@@ -381,7 +402,6 @@ interface FieldSectionGroup {
                         }
                       </td>
 
-                      <!-- 4 Action icon buttons -->
                       <td class="px-5 py-3.5 text-end whitespace-nowrap">
                         <div class="inline-flex items-center justify-end gap-1.5">
                           <button
@@ -448,7 +468,6 @@ interface FieldSectionGroup {
             </table>
           </div>
 
-          <!-- Mobile Card List (< md) -->
           <div class="md:hidden divide-y divide-border">
             @if (pagedItems().length === 0) {
               <p class="px-5 py-8 text-center text-sm text-ink-muted">
@@ -532,7 +551,6 @@ interface FieldSectionGroup {
             }
           </div>
 
-          <!-- Pagination Bar -->
           <div class="px-5 py-3.5 border-t border-border bg-surface-muted/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[13px]">
             <p class="text-ink-muted tabular-nums">
               Página <strong class="text-ink">{{ currentPage() }}</strong> de
@@ -576,7 +594,6 @@ interface FieldSectionGroup {
           </div>
         </section>
 
-        <!-- 4. Signature Bottom Status Bar -->
         <footer
           aria-label="Resumen operativo del módulo"
           class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
@@ -612,7 +629,6 @@ interface FieldSectionGroup {
         </footer>
       }
 
-      <!-- ==================== VIEW DETAIL DIALOG ==================== -->
       <dialog
         #viewDialog
         aria-labelledby="crud-view-title"
@@ -675,7 +691,6 @@ interface FieldSectionGroup {
         }
       </dialog>
 
-      <!-- ==================== COMPACT MODAL FORM (1–5 FIELDS ONLY) ==================== -->
       <dialog
         #formDialog
         aria-labelledby="crud-form-title"
@@ -739,6 +754,25 @@ interface FieldSectionGroup {
             }
           </div>
 
+          <div class="theme-panel-card rounded-xl px-4 py-3 text-white space-y-2.5">
+            <div class="flex items-center gap-2">
+              <span class="h-2 w-2 shrink-0 rounded-full bg-cyan-300" aria-hidden="true"></span>
+              <p class="text-[11px] font-bold tracking-wider uppercase text-cyan-200">
+                Auditoría operativa
+              </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="rounded-lg bg-black/25 border border-white/15 px-3 py-2 space-y-0.5">
+                <span class="block text-[10px] uppercase text-white/65">Creado por</span>
+                <p class="font-semibold tabular-nums text-cyan-200">{{ activeAudit().createdBy }} · <span class="text-white/85 font-normal">{{ activeAudit().createdAt }}</span></p>
+              </div>
+              <div class="rounded-lg bg-black/25 border border-white/15 px-3 py-2 space-y-0.5">
+                <span class="block text-[10px] uppercase text-white/65">Última modificación</span>
+                <p class="font-semibold tabular-nums text-amber-200">{{ activeAudit().updatedBy || 'Sin cambios' }} · <span class="text-white/85 font-normal">{{ activeAudit().updatedAt || '—' }}</span></p>
+              </div>
+            </div>
+          </div>
+
           <div class="pt-3 border-t border-border flex justify-end gap-2">
             <button
               type="button"
@@ -757,7 +791,6 @@ interface FieldSectionGroup {
         </form>
       </dialog>
 
-      <!-- ==================== DELETE CONFIRM DIALOG ==================== -->
       <dialog
         #deleteDialog
         aria-labelledby="crud-delete-title"
@@ -824,11 +857,18 @@ export class MasterCrudComponent {
   protected readonly selectedItem = signal<CrudRowItem | null>(null);
   protected readonly editingId = signal<string | null>(null);
   protected readonly formModel = signal<Record<string, string>>({});
+  protected readonly activeAudit = signal<CrudAuditInfo>({
+    createdBy: 'ADMIN01',
+    createdAt: 'Pendiente al guardar',
+    updatedBy: 'Sin cambios',
+    updatedAt: '—',
+  });
   protected readonly liveStatus = signal('');
 
-  /** Full-page form when entity has > 5 fields; compact modal dialog for 1–5 fields */
+  // Si el mantenimiento tiene más de 5 campos lo abro en página completa, si no en modal
   protected readonly useFullPageForm = computed(() => this.fields().length > 5);
 
+  // Filtro los campos condicionales según el valor actual del formulario
   protected readonly visibleFormFields = computed(() => {
     const model = this.formModel();
     return this.fields().filter((f) => {
@@ -837,6 +877,7 @@ export class MasterCrudComponent {
     });
   });
 
+  // Aquí armo las secciones del formulario según lo que esté visible
   protected readonly formSections = computed<FieldSectionGroup[]>(() => {
     const groups = new Map<string, CrudFieldDef[]>();
     for (const field of this.visibleFormFields()) {
@@ -910,6 +951,7 @@ export class MasterCrudComponent {
     return this.filteredItems().slice(start, start + size);
   });
 
+  // Si el filtro reduce las páginas o cambio de mantenimiento, ajusto la vista para no quedar en una página vacía
   constructor() {
     effect(() => {
       const maxPage = this.totalPages();
@@ -962,6 +1004,7 @@ export class MasterCrudComponent {
     this.showModal(this.viewDialogRef()?.nativeElement);
   }
 
+  // Preparo el formulario con valores por defecto y lo abro en modal o página completa
   protected openCreate(): void {
     this.editingId.set(null);
     const initial: Record<string, string> = {};
@@ -969,6 +1012,12 @@ export class MasterCrudComponent {
       initial[f.key] = String(f.defaultValue ?? (f.options?.[0]?.value ?? ''));
     }
     this.formModel.set(initial);
+    this.activeAudit.set({
+      createdBy: 'ADMIN01',
+      createdAt: this.formatNowTimestamp(),
+      updatedBy: 'Sin modificaciones',
+      updatedAt: 'Nuevo registro',
+    });
     if (this.useFullPageForm()) {
       this.viewMode.set('form');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -977,6 +1026,7 @@ export class MasterCrudComponent {
     }
   }
 
+  // Cargo los datos y la auditoría del registro seleccionado para editarlo
   protected openEdit(item: CrudRowItem): void {
     this.editingId.set(item.id);
     const initial: Record<string, string> = {};
@@ -984,12 +1034,26 @@ export class MasterCrudComponent {
       initial[f.key] = String(item.values[f.key] ?? f.defaultValue ?? '');
     }
     this.formModel.set(initial);
+    this.activeAudit.set(
+      item.audit ?? {
+        createdBy: 'ADMIN01',
+        createdAt: '2026-11-15 09:30:15',
+        updatedBy: 'ADMIN01',
+        updatedAt: '2026-12-06 14:10:00',
+      },
+    );
     if (this.useFullPageForm()) {
       this.viewMode.set('form');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       this.showModal(this.formDialogRef()?.nativeElement);
     }
+  }
+
+  private formatNowTimestamp(): string {
+    const now = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
   }
 
   protected cancelFullPageForm(): void {
@@ -1011,6 +1075,7 @@ export class MasterCrudComponent {
     this.formModel.update((prev) => ({ ...prev, [key]: value }));
   }
 
+  // Valido con HTML5 antes de emitir los datos guardados al componente padre
   protected submitForm(event: Event): void {
     event.preventDefault();
     const form = event.target as HTMLFormElement;
@@ -1051,6 +1116,7 @@ export class MasterCrudComponent {
     if (el?.open) el.close();
   }
 
+  // Cierro el modal si hacen clic directo sobre el fondo del dialog
   protected onBackdropClick(event: MouseEvent, kind: 'view' | 'form' | 'delete'): void {
     const el =
       kind === 'view'

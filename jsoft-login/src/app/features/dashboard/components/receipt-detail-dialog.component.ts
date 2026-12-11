@@ -161,6 +161,7 @@ export class ReceiptDetailDialogComponent {
     }
   }
 
+  // Cierro el modal cuando hacen clic directo sobre el fondo del dialog
   protected onBackdropClick(event: MouseEvent): void {
     const dialog = this.dialogEl()?.nativeElement;
     if (dialog && event.target === dialog) {

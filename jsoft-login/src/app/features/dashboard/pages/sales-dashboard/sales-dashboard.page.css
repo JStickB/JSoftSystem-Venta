@@ -27,7 +27,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Responsive + Sortable Sales Table (responsive-table + sortable-table guides) */
+/* Tabla de ventas adaptable y ordenable por columnas */
 .sales-table-wrapper {
   overflow: auto;
   max-inline-size: 100%;
@@ -225,7 +225,7 @@
   }
 }
 
-/* Viewport-Aware Header Popovers (Profile & Alerts) */
+/* Posiciono los popovers del encabezado respetando los bordes de la pantalla */
 @supports (position-area: block-end) {
   [popover].header-popover {
     inset: auto;

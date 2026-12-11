@@ -36,6 +36,7 @@ export class ThemeService {
     this.applyThemeAttribute(this.activeThemeId());
     this.applyColorSchemeMeta(this.colorSchemePreference());
 
+    // Sincronizo cambios del tema del sistema y de otras pestañas
     if (this.win) {
       const mediaQuery = this.win.matchMedia('(prefers-color-scheme: dark)');
       const onMediaChange = (event: MediaQueryListEvent) => {
@@ -64,7 +65,7 @@ export class ThemeService {
   }
 
   setTheme(_themeId: ThemeId): void {
-    // Locked to final Aurora Cobalto design; restore line below to re-enable multi-theme switching:
+    // Dejo bloqueado el diseño en Aurora Cobalto; si reactivo varios temas, descomento estas líneas:
     // this.activeThemeId.set(_themeId);
     // this.applyThemeAttribute(_themeId);
     this.activeThemeId.set(DEFAULT_THEME_ID);
@@ -73,7 +74,7 @@ export class ThemeService {
     try {
       this.win?.localStorage.setItem(THEME_STORAGE_KEY, _themeId);
     } catch {
-      // Ignore storage failures in restricted contexts
+      // Ignoro errores de storage si el navegador bloquea el acceso
     }
     */
   }
@@ -88,10 +89,11 @@ export class ThemeService {
         this.win?.localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, preference);
       }
     } catch {
-      // Ignore storage failures in restricted contexts
+      // Ignoro fallos de localStorage en contextos restringidos
     }
   }
 
+  // Cambio al modo opuesto y vuelvo a 'system' si coincide con el del sistema operativo
   toggleOppositeColorScheme(): void {
     const target: ResolvedColorScheme = this.resolvedColorScheme() === 'dark' ? 'light' : 'dark';
     const nextPref: ColorSchemePreference =
@@ -103,6 +105,7 @@ export class ThemeService {
     this.doc.documentElement.dataset['theme'] = themeId;
   }
 
+  // Actualizo la meta color-scheme para que los controles nativos acompañen el tema
   private applyColorSchemeMeta(preference: ColorSchemePreference): void {
     const content = preference === 'system' ? 'light dark' : preference;
     let meta = this.doc.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
@@ -128,7 +131,7 @@ export class ThemeService {
 
   private readStoredThemeId(): ThemeId {
     return DEFAULT_THEME_ID;
-    /* Restore to allow persisted multi-theme selection:
+    /* Descomento esto si vuelvo a guardar el tema elegido en localStorage:
     try {
       return this.parseThemeId(this.win?.localStorage.getItem(THEME_STORAGE_KEY) ?? null);
     } catch {

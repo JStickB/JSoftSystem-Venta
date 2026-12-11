@@ -36,6 +36,7 @@ export class LoginPage {
   protected readonly resetNotice = signal<string | null>(null);
   protected readonly resetEmail = signal('');
 
+  // Registro por campo si el usuario ya interactuó para no mostrar errores antes de tiempo
   private readonly dirtyControls = new WeakMap<
     HTMLInputElement,
     { hasInteracted: boolean; hasBlurred: boolean }
@@ -74,6 +75,7 @@ export class LoginPage {
     this.showPassword.update((visible) => !visible);
   }
 
+  // Solo revalido mientras escribe si el campo ya perdió el foco o ya tenía error
   protected onControlInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     const state = this.dirtyControls.get(input) ?? { hasInteracted: false, hasBlurred: false };
@@ -85,6 +87,7 @@ export class LoginPage {
     }
   }
 
+  // Valido al salir del campo únicamente si hubo interacción previa
   protected onControlBlur(event: Event): void {
     const input = event.target as HTMLInputElement;
     const state = this.dirtyControls.get(input) ?? { hasInteracted: false, hasBlurred: false };
@@ -99,6 +102,7 @@ export class LoginPage {
     }
   }
 
+  // Valido todos los campos al enviar, enfoco el primero inválido y simulo el acceso
   protected onSubmit(event: SubmitEvent): void {
     event.preventDefault();
     if (this.isSubmitting()) return;
@@ -132,6 +136,7 @@ export class LoginPage {
     }, 250);
   }
 
+  // Reseteo la sesión demo y limpio los estados de validación de los inputs
   protected signOutDemo(): void {
     this.authService.signOut();
     this.password.set('');
@@ -160,6 +165,7 @@ export class LoginPage {
     this.resetDialog()?.nativeElement.close();
   }
 
+  // Cierro el modal si hago clic directamente sobre el fondo
   protected onResetBackdropClick(event: MouseEvent): void {
     const dialog = this.resetDialog()?.nativeElement;
     if (dialog && event.target === dialog) {
@@ -195,6 +201,7 @@ export class LoginPage {
     return isValid;
   }
 
+  // Uso un pequeño retraso para que el lector de pantalla anuncie el error sin cortarse
   private scheduleErrorAnnouncement(input: HTMLInputElement): void {
     const errorId = input.dataset['error'];
     if (!errorId) return;
