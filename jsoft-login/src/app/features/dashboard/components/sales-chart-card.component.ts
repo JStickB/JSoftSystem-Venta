@@ -134,7 +134,7 @@ export interface PaymentMixEntry {
                   width="22"
                   [attr.height]="bar.salesHeight"
                   rx="6"
-                  class="palette-swatch-dot transition-opacity"
+                  class="palette-swatch-dot chart-bar-rect"
                   fill="var(--theme-brand)"
                   [attr.opacity]="hoveredIndex() === null || hoveredIndex() === $index ? 1 : 0.65"
                 />
@@ -144,7 +144,7 @@ export interface PaymentMixEntry {
                   width="22"
                   [attr.height]="bar.purchaseHeight"
                   rx="6"
-                  class="palette-swatch-dot transition-opacity"
+                  class="palette-swatch-dot chart-bar-rect"
                   fill="var(--theme-accent)"
                   [attr.opacity]="hoveredIndex() === null || hoveredIndex() === $index ? 0.85 : 0.45"
                 />
@@ -196,7 +196,7 @@ export interface PaymentMixEntry {
                   class="w-full h-2.5 rounded-full bg-surface-muted border border-border overflow-hidden"
                 >
                   <div
-                    class="palette-swatch-dot h-full rounded-full bg-brand transition-[width] duration-200"
+                    class="palette-swatch-dot h-full rounded-full bg-brand transition-[width] duration-300 ease-out"
                     [style.width.%]="item.share"
                   ></div>
                 </div>
@@ -220,6 +220,12 @@ export interface PaymentMixEntry {
       position: absolute;
       inset: auto 0 -1px;
       border-block-end: 3px solid var(--theme-brand);
+    }
+    .chart-bar-rect {
+      transition:
+        height 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        y 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 180ms ease;
     }
   `,
 })

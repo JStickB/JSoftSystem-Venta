@@ -135,9 +135,61 @@ export interface RegisterSalePayload {
 
 export type PeriodFilter = 'today' | 'week' | 'month';
 
-export type DocumentTypeCode = 'FAC' | 'BOL' | 'NCR';
+export type DocumentTypeCode = 'FAC' | 'BOL' | 'NCR' | 'NDB';
+export type SunatDocumentTypeCode = '01' | '03' | '07' | '08';
+export type SunatStatusCode = 'ACEPTADO' | 'PENDIENTE' | 'OBSERVADO' | 'RECHAZADO' | 'ANULADO';
+export type IgvAffectationCode = '10' | '20' | '30';
 export type PaymentTermCode = 'CON' | 'CRE';
 export type RecordStatusCode = 'ACT' | 'PAG' | 'PEN' | 'VEN' | 'ANU';
+
+// Configuración fiscal del emisor para facturación electrónica en Perú (SUNAT)
+export interface CompanyFiscalConfig {
+  ruc: string;
+  razonSocial: string;
+  nombreComercial: string;
+  direccionFiscal: string;
+  ubigeo: string;
+  distrito: string;
+  igvPorcentaje: number;
+  entornoSunat: 'BETA' | 'PRODUCCION';
+  canalEmision: 'PSE' | 'DIRECTO_SUNAT';
+  proveedorPse: string;
+  usuarioSol: string;
+  certificadoVencimiento: string;
+}
+
+// Series de 4 caracteres asignadas por sucursal según Catálogo 01 de SUNAT
+export interface DocumentSeriesRecord {
+  idSerie: string;
+  idLocal: number;
+  localNombre: string;
+  tipoDocumento: DocumentTypeCode;
+  codigoSunat: SunatDocumentTypeCode;
+  serie: string;
+  correlativoActual: number;
+  estado: MasterEntityStatus;
+}
+
+export interface CreditDebitNotePayload {
+  idComprobanteOrigen: string;
+  tipoNota: 'NCR' | 'NDB';
+  codigoMotivo: string;
+  descripcionMotivo: string;
+  sustento: string;
+  montoAjuste: number;
+  anularTotal: boolean;
+}
+
+export interface SunatVoidCommunication {
+  idComunicacion: string;
+  tipo: 'RA' | 'RC';
+  identificador: string;
+  fechaComunicacion: string;
+  numeroComprobante: string;
+  motivo: string;
+  numeroTicket: string;
+  estado: 'ACEPTADO' | 'PROCESANDO';
+}
 
 export interface StoreBranch {
   idLocal: number;
@@ -166,6 +218,8 @@ export interface ProductInventoryItem {
   categoriaHija: string;
   marca: string;
   unidadMedida: string;
+  codigoUnidadSunat?: string;
+  afectacionIgv?: IgvAffectationCode;
   tallaOEspecificacion: string;
   color: string;
   precioVenta: number;
@@ -243,6 +297,20 @@ export interface SalesReceipt {
   localNombre: string;
   vendedorCodigo: string;
   detalles: ReceiptLineItem[];
+  // Campos de trazabilidad para Facturación Electrónica SUNAT (UBL 2.1)
+  codigoTipoSunat?: SunatDocumentTypeCode;
+  estadoSunat?: SunatStatusCode;
+  codigoRespuestaSunat?: string;
+  mensajeSunat?: string;
+  hashCpe?: string;
+  comprobanteRefNumero?: string;
+  motivoNotaCodigo?: string;
+  motivoNotaDesc?: string;
+  ticketBaja?: string;
+  // Enlaces reales devueltos por nuestra Web API .NET (localhost:5080) cuando envía a SUNAT BETA
+  urlXmlReal?: string;
+  urlCdrReal?: string;
+  enviadoPorApiReal?: boolean;
 }
 
 export interface KardexMovement {

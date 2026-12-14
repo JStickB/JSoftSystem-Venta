@@ -228,6 +228,16 @@ export class SaleRegisterComponent {
     return this.newCustomerType() !== 'JUR';
   });
 
+  // Regla SUNAT: si una boleta supera los S/ 700, es obligatorio identificar al cliente con DNI o RUC
+  protected readonly isBoletaRequiresIdentity = computed(() => {
+    if (this.tipoDocumento() !== 'BOL' || this.totalAmount() <= 700) return false;
+    const doc =
+      this.customerMode() === 'existing'
+        ? this.selectedExistingCustomer()?.numeroDocumento?.trim() ?? ''
+        : this.newCustomerDoc().trim();
+    return !/^\d{8}$|^\d{11}$/.test(doc);
+  });
+
   constructor() {
     // Si hay un solo local filtrado en el dashboard, lo tomo por defecto aquí
     const globalBranch = this.salesData.selectedLocalId();
@@ -275,6 +285,26 @@ export class SaleRegisterComponent {
       this.newCustomerType.set('JUR');
     }
     this.validationErrors.set([]);
+  }
+
+  // Simulo la consulta rápida a padrón RENIEC/SUNAT para autocompletar el cliente nuevo
+  protected lookupDocumentDemo(): void {
+    const doc = this.newCustomerDoc().trim();
+    if (this.newCustomerType() === 'JUR' && /^\d{11}$/.test(doc)) {
+      this.newCustomerName.set(`COMERCIAL PERÚ ${doc.slice(-4)} S.A.C.`);
+      this.statusAnnouncement.set(`RUC ${doc} validado en padrón SUNAT (simulación).`);
+      return;
+    }
+    if (this.newCustomerType() === 'NAT' && /^\d{8}$/.test(doc)) {
+      this.newCustomerName.set(`Carlos Alberto Quispe (${doc.slice(-3)})`);
+      this.statusAnnouncement.set(`DNI ${doc} validado en padrón RENIEC (simulación).`);
+      return;
+    }
+    this.statusAnnouncement.set(
+      this.newCustomerType() === 'JUR'
+        ? 'Ingresa un RUC válido de 11 dígitos antes de consultar.'
+        : 'Ingresa un DNI válido de 8 dígitos antes de consultar.',
+    );
   }
 
   protected onControlBlur(event: Event): void {
@@ -426,6 +456,12 @@ export class SaleRegisterComponent {
           'Para emitir una Factura Electrónica (FAC) debes seleccionar un cliente con RUC (Persona Jurídica).',
         );
       }
+    }
+
+    if (this.isBoletaRequiresIdentity()) {
+      errors.push(
+        'Norma SUNAT: toda Boleta de Venta mayor a S/ 700.00 requiere un DNI (8 dígitos) o RUC válido del cliente.',
+      );
     }
 
     if (this.tipoPago() === 'CRE') {

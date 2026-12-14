@@ -1020,3 +1020,141 @@ body {
     box-shadow: none !important;
   }
 }
+
+/* ==========================================================================
+   Micro-interacciones ERP (rápidas, sutiles y respetando movimiento reducido)
+   ========================================================================== */
+@keyframes erpViewFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes erpItemPop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.erp-view-enter {
+  animation: erpViewFadeUp 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.erp-kpi-stagger > * {
+  animation: erpViewFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.erp-kpi-stagger > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+.erp-kpi-stagger > *:nth-child(2) {
+  animation-delay: 45ms;
+}
+.erp-kpi-stagger > *:nth-child(3) {
+  animation-delay: 90ms;
+}
+.erp-kpi-stagger > *:nth-child(4) {
+  animation-delay: 135ms;
+}
+
+.erp-kpi-stagger > *:hover {
+  transform: translateY(-2px);
+}
+
+.erp-status-pop {
+  animation: erpItemPop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Respuesta táctil sutil al presionar botones habilitados */
+button:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+/* Entrada y salida fluida en todos los modales nativos <dialog> */
+dialog {
+  opacity: 0;
+  transform: scale(0.96) translateY(8px);
+  transition:
+    opacity 190ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 210ms allow-discrete,
+    display 210ms allow-discrete;
+}
+
+dialog[open] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+}
+
+dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 190ms ease,
+    overlay 190ms allow-discrete,
+    display 190ms allow-discrete;
+}
+
+dialog[open]::backdrop {
+  opacity: 1;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Entrada fluida en los popovers del encabezado (Alertas y Perfil) */
+[popover] {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transition:
+    opacity 160ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    overlay 180ms allow-discrete,
+    display 180ms allow-discrete;
+}
+
+[popover]:popover-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@starting-style {
+  [popover]:popover-open {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .erp-view-enter,
+  .erp-kpi-stagger > *,
+  .erp-status-pop {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  dialog,
+  dialog::backdrop,
+  [popover],
+  button:not(:disabled):active {
+    transition: none !important;
+    transform: none !important;
+  }
+}

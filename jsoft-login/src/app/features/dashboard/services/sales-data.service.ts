@@ -1,9 +1,13 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { SunatApiService } from './sunat-api.service';
 import {
   CategoryCatalogRecord,
+  CompanyFiscalConfig,
+  CreditDebitNotePayload,
   CustomerRecord,
   DailySeriesPoint,
   DeprecatedTableSummary,
+  DocumentSeriesRecord,
   InstallmentRecord,
   KardexMovement,
   OfferRecord,
@@ -17,6 +21,8 @@ import {
   SalesReceipt,
   SchemaTableSummary,
   StoreBranch,
+  SunatDocumentTypeCode,
+  SunatVoidCommunication,
   SupplierRecord,
   SystemUserRecord,
 } from '../models/sales-schema.model';
@@ -1245,14 +1251,88 @@ export const DEPRECATED_SCHEMA_TABLES: readonly DeprecatedTableSummary[] = [
   },
 ];
 
+const INITIAL_COMPANY_CONFIG: CompanyFiscalConfig = {
+  ruc: '20609481235',
+  razonSocial: 'JSOFT SYSTEM TECNOLOGÍA S.A.C.',
+  nombreComercial: 'JSoft Ventas Perú',
+  direccionFiscal: 'Av. José Pardo 640, Int. 402 — Miraflores',
+  ubigeo: '150122',
+  distrito: 'Miraflores, Lima',
+  igvPorcentaje: 18,
+  entornoSunat: 'BETA',
+  canalEmision: 'PSE',
+  proveedorPse: 'Nubefact / OSE Perú (Demo)',
+  usuarioSol: 'MODDATOS',
+  certificadoVencimiento: '2027-12-31',
+};
+
+const INITIAL_DOCUMENT_SERIES: readonly DocumentSeriesRecord[] = [
+  { idSerie: 'ser-f001', idLocal: 1, localNombre: 'Sede Central Miraflores', tipoDocumento: 'FAC', codigoSunat: '01', serie: 'F001', correlativoActual: 841, estado: 'ACT' },
+  { idSerie: 'ser-b001', idLocal: 1, localNombre: 'Sede Central Miraflores', tipoDocumento: 'BOL', codigoSunat: '03', serie: 'B001', correlativoActual: 2319, estado: 'ACT' },
+  { idSerie: 'ser-fc01', idLocal: 1, localNombre: 'Sede Central Miraflores', tipoDocumento: 'NCR', codigoSunat: '07', serie: 'FC01', correlativoActual: 12, estado: 'ACT' },
+  { idSerie: 'ser-fd01', idLocal: 1, localNombre: 'Sede Central Miraflores', tipoDocumento: 'NDB', codigoSunat: '08', serie: 'FD01', correlativoActual: 3, estado: 'ACT' },
+  { idSerie: 'ser-f002', idLocal: 2, localNombre: 'Tienda MegaPlaza Norte', tipoDocumento: 'FAC', codigoSunat: '01', serie: 'F002', correlativoActual: 514, estado: 'ACT' },
+  { idSerie: 'ser-b002', idLocal: 2, localNombre: 'Tienda MegaPlaza Norte', tipoDocumento: 'BOL', codigoSunat: '03', serie: 'B002', correlativoActual: 1804, estado: 'ACT' },
+  { idSerie: 'ser-fc02', idLocal: 2, localNombre: 'Tienda MegaPlaza Norte', tipoDocumento: 'NCR', codigoSunat: '07', serie: 'FC02', correlativoActual: 5, estado: 'ACT' },
+  { idSerie: 'ser-f003', idLocal: 3, localNombre: 'Sucursal Arequipa Cayma', tipoDocumento: 'FAC', codigoSunat: '01', serie: 'F003', correlativoActual: 192, estado: 'ACT' },
+  { idSerie: 'ser-b003', idLocal: 3, localNombre: 'Sucursal Arequipa Cayma', tipoDocumento: 'BOL', codigoSunat: '03', serie: 'B003', correlativoActual: 100, estado: 'ACT' },
+];
+
+const INITIAL_SUNAT_COMMUNICATIONS: readonly SunatVoidCommunication[] = [
+  {
+    idComunicacion: 'com-2026-001',
+    tipo: 'RA',
+    identificador: 'RA-20261205-001',
+    fechaComunicacion: '2026-12-05',
+    numeroComprobante: 'F001-000834',
+    motivo: 'Error en razón social del cliente antes de envío de mercadería',
+    numeroTicket: '1701829340112',
+    estado: 'ACEPTADO',
+  },
+];
+
+// Genero un hash base64 determinístico de prueba para simular el DigestValue del XML firmado
+function buildMockSunatHash(seed: string): string {
+  let acc = 0;
+  for (let i = 0; i < seed.length; i++) {
+    acc = (acc * 31 + seed.charCodeAt(i)) % 9999991;
+  }
+  const hex = acc.toString(16).padStart(8, '0').toUpperCase();
+  return `JSOFT${hex}UBL21SUNATPE=`;
+}
+
+// Completo los comprobantes iniciales con su estado y metadata SUNAT para la bandeja electrónica
+function enrichInitialReceipts(list: readonly SalesReceipt[]): SalesReceipt[] {
+  return list.map((rec) => {
+    const codigoTipoSunat: SunatDocumentTypeCode =
+      rec.tipoDocumento === 'FAC' ? '01' : rec.tipoDocumento === 'BOL' ? '03' : rec.tipoDocumento === 'NCR' ? '07' : '08';
+    const isPendingDemo = rec.idComprobante === 'comp-2026-0838';
+    return {
+      ...rec,
+      codigoTipoSunat,
+      estadoSunat: isPendingDemo ? 'PENDIENTE' : 'ACEPTADO',
+      codigoRespuestaSunat: isPendingDemo ? '' : '0',
+      mensajeSunat: isPendingDemo
+        ? 'Pendiente de envío a SUNAT/OSE (en cola de transmisión).'
+        : `El comprobante ${rec.numeroComprobante} ha sido aceptado por SUNAT.`,
+      hashCpe: buildMockSunatHash(rec.numeroComprobante),
+    };
+  });
+}
+
 @Injectable({ providedIn: 'root' })
 export class SalesDataService {
+  readonly sunatApi = inject(SunatApiService);
   readonly branches = INITIAL_BRANCHES;
   readonly branchesList = signal<StoreBranch[]>(INITIAL_BRANCHES.map((b) => ({ ...b, estado: 'ACT' })));
   readonly paymentMethods = INITIAL_PAYMENT_METHODS;
   readonly dailySeries = signal<DailySeriesPoint[]>([...DAILY_SERIES]);
   readonly activeSchemaTables = ACTIVE_SCHEMA_TABLES;
   readonly deprecatedSchemaTables = DEPRECATED_SCHEMA_TABLES;
+
+  readonly companyConfig = signal<CompanyFiscalConfig>({ ...INITIAL_COMPANY_CONFIG });
+  readonly documentSeries = signal<DocumentSeriesRecord[]>([...INITIAL_DOCUMENT_SERIES]);
+  readonly sunatCommunications = signal<SunatVoidCommunication[]>([...INITIAL_SUNAT_COMMUNICATIONS]);
 
   readonly selectedLocalId = signal<number | 'all'>('all');
   readonly selectedPeriod = signal<PeriodFilter>('month');
@@ -1262,8 +1342,15 @@ export class SalesDataService {
   readonly offers = signal<OfferRecord[]>([...INITIAL_OFFERS]);
   readonly users = signal<SystemUserRecord[]>([...INITIAL_USERS]);
   readonly categories = signal<CategoryCatalogRecord[]>([...INITIAL_CATEGORIES]);
-  readonly products = signal<ProductInventoryItem[]>(INITIAL_PRODUCTS.map((p) => ({ ...p, estado: 'ACT' })));
-  readonly receipts = signal<SalesReceipt[]>([...INITIAL_RECEIPTS]);
+  readonly products = signal<ProductInventoryItem[]>(
+    INITIAL_PRODUCTS.map((p) => ({
+      ...p,
+      estado: 'ACT',
+      afectacionIgv: '10',
+      codigoUnidadSunat: p.unidadMedida === 'SRV' ? 'ZZ' : 'NIU',
+    })),
+  );
+  readonly receipts = signal<SalesReceipt[]>(enrichInitialReceipts(INITIAL_RECEIPTS));
   readonly installments = signal<InstallmentRecord[]>([...INITIAL_INSTALLMENTS]);
   readonly payments = signal<PaymentTransaction[]>([...INITIAL_PAYMENTS]);
   readonly kardex = signal<KardexMovement[]>([...INITIAL_KARDEX]);
@@ -1556,6 +1643,8 @@ export class SalesDataService {
       ]);
     }
 
+    const codigoTipoSunat: SunatDocumentTypeCode = payload.tipoDocumento === 'FAC' ? '01' : '03';
+    const useRealApi = this.sunatApi.apiOnline();
     const receipt: SalesReceipt = {
       idComprobante,
       tipoDocumento: payload.tipoDocumento,
@@ -1581,9 +1670,22 @@ export class SalesDataService {
       localNombre: branch.descLocal,
       vendedorCodigo: payload.vendedorCodigo || 'ADMIN-01',
       detalles,
+      codigoTipoSunat,
+      estadoSunat: useRealApi ? 'PENDIENTE' : 'ACEPTADO',
+      codigoRespuestaSunat: useRealApi ? '' : '0',
+      mensajeSunat: useRealApi
+        ? 'Firmando XML UBL 2.1 y enviando en vivo a SUNAT BETA vía API .NET…'
+        : `El comprobante ${numeroComprobante} ha sido aceptado por SUNAT (${this.companyConfig().entornoSunat}).`,
+      hashCpe: buildMockSunatHash(numeroComprobante),
     };
 
     this.receipts.update((list) => [receipt, ...list]);
+    this.syncSeriesCorrelative(numeroComprobante);
+
+    // Si la Web API .NET está encendida en localhost:5080, disparo el envío real a SUNAT BETA
+    if (useRealApi) {
+      void this.resendToSunat(receipt.idComprobante);
+    }
 
     // Descuento el stock vendido y preparo las salidas para el kardex
     const soldQtyMap = new Map<string, number>();
@@ -1745,6 +1847,8 @@ export class SalesDataService {
         categoriaHija: record.categoriaHija || 'General',
         marca: record.marca || 'Genérico',
         unidadMedida: record.unidadMedida || 'UND',
+        codigoUnidadSunat: record.codigoUnidadSunat || 'NIU',
+        afectacionIgv: record.afectacionIgv || '10',
         tallaOEspecificacion: record.tallaOEspecificacion || 'Estándar',
         color: record.color || 'Negro',
         precioVenta: Number(record.precioVenta ?? 0),
@@ -1915,5 +2019,338 @@ export class SalesDataService {
 
   deleteCategory(idCategoria: string): void {
     this.categories.update((list) => list.filter((c) => c.idCategoria !== idCategoria));
+  }
+
+  // Con esta función actualizo el correlativo de la serie cuando se emite un nuevo comprobante
+  private syncSeriesCorrelative(numeroComprobante: string): void {
+    const [serie, corrStr] = numeroComprobante.split('-');
+    const corrNum = Number(corrStr);
+    if (!serie || Number.isNaN(corrNum)) return;
+    this.documentSeries.update((list) =>
+      list.map((s) => (s.serie === serie ? { ...s, correlativoActual: Math.max(s.correlativoActual, corrNum) } : s)),
+    );
+  }
+
+  // Guardo los datos fiscales de la empresa emisora (RUC, Ubigeo, entorno SUNAT)
+  saveCompanyConfig(config: CompanyFiscalConfig): void {
+    this.companyConfig.set({ ...config });
+  }
+
+  // Creo o edito una serie tributaria por sucursal
+  saveDocumentSeries(record: Omit<DocumentSeriesRecord, 'idSerie'> & { idSerie?: string }): void {
+    if (record.idSerie) {
+      this.documentSeries.update((list) =>
+        list.map((s) => (s.idSerie === record.idSerie ? { ...s, ...record } : s)),
+      );
+      return;
+    }
+    this.documentSeries.update((list) => [
+      ...list,
+      {
+        ...record,
+        idSerie: `ser-${Date.now()}`,
+      },
+    ]);
+  }
+
+  toggleDocumentSeriesStatus(idSerie: string): void {
+    this.documentSeries.update((list) =>
+      list.map((s) => (s.idSerie === idSerie ? { ...s, estado: s.estado === 'INA' ? 'ACT' : 'INA' } : s)),
+    );
+  }
+
+  // Reenvío un comprobante a SUNAT BETA usando la Web API .NET (si está activa) o simulación local
+  async resendToSunat(idComprobante: string): Promise<SalesReceipt | null> {
+    const target = this.receipts().find((r) => r.idComprobante === idComprobante);
+    if (!target) return null;
+
+    const apiResponse = await this.sunatApi.emitirComprobante(target, this.companyConfig());
+
+    let updated: SalesReceipt | null = null;
+    this.receipts.update((list) =>
+      list.map((rec) => {
+        if (rec.idComprobante !== idComprobante) return rec;
+        if (apiResponse) {
+          updated = {
+            ...rec,
+            estadoSunat: apiResponse.exito ? 'ACEPTADO' : 'RECHAZADO',
+            codigoRespuestaSunat: apiResponse.codigoRespuestaSunat,
+            mensajeSunat: apiResponse.mensajeSunat,
+            hashCpe: apiResponse.codigoHashSunat || rec.hashCpe,
+            urlXmlReal: `${this.sunatApi.apiBaseUrl}${apiResponse.urlDescargaXml}`,
+            urlCdrReal: apiResponse.urlDescargaCdr
+              ? `${this.sunatApi.apiBaseUrl}${apiResponse.urlDescargaCdr}`
+              : undefined,
+            enviadoPorApiReal: true,
+          };
+          return updated;
+        }
+        updated = {
+          ...rec,
+          estadoSunat: 'ACEPTADO',
+          codigoRespuestaSunat: '0',
+          mensajeSunat: `El comprobante ${rec.numeroComprobante} ha sido aceptado por SUNAT (${this.companyConfig().entornoSunat}).`,
+          hashCpe: rec.hashCpe || buildMockSunatHash(rec.numeroComprobante),
+        };
+        return updated;
+      }),
+    );
+    return updated;
+  }
+
+  // Emito una Nota de Crédito (07) o Nota de Débito (08) vinculada a una factura o boleta
+  emitCreditOrDebitNote(payload: CreditDebitNotePayload): SalesReceipt | null {
+    const origin = this.receipts().find((r) => r.idComprobante === payload.idComprobanteOrigen);
+    if (!origin) return null;
+
+    const isCreditNote = payload.tipoNota === 'NCR';
+    const isOriginInvoice = origin.tipoDocumento === 'FAC';
+    const seriePrefix = isOriginInvoice
+      ? isCreditNote
+        ? `FC0${origin.idLocal}`
+        : `FD0${origin.idLocal}`
+      : isCreditNote
+        ? `BC0${origin.idLocal}`
+        : `BD0${origin.idLocal}`;
+
+    // Busco el último correlativo de esa serie de nota
+    const existingSeries = this.documentSeries().find((s) => s.serie === seriePrefix);
+    let maxCorr = existingSeries?.correlativoActual ?? 0;
+    for (const r of this.receipts()) {
+      if (r.numeroComprobante.startsWith(`${seriePrefix}-`)) {
+        const n = Number(r.numeroComprobante.split('-')[1]);
+        if (!Number.isNaN(n) && n > maxCorr) maxCorr = n;
+      }
+    }
+    const numeroNota = `${seriePrefix}-${String(maxCorr + 1).padStart(6, '0')}`;
+
+    const now = new Date();
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const fechaEmision = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    const horaEmision = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+
+    const rawAmount = payload.anularTotal ? origin.importeTotal : Math.max(0.01, Number(payload.montoAjuste) || 0);
+    const importeTotal = Number(rawAmount.toFixed(2));
+    const importeSubTotal = Number((importeTotal / 1.18).toFixed(2));
+    const importeIgv = Number((importeTotal - importeSubTotal).toFixed(2));
+
+    const noteDetails: ReceiptLineItem[] = payload.anularTotal
+      ? origin.detalles.map((d) => ({ ...d }))
+      : [
+          {
+            idProducto: `nota-${Date.now()}`,
+            codigoProducto: isCreditNote ? `NC-${payload.codigoMotivo}` : `ND-${payload.codigoMotivo}`,
+            descProducto: `${payload.descripcionMotivo}: ${payload.sustento.trim() || origin.numeroComprobante}`,
+            cantidad: 1,
+            precioUnitario: importeTotal,
+            porcentajeDescuento: 0,
+            importeDescuento: 0,
+            porcentajeDescuentoProveedor: 0,
+            importeDescuentoProveedor: 0,
+            importeDescuentoTotal: 0,
+            importeFinal: importeTotal,
+          },
+        ];
+
+    const noteReceipt: SalesReceipt = {
+      idComprobante: `nota-${Date.now()}`,
+      tipoDocumento: payload.tipoNota,
+      tipoDocumentoDesc: isCreditNote ? 'Nota de Crédito Electrónica' : 'Nota de Débito Electrónica',
+      numeroComprobante: numeroNota,
+      idCliente: origin.idCliente,
+      clienteNombre: origin.clienteNombre,
+      clienteDocumento: origin.clienteDocumento,
+      tipoPersona: origin.tipoPersona,
+      fechaEmision,
+      horaEmision,
+      periodBucket: 'today',
+      importeSubTotal,
+      importeIgv,
+      importeTotal,
+      idMediPago: origin.idMediPago,
+      medioPagoNombre: origin.medioPagoNombre,
+      tipoPago: 'CON',
+      montoInicial: importeTotal,
+      importePendiente: 0,
+      estado: 'PAG',
+      idLocal: origin.idLocal,
+      localNombre: origin.localNombre,
+      vendedorCodigo: origin.vendedorCodigo,
+      detalles: noteDetails,
+      codigoTipoSunat: isCreditNote ? '07' : '08',
+      estadoSunat: 'ACEPTADO',
+      codigoRespuestaSunat: '0',
+      mensajeSunat: `La ${isCreditNote ? 'Nota de Crédito' : 'Nota de Débito'} ${numeroNota} fue aceptada por SUNAT.`,
+      hashCpe: buildMockSunatHash(numeroNota),
+      comprobanteRefNumero: origin.numeroComprobante,
+      motivoNotaCodigo: payload.codigoMotivo,
+      motivoNotaDesc: `${payload.codigoMotivo} — ${payload.descripcionMotivo}${payload.sustento.trim() ? ` (${payload.sustento.trim()})` : ''}`,
+    };
+
+    // Si es Nota de Crédito por anulación o devolución total, devuelvo stock al almacén y marco el original como anulado
+    if (isCreditNote && payload.anularTotal) {
+      this.receipts.update((list) => [
+        noteReceipt,
+        ...list.map((r) =>
+          r.idComprobante === origin.idComprobante
+            ? {
+                ...r,
+                estado: 'ANU' as const,
+                importePendiente: 0,
+                estadoSunat: 'ANULADO' as const,
+                mensajeSunat: `Anulado mediante Nota de Crédito ${numeroNota}.`,
+              }
+            : r,
+        ),
+      ]);
+
+      const returnMap = new Map<string, number>();
+      for (const d of origin.detalles) {
+        returnMap.set(d.idProducto, (returnMap.get(d.idProducto) ?? 0) + d.cantidad);
+      }
+      const resultingStock = new Map<string, number>();
+      this.products.update((items) =>
+        items.map((p) => {
+          const qty = returnMap.get(p.idProducto);
+          if (!qty) return p;
+          const nextStock = p.stockActual + qty;
+          resultingStock.set(p.idProducto, nextStock);
+          return { ...p, stockActual: nextStock };
+        }),
+      );
+
+      let nextKardexId = (this.kardex()[0]?.idKardex ?? 512) + 1;
+      const productMap = new Map(this.products().map((p) => [p.idProducto, p]));
+      const returnKardex: KardexMovement[] = origin.detalles.map((d) => {
+        const cost = productMap.get(d.idProducto)?.precioCosto ?? 0;
+        return {
+          idKardex: nextKardexId++,
+          idLocal: origin.idLocal,
+          localNombre: origin.localNombre,
+          idProducto: d.idProducto,
+          productoDesc: d.descProducto,
+          tipoKardex: 'E',
+          motivo: `Devolución por Nota de Crédito (${origin.numeroComprobante})`,
+          tipoDocumento: 'NCR',
+          numeroDocumento: numeroNota,
+          fechaMovimiento: `${fechaEmision} ${horaEmision}`,
+          cantidad: d.cantidad,
+          precioCosto: cost,
+          precioTotal: Number((cost * d.cantidad).toFixed(2)),
+          existenciaResultante: resultingStock.get(d.idProducto) ?? 0,
+        };
+      });
+      if (returnKardex.length > 0) {
+        this.kardex.update((entries) => [...returnKardex.reverse(), ...entries]);
+      }
+    } else {
+      this.receipts.update((list) => [noteReceipt, ...list]);
+    }
+
+    this.syncSeriesCorrelative(numeroNota);
+
+    // Si la Web API .NET está conectada, envío la Nota de Crédito/Débito en vivo a SUNAT BETA
+    if (this.sunatApi.apiOnline()) {
+      void this.sunatApi.emitirNota(noteReceipt, origin, this.companyConfig()).then((resp) => {
+        if (!resp) return;
+        this.receipts.update((list) =>
+          list.map((r) =>
+            r.idComprobante === noteReceipt.idComprobante
+              ? {
+                  ...r,
+                  estadoSunat: resp.exito ? 'ACEPTADO' : 'RECHAZADO',
+                  codigoRespuestaSunat: resp.codigoRespuestaSunat,
+                  mensajeSunat: resp.mensajeSunat,
+                  hashCpe: resp.codigoHashSunat || r.hashCpe,
+                  urlXmlReal: `${this.sunatApi.apiBaseUrl}${resp.urlDescargaXml}`,
+                  urlCdrReal: resp.urlDescargaCdr ? `${this.sunatApi.apiBaseUrl}${resp.urlDescargaCdr}` : undefined,
+                  enviadoPorApiReal: true,
+                }
+              : r,
+          ),
+        );
+      });
+    }
+
+    return noteReceipt;
+  }
+
+  // Registro una Comunicación de Baja (RA para facturas) o Resumen Diario de anulación (RC para boletas)
+  submitVoidCommunication(idComprobante: string, motivo: string): SunatVoidCommunication | null {
+    const origin = this.receipts().find((r) => r.idComprobante === idComprobante);
+    if (!origin) return null;
+
+    const now = new Date();
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const dateCompact = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+    const dateIso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    const tipo: 'RA' | 'RC' = origin.tipoDocumento === 'BOL' ? 'RC' : 'RA';
+    const seq = String(this.sunatCommunications().length + 1).padStart(3, '0');
+    const identificador = `${tipo}-${dateCompact}-${seq}`;
+    const numeroTicket = `${Date.now()}`;
+
+    const comm: SunatVoidCommunication = {
+      idComunicacion: `com-${Date.now()}`,
+      tipo,
+      identificador,
+      fechaComunicacion: dateIso,
+      numeroComprobante: origin.numeroComprobante,
+      motivo: motivo.trim() || 'Anulación solicitada por el emisor',
+      numeroTicket,
+      estado: 'ACEPTADO',
+    };
+
+    this.sunatCommunications.update((list) => [comm, ...list]);
+    this.receipts.update((list) =>
+      list.map((r) =>
+        r.idComprobante === idComprobante
+          ? {
+              ...r,
+              estado: 'ANU',
+              importePendiente: 0,
+              estadoSunat: 'ANULADO',
+              ticketBaja: numeroTicket,
+              mensajeSunat: `Dado de baja ante SUNAT con ${identificador} (Ticket ${numeroTicket}).`,
+            }
+          : r,
+      ),
+    );
+
+    // Si la Web API .NET está conectada, envío la baja real (RA para Facturas, RC para Boletas)
+    if (this.sunatApi.apiOnline()) {
+      void this.sunatApi
+        .enviarBaja(origin, motivo, this.sunatCommunications().length, this.companyConfig())
+        .then((resp) => {
+          if (!resp) return;
+          this.sunatCommunications.update((list) =>
+            list.map((c) =>
+              c.idComunicacion === comm.idComunicacion
+                ? {
+                    ...c,
+                    identificador: resp.identificadorBaja || c.identificador,
+                    numeroTicket: resp.numeroTicketSunat || c.numeroTicket,
+                    estado: resp.exito ? 'ACEPTADO' : 'PROCESANDO',
+                  }
+                : c,
+            ),
+          );
+          this.receipts.update((list) =>
+            list.map((r) =>
+              r.idComprobante === idComprobante
+                ? {
+                    ...r,
+                    ticketBaja: resp.numeroTicketSunat || r.ticketBaja,
+                    mensajeSunat: `${resp.mensajeSunat} (Ticket SUNAT: ${resp.numeroTicketSunat})`,
+                    urlXmlReal: `${this.sunatApi.apiBaseUrl}${resp.urlDescargaXml}`,
+                    urlCdrReal: resp.urlDescargaCdr ? `${this.sunatApi.apiBaseUrl}${resp.urlDescargaCdr}` : undefined,
+                    enviadoPorApiReal: true,
+                  }
+                : r,
+            ),
+          );
+        });
+    }
+
+    return comm;
   }
 }

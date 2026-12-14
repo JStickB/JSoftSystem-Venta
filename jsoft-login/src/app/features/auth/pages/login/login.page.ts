@@ -27,11 +27,28 @@ export class LoginPage {
   protected readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
   protected readonly resetDialog = viewChild<ElementRef<HTMLDialogElement>>('resetDialog');
 
+  // Vista activa de la tarjeta dividida: iniciar sesión o crear cuenta
+  protected readonly authMode = signal<'login' | 'register'>('login');
+  protected readonly isLiquidTransitioning = signal(false);
+  protected readonly formContentHidden = signal(false);
+  protected readonly liquidCurtainPath = signal('');
+
+  // Campos de inicio de sesión
   protected readonly email = signal('admin@jsoft.pe');
   protected readonly password = signal('jsoft2026');
   protected readonly rememberMe = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly isSubmitting = signal(false);
+
+  // Campos de creación de cuenta
+  protected readonly registerFullName = signal('');
+  protected readonly registerCompany = signal('');
+  protected readonly registerEmail = signal('');
+  protected readonly registerPassword = signal('');
+  protected readonly showRegisterPassword = signal(false);
+  protected readonly registerError = signal('');
+  protected readonly registerSuccessNotice = signal('');
+
   protected readonly liveAnnouncement = signal('');
   protected readonly resetNotice = signal<string | null>(null);
   protected readonly resetEmail = signal('');
@@ -44,6 +61,7 @@ export class LoginPage {
   private readonly announcedErrors = new WeakSet<HTMLInputElement>();
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private submitTimer: ReturnType<typeof setTimeout> | undefined;
+  private liquidRafId: number | undefined;
   private announcedControl: HTMLInputElement | null = null;
 
   protected readonly schemeOptions: readonly {
@@ -60,7 +78,148 @@ export class LoginPage {
     this.destroyRef.onDestroy(() => {
       if (this.announceTimer) clearTimeout(this.announceTimer);
       if (this.submitTimer) clearTimeout(this.submitTimer);
+      if (this.liquidRafId !== undefined) cancelAnimationFrame(this.liquidRafId);
     });
+  }
+
+  // Con esta función disparo la transición líquida de doble onda senoidal al cambiar entre Login y Crear cuenta
+  protected switchAuthMode(target: 'login' | 'register'): void {
+    if (this.authMode() === target || this.isLiquidTransitioning()) return;
+
+    this.registerError.set('');
+    this.registerSuccessNotice.set('');
+
+    // Si el usuario prefiere movimiento reducido o está en móvil angosto, cambio directo sin barrido horizontal
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const isNarrowScreen = typeof window !== 'undefined' && window.innerWidth < 1024;
+
+    if (prefersReduced || isNarrowScreen) {
+      this.authMode.set(target);
+      this.pageTitle.setTitle(
+        target === 'register' ? 'Crear cuenta | JSoft System' : 'Iniciar sesión | JSoft System',
+      );
+      this.liveAnnouncement.set(
+        target === 'register' ? 'Vista cambiada a Crear cuenta' : 'Vista cambiada a Iniciar sesión',
+      );
+      return;
+    }
+
+    // Genero dos fases aleatorias para que cada transición tenga una curva en "S" orgánica distinta
+    const phaseA = Math.random() * Math.PI * 2;
+    const phaseB = Math.random() * Math.PI * 2;
+    const toRegister = target === 'register';
+    const durationMs = 860;
+    const startTime = performance.now();
+    let swapped = false;
+
+    this.isLiquidTransitioning.set(true);
+    this.formContentHidden.set(true);
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / durationMs);
+      const offsets = this.computeRowOffsets(phaseA + t * 2.1, phaseB - t * 1.6, 24);
+
+      if (t >= 0.48 && !swapped) {
+        swapped = true;
+        this.authMode.set(target);
+        this.pageTitle.setTitle(
+          target === 'register' ? 'Crear cuenta | JSoft System' : 'Iniciar sesión | JSoft System',
+        );
+      }
+
+      this.liquidCurtainPath.set(this.buildLiquidCurtainPath(t, toRegister, offsets));
+
+      if (t >= 0.72 && this.formContentHidden()) {
+        this.formContentHidden.set(false);
+      }
+
+      if (t < 1) {
+        this.liquidRafId = requestAnimationFrame(step);
+      } else {
+        this.liquidRafId = undefined;
+        this.isLiquidTransitioning.set(false);
+        this.formContentHidden.set(false);
+        this.liquidCurtainPath.set('');
+        this.liveAnnouncement.set(
+          target === 'register' ? 'Vista cambiada a Crear cuenta' : 'Vista cambiada a Iniciar sesión',
+        );
+      }
+    };
+
+    this.liquidRafId = requestAnimationFrame(step);
+  }
+
+  // Mezclo dos ondas senoidales (como en la referencia) para que el borde se curve suave como líquido
+  private computeRowOffsets(phaseA: number, phaseB: number, rows: number): number[] {
+    const result: number[] = [];
+    for (let i = 0; i <= rows; i++) {
+      const wave = 0.65 * Math.sin(phaseA + i * 0.62) + 0.35 * Math.sin(phaseB + i * 1.45);
+      result.push(wave);
+    }
+    return result;
+  }
+
+  // Construyo el path SVG de la cortina líquida según el avance (0..1) y la dirección del barrido
+  private buildLiquidCurtainPath(t: number, toRegister: boolean, offsets: number[]): string {
+    const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+    const rows = offsets.length - 1;
+
+    let leftBase = 0;
+    let rightBase = 100;
+    let leftAmp = 0;
+    let rightAmp = 0;
+
+    if (toRegister) {
+      // El panel azul arranca en la derecha (50..100), barre hacia la izquierda (0..100) y termina en la izquierda (0..50)
+      if (t <= 0.5) {
+        const p = ease(t / 0.5);
+        leftBase = 50 - p * 64;
+        rightBase = 100;
+        leftAmp = Math.sin(p * Math.PI) * 11 + 2.5;
+      } else {
+        const p = ease((t - 0.5) / 0.5);
+        leftBase = 0;
+        rightBase = 114 - p * 64;
+        rightAmp = Math.sin(p * Math.PI) * 11 + (1 - p) * 2.5;
+      }
+    } else {
+      // El panel azul arranca en la izquierda (0..50), barre hacia la derecha (0..100) y vuelve a la derecha (50..100)
+      if (t <= 0.5) {
+        const p = ease(t / 0.5);
+        leftBase = 0;
+        rightBase = 50 + p * 64;
+        rightAmp = Math.sin(p * Math.PI) * 11 + 2.5;
+      } else {
+        const p = ease((t - 0.5) / 0.5);
+        leftBase = -14 + p * 64;
+        rightBase = 100;
+        leftAmp = Math.sin(p * Math.PI) * 11 + (1 - p) * 2.5;
+      }
+    }
+
+    const clampX = (x: number) => Math.max(0, Math.min(100, Number(x.toFixed(2))));
+    const leftPts: [number, number][] = [];
+    const rightPts: [number, number][] = [];
+
+    for (let i = 0; i <= rows; i++) {
+      const y = Number(((i / rows) * 100).toFixed(2));
+      const lx = clampX(leftBase + offsets[i] * leftAmp);
+      const rx = clampX(rightBase + offsets[i] * rightAmp);
+      leftPts.push([lx, y]);
+      rightPts.push([rx, y]);
+    }
+
+    const parts: string[] = [`M ${leftPts[0][0]} ${leftPts[0][1]}`];
+    for (let i = 1; i < leftPts.length; i++) {
+      parts.push(`L ${leftPts[i][0]} ${leftPts[i][1]}`);
+    }
+    for (let i = rightPts.length - 1; i >= 0; i--) {
+      parts.push(`L ${rightPts[i][0]} ${rightPts[i][1]}`);
+    }
+    parts.push('Z');
+    return parts.join(' ');
   }
 
   protected selectTheme(themeId: ThemeId): void {
@@ -73,6 +232,47 @@ export class LoginPage {
 
   protected togglePasswordVisibility(): void {
     this.showPassword.update((visible) => !visible);
+  }
+
+  protected toggleRegisterPasswordVisibility(): void {
+    this.showRegisterPassword.update((visible) => !visible);
+  }
+
+  // Valido y proceso la creación de cuenta demo; si todo está bien la dejo lista para entrar
+  protected onRegisterSubmit(event: SubmitEvent): void {
+    event.preventDefault();
+    const fullName = this.registerFullName().trim();
+    const company = this.registerCompany().trim();
+    const mail = this.registerEmail().trim();
+    const pass = this.registerPassword();
+
+    if (fullName.length < 3) {
+      this.registerError.set('Ingresa tu nombre completo (mínimo 3 caracteres).');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      this.registerError.set('Ingresa un correo corporativo válido.');
+      return;
+    }
+    if (pass.length < 8) {
+      this.registerError.set('La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+
+    this.registerError.set('');
+    this.email.set(mail);
+    this.password.set(pass);
+    this.registerSuccessNotice.set(
+      `¡Cuenta creada para ${fullName}${company ? ` (${company})` : ''}! Ya puedes iniciar sesión.`,
+    );
+    this.liveAnnouncement.set(`Cuenta creada para ${fullName}.`);
+
+    // Tras un breve momento, regreso automáticamente al formulario de acceso con el correo precargado
+    setTimeout(() => {
+      if (this.authMode() === 'register') {
+        this.switchAuthMode('login');
+      }
+    }, 1100);
   }
 
   // Solo revalido mientras escribe si el campo ya perdió el foco o ya tenía error

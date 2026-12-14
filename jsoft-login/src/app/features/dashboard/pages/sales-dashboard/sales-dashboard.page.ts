@@ -18,11 +18,15 @@ import { ReceiptDetailDialogComponent } from '../../components/receipt-detail-di
 import { SaleRegisterComponent } from '../../components/sale-register/sale-register.component';
 import { SalesChartCardComponent } from '../../components/sales-chart-card.component';
 import {
+  CompanyFiscalConfig,
   DashboardSectionId,
   DocumentTypeCode,
+  IgvAffectationCode,
   PaymentTermCode,
   PeriodFilter,
   SalesReceipt,
+  SunatDocumentTypeCode,
+  SunatStatusCode,
 } from '../../models/sales-schema.model';
 import { SalesDataService } from '../../services/sales-data.service';
 
@@ -68,6 +72,8 @@ export class SalesDashboardPage {
   private readonly profilePopoverRef = viewChild<ElementRef<HTMLElement>>('profilePopover');
   private readonly alertsPopoverRef = viewChild<ElementRef<HTMLElement>>('alertsPopover');
   private readonly profileDialogRef = viewChild<ElementRef<HTMLDialogElement>>('profileDialog');
+  private readonly noteDialogRef = viewChild<ElementRef<HTMLDialogElement>>('noteDialog');
+  private readonly voidDialogRef = viewChild<ElementRef<HTMLDialogElement>>('voidDialog');
 
   protected readonly activeSection = signal<DashboardSectionId>('overview');
   protected readonly preselectedProductForSale = signal<string | null>(null);
@@ -80,8 +86,43 @@ export class SalesDashboardPage {
   protected readonly searchQuery = signal('');
   protected readonly docFilter = signal<DocumentTypeCode | 'ALL'>('ALL');
   protected readonly termFilter = signal<PaymentTermCode | 'ALL'>('ALL');
+  protected readonly sunatStatusFilter = signal<SunatStatusCode | 'ALL'>('ALL');
   protected readonly sortColumn = signal<'numero' | 'cliente' | 'total' | 'pendiente'>('numero');
   protected readonly sortDirection = signal<'ascending' | 'descending'>('descending');
+
+  // Estado del modal para emitir Notas de Crédito (07) o Notas de Débito (08)
+  protected readonly noteOriginReceipt = signal<SalesReceipt | null>(null);
+  protected readonly noteType = signal<'NCR' | 'NDB'>('NCR');
+  protected readonly noteReasonCode = signal('01');
+  protected readonly noteSustento = signal('');
+  protected readonly noteAmount = signal<number>(0);
+  protected readonly noteFullVoid = signal(true);
+
+  // Motivos oficiales SUNAT: Catálogo 09 (Notas de Crédito) y Catálogo 10 (Notas de Débito)
+  protected readonly creditNoteReasons = [
+    { code: '01', label: '01 — Anulación de la operación' },
+    { code: '02', label: '02 — Anulación por error en el RUC' },
+    { code: '04', label: '04 — Descuento global' },
+    { code: '06', label: '06 — Devolución total' },
+    { code: '07', label: '07 — Devolución por ítem' },
+  ] as const;
+
+  protected readonly debitNoteReasons = [
+    { code: '01', label: '01 — Intereses por mora' },
+    { code: '02', label: '02 — Aumento en el valor' },
+    { code: '03', label: '03 — Penalidades / otros conceptos' },
+  ] as const;
+
+  // Estado del modal para Comunicación de Baja (RA) o Resumen Diario de anulación (RC)
+  protected readonly voidOriginReceipt = signal<SalesReceipt | null>(null);
+  protected readonly voidReason = signal('');
+
+  // Borrador editable de configuración fiscal de la empresa y nueva serie
+  protected readonly fiscalDraft = signal<CompanyFiscalConfig>({ ...this.salesData.companyConfig() });
+  protected readonly fiscalSavedNotice = signal('');
+  protected readonly newSeriesLocalId = signal<number>(1);
+  protected readonly newSeriesType = signal<DocumentTypeCode>('FAC');
+  protected readonly newSeriesCode = signal('');
 
   // Medio de pago que uso al cobrar una cuota
   protected readonly selectedPayMethodId = signal<number>(1);
@@ -90,7 +131,7 @@ export class SalesDashboardPage {
   protected readonly schemaDomainFilter = signal<string>('ALL');
 
   // Pestaña activa en locales y catálogos
-  protected readonly settingsTab = signal<'branches' | 'categories' | 'payments'>('branches');
+  protected readonly settingsTab = signal<'branches' | 'categories' | 'payments' | 'fiscal'>('branches');
 
   protected readonly navGroups: readonly NavGroup[] = [
     {
@@ -317,6 +358,33 @@ export class SalesDashboardPage {
     { key: 'codigoProducto', label: 'Código SKU', type: 'text', required: true, placeholder: 'Ej. LAP-LEN-T14', section: '1. Identificación y clasificación' },
     { key: 'codigoExterno', label: 'Código externo', type: 'text', placeholder: 'Ej. LEN-E14G6', section: '1. Identificación y clasificación' },
     { key: 'unidadMedida', label: 'Unidad de medida', type: 'text', required: true, defaultValue: 'UND', section: '1. Identificación y clasificación' },
+    {
+      key: 'codigoUnidadSunat',
+      label: 'Unidad SUNAT (Cat. 03)',
+      type: 'select',
+      required: true,
+      defaultValue: 'NIU',
+      section: '1. Identificación y clasificación',
+      options: [
+        { value: 'NIU', label: 'NIU — Unidad (bienes)' },
+        { value: 'ZZ', label: 'ZZ — Servicio' },
+        { value: 'BX', label: 'BX — Caja' },
+        { value: 'KGM', label: 'KGM — Kilogramo' },
+      ],
+    },
+    {
+      key: 'afectacionIgv',
+      label: 'Afectación IGV (Cat. 07)',
+      type: 'select',
+      required: true,
+      defaultValue: '10',
+      section: '1. Identificación y clasificación',
+      options: [
+        { value: '10', label: '10 — Gravado (IGV 18%)' },
+        { value: '20', label: '20 — Exonerado (0%)' },
+        { value: '30', label: '30 — Inafecto (0%)' },
+      ],
+    },
     { key: 'descProducto', label: 'Nombre del producto', type: 'text', required: true, placeholder: 'Descripción comercial', section: '1. Identificación y clasificación', colSpan: 2 },
     { key: 'categoriaPadre', label: 'Categoría', type: 'text', required: true, defaultValue: 'Tecnología', section: '1. Identificación y clasificación' },
     { key: 'marca', label: 'Marca', type: 'text', required: true, placeholder: 'Lenovo, Dell, Epson…', section: '1. Identificación y clasificación' },
@@ -611,23 +679,25 @@ export class SalesDashboardPage {
     }
   });
 
-  // Filtro los comprobantes por texto, documento o pago y los ordeno según la columna activa
+  // Filtro los comprobantes por texto, documento, pago o estado SUNAT y los ordeno según la columna activa
   protected readonly sortedReceipts = computed(() => {
     const query = this.searchQuery().trim().toLowerCase();
     const doc = this.docFilter();
     const term = this.termFilter();
+    const sunatStatus = this.sunatStatusFilter();
     const col = this.sortColumn();
     const dir = this.sortDirection() === 'ascending' ? 1 : -1;
 
     const list = this.salesData.filteredReceipts().filter((rec) => {
       const matchDoc = doc === 'ALL' || rec.tipoDocumento === doc;
       const matchTerm = term === 'ALL' || rec.tipoPago === term;
+      const matchSunat = sunatStatus === 'ALL' || (rec.estadoSunat ?? 'ACEPTADO') === sunatStatus;
       const matchQuery =
         !query ||
         rec.numeroComprobante.toLowerCase().includes(query) ||
         rec.clienteNombre.toLowerCase().includes(query) ||
         rec.clienteDocumento.toLowerCase().includes(query);
-      return matchDoc && matchTerm && matchQuery;
+      return matchDoc && matchTerm && matchSunat && matchQuery;
     });
 
     return [...list].sort((a, b) => {
@@ -698,6 +768,8 @@ export class SalesDashboardPage {
         marca: p.marca,
         marcaSub: `${p.marca} · ${p.categoriaHija}`,
         unidadMedida: p.unidadMedida,
+        codigoUnidadSunat: p.codigoUnidadSunat ?? 'NIU',
+        afectacionIgv: p.afectacionIgv ?? '10',
         precioCosto: p.precioCosto,
         precioVenta: p.precioVenta,
         precioVentaFmt: `S/ ${p.precioVenta.toFixed(2)}`,
@@ -871,6 +943,8 @@ export class SalesDashboardPage {
       categoriaPadre: ev.values['categoriaPadre'] || 'Tecnología',
       marca: ev.values['marca'] || 'Genérico',
       unidadMedida: ev.values['unidadMedida'] || 'UND',
+      codigoUnidadSunat: ev.values['codigoUnidadSunat'] || 'NIU',
+      afectacionIgv: (ev.values['afectacionIgv'] as IgvAffectationCode) || '10',
       precioCosto: Number(ev.values['precioCosto'] || 0),
       precioVenta: Number(ev.values['precioVenta'] || 0),
       stockActual: Number(ev.values['stockActual'] || 0),
@@ -1054,6 +1128,160 @@ export class SalesDashboardPage {
   protected openReceiptDetail(receipt: SalesReceipt): void {
     this.selectedReceipt.set(receipt);
     setTimeout(() => this.receiptDialog()?.open(), 0);
+  }
+
+  protected readonly sendingSunatId = signal<string | null>(null);
+
+  // Reenvío un comprobante pendiente a SUNAT (vía Web API .NET si está activa) y aviso del resultado
+  protected async resendReceiptToSunat(rec: SalesReceipt): Promise<void> {
+    if (this.sendingSunatId()) return;
+    this.sendingSunatId.set(rec.idComprobante);
+    try {
+      const updated = await this.salesData.resendToSunat(rec.idComprobante);
+      if (updated) {
+        this.liveAnnouncement.set(
+          `Comprobante ${updated.numeroComprobante}: ${updated.estadoSunat} (${updated.mensajeSunat ?? ''}).`,
+        );
+      }
+    } finally {
+      this.sendingSunatId.set(null);
+    }
+  }
+
+  // Abro el modal para emitir Nota de Crédito o Nota de Débito sobre una factura o boleta
+  protected openNoteDialog(rec: SalesReceipt, type: 'NCR' | 'NDB' = 'NCR'): void {
+    this.noteOriginReceipt.set(rec);
+    this.noteType.set(type);
+    this.noteReasonCode.set('01');
+    this.noteSustento.set('');
+    this.noteFullVoid.set(type === 'NCR');
+    this.noteAmount.set(type === 'NCR' ? rec.importeTotal : Number((rec.importeTotal * 0.05).toFixed(2)));
+    setTimeout(() => {
+      const dlg = this.noteDialogRef()?.nativeElement;
+      if (dlg && !dlg.open) dlg.showModal();
+    }, 0);
+  }
+
+  protected onNoteTypeChange(type: 'NCR' | 'NDB'): void {
+    this.noteType.set(type);
+    this.noteReasonCode.set('01');
+    const origin = this.noteOriginReceipt();
+    if (type === 'NCR') {
+      this.noteFullVoid.set(true);
+      this.noteAmount.set(origin?.importeTotal ?? 0);
+    } else {
+      this.noteFullVoid.set(false);
+      this.noteAmount.set(Number(((origin?.importeTotal ?? 100) * 0.05).toFixed(2)));
+    }
+  }
+
+  protected closeNoteDialog(): void {
+    const dlg = this.noteDialogRef()?.nativeElement;
+    if (dlg?.open) dlg.close();
+    this.noteOriginReceipt.set(null);
+  }
+
+  protected submitCreditOrDebitNote(event: Event): void {
+    event.preventDefault();
+    const origin = this.noteOriginReceipt();
+    if (!origin) return;
+
+    const reasons = this.noteType() === 'NCR' ? this.creditNoteReasons : this.debitNoteReasons;
+    const found = reasons.find((r) => r.code === this.noteReasonCode());
+    const desc = found ? found.label.replace(/^\d+\s—\s/, '') : 'Ajuste de comprobante';
+
+    const note = this.salesData.emitCreditOrDebitNote({
+      idComprobanteOrigen: origin.idComprobante,
+      tipoNota: this.noteType(),
+      codigoMotivo: this.noteReasonCode(),
+      descripcionMotivo: desc,
+      sustento: this.noteSustento(),
+      montoAjuste: Number(this.noteAmount()) || 0,
+      anularTotal: this.noteType() === 'NCR' && this.noteFullVoid(),
+    });
+
+    this.closeNoteDialog();
+    if (note) {
+      this.liveAnnouncement.set(`${note.tipoDocumentoDesc} ${note.numeroComprobante} emitida y aceptada por SUNAT.`);
+      this.openReceiptDetail(note);
+    }
+  }
+
+  // Abro el modal para enviar Comunicación de Baja (RA) o Resumen Diario (RC) a SUNAT
+  protected openVoidDialog(rec: SalesReceipt): void {
+    this.voidOriginReceipt.set(rec);
+    this.voidReason.set('');
+    setTimeout(() => {
+      const dlg = this.voidDialogRef()?.nativeElement;
+      if (dlg && !dlg.open) dlg.showModal();
+    }, 0);
+  }
+
+  protected closeVoidDialog(): void {
+    const dlg = this.voidDialogRef()?.nativeElement;
+    if (dlg?.open) dlg.close();
+    this.voidOriginReceipt.set(null);
+  }
+
+  protected submitVoidCommunication(event: Event): void {
+    event.preventDefault();
+    const origin = this.voidOriginReceipt();
+    if (!origin) return;
+
+    const comm = this.salesData.submitVoidCommunication(origin.idComprobante, this.voidReason());
+    this.closeVoidDialog();
+    if (comm) {
+      this.liveAnnouncement.set(`Comprobante ${comm.numeroComprobante} dado de baja (${comm.identificador}).`);
+    }
+  }
+
+  // Actualizo un campo del borrador de configuración fiscal del emisor
+  protected updateFiscalField<K extends keyof CompanyFiscalConfig>(key: K, value: CompanyFiscalConfig[K]): void {
+    this.fiscalDraft.update((prev) => ({ ...prev, [key]: value }));
+    this.fiscalSavedNotice.set('');
+  }
+
+  protected saveFiscalConfig(event: Event): void {
+    event.preventDefault();
+    this.salesData.saveCompanyConfig(this.fiscalDraft());
+    this.fiscalSavedNotice.set('Configuración fiscal y parámetros SUNAT guardados correctamente.');
+    this.liveAnnouncement.set('Configuración fiscal actualizada.');
+  }
+
+  protected addDocumentSeries(event: Event): void {
+    event.preventDefault();
+    const rawCode = this.newSeriesCode().trim().toUpperCase();
+    if (!/^[FB][A-Z0-9]{3}$/.test(rawCode)) {
+      this.fiscalSavedNotice.set('La serie debe tener 4 caracteres y empezar con F (Factura/Nota) o B (Boleta/Nota).');
+      return;
+    }
+    const branch = this.salesData.branchesList().find((b) => b.idLocal === Number(this.newSeriesLocalId())) ?? this.salesData.branches[0];
+    const tipo = this.newSeriesType();
+    const codigoSunat: SunatDocumentTypeCode = tipo === 'FAC' ? '01' : tipo === 'BOL' ? '03' : tipo === 'NCR' ? '07' : '08';
+    this.salesData.saveDocumentSeries({
+      idLocal: branch.idLocal,
+      localNombre: branch.descLocal,
+      tipoDocumento: tipo,
+      codigoSunat,
+      serie: rawCode,
+      correlativoActual: 0,
+      estado: 'ACT',
+    });
+    this.newSeriesCode.set('');
+    this.fiscalSavedNotice.set(`Serie ${rawCode} agregada para ${branch.descLocal}.`);
+  }
+
+  protected sunatStatusBadge(status?: SunatStatusCode): string {
+    switch (status) {
+      case 'PENDIENTE':
+      case 'OBSERVADO':
+        return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30';
+      case 'RECHAZADO':
+      case 'ANULADO':
+        return 'bg-error-bg text-error border border-error/30';
+      default:
+        return 'bg-success-bg text-success border border-success/25';
+    }
   }
 
   protected payInstallment(idCuota: string): void {

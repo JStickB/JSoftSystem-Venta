@@ -54,13 +54,13 @@ interface FieldSectionGroup {
   selector: 'app-master-crud',
   imports: [FormsModule],
   template: `
-    <div class="space-y-4">
+    <div class="erp-view-enter space-y-4">
       <div class="visually-hidden" aria-live="polite" aria-atomic="true">
         {{ liveStatus() }}
       </div>
 
       @if (viewMode() === 'form' && useFullPageForm()) {
-        <div class="space-y-4">
+        <div class="erp-view-enter space-y-4">
           <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="space-y-1 min-w-0">
               <button
