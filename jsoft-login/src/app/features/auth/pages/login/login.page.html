@@ -248,7 +248,7 @@
                   [disabled]="isSubmitting()"
                   class="touch-target w-full rounded-xl bg-brand text-brand-ink font-semibold text-base px-5 py-3.5 shadow-md hover:bg-brand-hover disabled:opacity-70 transition-colors cursor-pointer"
                 >
-                  {{ isSubmitting() ? 'Verificando acceso…' : 'Iniciar sesión' }}
+                  {{ isSubmitting() ? 'Conectando con el servidor… (puede tardar unos segundos)' : 'Iniciar sesión' }}
                 </button>
               </form>
 
@@ -504,7 +504,7 @@
               </li>
               <li class="flex items-center gap-2">
                 <span class="h-5 w-5 rounded-full bg-emerald-400/25 text-emerald-200 flex items-center justify-center text-xs">✓</span>
-                <span>Acceso rápido conectado a tu servidor en Azure SQL</span>
+                <span>Acceso centralizado con datos actualizados en tiempo real</span>
               </li>
             </ul>
 
@@ -553,8 +553,8 @@
             </div>
           </fieldset>
 
-          <p class="text-[11px] text-white/75 leading-relaxed">
-            Autenticación segura con <strong class="text-white">Cookies HttpOnly</strong> y <strong class="text-white">BCrypt</strong> sobre Web API .NET 11 + Azure SQL Server.
+          <p class="text-xs sm:text-[13px] text-white/95 leading-relaxed rounded-xl bg-black/25 border border-white/20 px-3.5 py-2.5">
+            <strong class="text-white font-semibold">Aviso:</strong> El primer acceso tras un periodo de inactividad puede tardar unos segundos mientras inicia el servidor. Si falla la conexión, espera un momento y vuelve a intentarlo.
           </p>
         </div>
       </aside>
