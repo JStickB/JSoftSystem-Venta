@@ -102,8 +102,13 @@
             @for (s of pagedSuppliers(); track s.idProveedor) {
               <tr class="hover:bg-surface-muted/50 transition-colors">
                 <td class="px-5 py-3.5">
-                  <p class="font-semibold text-ink">{{ s.razonSocial }}</p>
-                  <p class="text-xs text-ink-muted tabular-nums">{{ s.codigoProveedor }}</p>
+                  <div class="flex items-center gap-3 min-w-0">
+                    <app-avatar-iniciales [texto]="s.razonSocial" />
+                    <div class="min-w-0">
+                      <p class="font-semibold text-ink truncate max-w-64">{{ s.razonSocial }}</p>
+                      <p class="text-xs text-ink-muted tabular-nums">{{ s.codigoProveedor }}</p>
+                    </div>
+                  </div>
                 </td>
                 <td class="px-4 py-3.5 tabular-nums whitespace-nowrap">
                   <p class="font-medium text-ink">{{ s.ruc }}</p>
@@ -126,28 +131,15 @@
                   </span>
                 </td>
                 <td class="px-5 py-3.5 text-end whitespace-nowrap">
-                  <div class="inline-flex items-center gap-1.5">
-                    <a
-                      [routerLink]="['/proveedores/editar', s.idProveedor]"
-                      class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors"
-                    >
-                      Editar
-                    </a>
-                    <button
-                      type="button"
-                      (click)="toggleStatus(s)"
-                      class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
-                    >
-                      {{ s.estado === 'ACT' ? 'Inactivar' : 'Activar' }}
-                    </button>
-                    <button
-                      type="button"
-                      (click)="confirmDelete(s)"
-                      class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
+                  <app-acciones-tabla
+                    [nombreRegistro]="s.razonSocial"
+                    [estaActivo]="s.estado === 'ACT'"
+                    [mostrarVerDetalle]="true"
+                    [rutaEditar]="['/proveedores/editar', s.idProveedor]"
+                    (alVerDetalle)="verDetalle(s)"
+                    (alAlternarEstado)="toggleStatus(s)"
+                    (alEliminar)="confirmDelete(s)"
+                  />
                 </td>
               </tr>
             }
@@ -192,4 +184,14 @@
   [mensaje]="pendingDelete() ? '¿Confirmas que deseas eliminar al proveedor ' + pendingDelete()!.razonSocial + ' (' + pendingDelete()!.ruc + ')?' : ''"
   (confirmar)="executeDelete()"
   (cancelar)="pendingDelete.set(null)"
+/>
+
+<app-dialogo-detalle
+  titulo="Detalle del proveedor"
+  [nombrePrincipal]="registroDetalle()?.razonSocial ?? ''"
+  [codigoSecundario]="registroDetalle()?.codigoProveedor ?? ''"
+  [estaActivo]="(registroDetalle()?.estado ?? 'ACT') === 'ACT'"
+  [campos]="camposDetalle()"
+  [rutaEditar]="registroDetalle() ? ['/proveedores/editar', registroDetalle()!.idProveedor] : null"
+  (alCerrar)="registroDetalle.set(null)"
 />

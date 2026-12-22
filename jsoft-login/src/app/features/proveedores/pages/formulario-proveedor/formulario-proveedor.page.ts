@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PieAuditoriaComponent } from '../../../../shared/components/pie-auditoria/pie-auditoria.component';
 import { ConfiguracionService, OpcionUbigeo } from '../../../configuracion/services/configuracion.service';
 import { ProveedoresService } from '../../services/proveedores.service';
 
@@ -43,7 +44,7 @@ const FORMULARIO_VACIO: ProveedorFormModel = {
 // Página dedicada de creación y edición de proveedores (/proveedores/nuevo y /proveedores/editar/:id)
 @Component({
   selector: 'app-formulario-proveedor-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PieAuditoriaComponent],
   templateUrl: './formulario-proveedor.page.html',
 })
 export class FormularioProveedorPage {

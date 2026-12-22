@@ -3,26 +3,52 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { AccionesTablaComponent } from '../../../../shared/components/acciones-tabla/acciones-tabla.component';
+import { AvatarInicialesComponent } from '../../../../shared/components/avatar-iniciales/avatar-iniciales.component';
 import { DialogoConfirmarComponent } from '../../../../shared/components/dialogo-confirmar/dialogo-confirmar.component';
+import {
+  CampoDetalleRegistro,
+  DialogoDetalleComponent,
+} from '../../../../shared/components/dialogo-detalle/dialogo-detalle.component';
 import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { OfferRecord } from '../../models/oferta.model';
 import { OfertasService } from '../../services/ofertas.service';
 
-// Página de listado del módulo Ofertas y Descuentos: solo filtros, tabla paginada, estado y eliminación
+// Página de listado del módulo Ofertas y Descuentos: solo filtros, tabla paginada, vista de detalle, estado y eliminación
 @Component({
   selector: 'app-lista-ofertas-page',
-  imports: [FormsModule, RouterLink, PaginadorComponent, DialogoConfirmarComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    AccionesTablaComponent,
+    AvatarInicialesComponent,
+    PaginadorComponent,
+    DialogoConfirmarComponent,
+    DialogoDetalleComponent,
+  ],
   templateUrl: './lista-ofertas.page.html',
 })
 export class ListaOfertasPage {
   private readonly ofertasService = inject(OfertasService);
   private readonly notificacion = inject(NotificacionService);
   private readonly deleteDialogRef = viewChild(DialogoConfirmarComponent);
+  private readonly detailDialogRef = viewChild(DialogoDetalleComponent);
 
   readonly pageSize = 10;
 
   protected readonly offers = signal<OfferRecord[]>([]);
   protected readonly pendingDelete = signal<OfferRecord | null>(null);
+  protected readonly registroDetalle = signal<OfferRecord | null>(null);
+  protected readonly camposDetalle = computed<CampoDetalleRegistro[]>(() => {
+    const o = this.registroDetalle();
+    if (!o) return [];
+    return [
+      { etiqueta: 'Producto aplicable', valor: `${o.productoNombre} (${o.productoCodigo})` },
+      { etiqueta: 'Descuento', valor: `-${o.porcentajeDescuento}%` },
+      { etiqueta: 'Cantidad mínima', valor: `${o.cantidadMinima} unidad(es)` },
+      { etiqueta: 'Vigencia', valor: `${o.fechaInicio} → ${o.fechaFin}` },
+    ];
+  });
   protected readonly liveAnnouncement = signal('');
 
   protected readonly searchQuery = signal('');
@@ -115,6 +141,11 @@ export class ListaOfertasPage {
     } catch (err) {
       this.notificacion.mostrarError(extractApiError(err, 'No se pudo actualizar el estado de la oferta.'));
     }
+  }
+
+  protected verDetalle(o: OfferRecord): void {
+    this.registroDetalle.set(o);
+    setTimeout(() => this.detailDialogRef()?.abrir(), 0);
   }
 
   protected confirmDelete(o: OfferRecord): void {

@@ -101,8 +101,13 @@
             @for (o of pagedOffers(); track o.idOferta) {
               <tr class="hover:bg-surface-muted/50 transition-colors">
                 <td class="px-5 py-3.5">
-                  <p class="font-semibold text-ink">{{ o.nombreOferta }}</p>
-                  <p class="text-xs text-ink-muted tabular-nums">{{ o.codigoOferta }}</p>
+                  <div class="flex items-center gap-3 min-w-0">
+                    <app-avatar-iniciales [texto]="o.nombreOferta" />
+                    <div class="min-w-0">
+                      <p class="font-semibold text-ink truncate max-w-64">{{ o.nombreOferta }}</p>
+                      <p class="text-xs text-ink-muted tabular-nums">{{ o.codigoOferta }}</p>
+                    </div>
+                  </div>
                 </td>
                 <td class="px-4 py-3.5">
                   <p class="text-ink">{{ o.productoNombre }}</p>
@@ -126,28 +131,15 @@
                   </span>
                 </td>
                 <td class="px-5 py-3.5 text-end whitespace-nowrap">
-                  <div class="inline-flex items-center gap-1.5">
-                    <a
-                      [routerLink]="['/ofertas/editar', o.idOferta]"
-                      class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors"
-                    >
-                      Editar
-                    </a>
-                    <button
-                      type="button"
-                      (click)="toggleStatus(o)"
-                      class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
-                    >
-                      {{ o.estado === 'ACT' ? 'Inactivar' : 'Activar' }}
-                    </button>
-                    <button
-                      type="button"
-                      (click)="confirmDelete(o)"
-                      class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
+                  <app-acciones-tabla
+                    [nombreRegistro]="o.nombreOferta"
+                    [estaActivo]="o.estado === 'ACT'"
+                    [mostrarVerDetalle]="true"
+                    [rutaEditar]="['/ofertas/editar', o.idOferta]"
+                    (alVerDetalle)="verDetalle(o)"
+                    (alAlternarEstado)="toggleStatus(o)"
+                    (alEliminar)="confirmDelete(o)"
+                  />
                 </td>
               </tr>
             }
@@ -192,4 +184,14 @@
   [mensaje]="pendingDelete() ? '¿Confirmas que deseas eliminar la campaña ' + pendingDelete()!.nombreOferta + '?' : ''"
   (confirmar)="executeDelete()"
   (cancelar)="pendingDelete.set(null)"
+/>
+
+<app-dialogo-detalle
+  titulo="Detalle de la oferta"
+  [nombrePrincipal]="registroDetalle()?.nombreOferta ?? ''"
+  [codigoSecundario]="registroDetalle()?.codigoOferta ?? ''"
+  [estaActivo]="(registroDetalle()?.estado ?? 'ACT') === 'ACT'"
+  [campos]="camposDetalle()"
+  [rutaEditar]="registroDetalle() ? ['/ofertas/editar', registroDetalle()!.idOferta] : null"
+  (alCerrar)="registroDetalle.set(null)"
 />

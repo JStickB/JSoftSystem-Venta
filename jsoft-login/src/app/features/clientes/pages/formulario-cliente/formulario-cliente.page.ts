@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PieAuditoriaComponent } from '../../../../shared/components/pie-auditoria/pie-auditoria.component';
 import { ConfiguracionService, OpcionUbigeo } from '../../../configuracion/services/configuracion.service';
 import { ClientesService } from '../../services/clientes.service';
 
@@ -51,7 +52,7 @@ const FORMULARIO_VACIO: ClienteFormModel = {
 // Página dedicada de creación y edición de clientes (/clientes/nuevo y /clientes/editar/:id)
 @Component({
   selector: 'app-formulario-cliente-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PieAuditoriaComponent],
   templateUrl: './formulario-cliente.page.html',
 })
 export class FormularioClientePage {

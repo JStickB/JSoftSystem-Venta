@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PieAuditoriaComponent } from '../../../../shared/components/pie-auditoria/pie-auditoria.component';
 import { StoreBranch } from '../../../configuracion/models/configuracion.model';
 import { ConfiguracionService, OpcionUbigeo } from '../../../configuracion/services/configuracion.service';
 import { OpcionPerfilRbac, UsuariosService } from '../../services/usuarios.service';
@@ -48,7 +49,7 @@ const FORMULARIO_VACIO: UsuarioFormModel = {
 // Página dedicada de creación y edición de usuarios (/usuarios/nuevo y /usuarios/editar/:id)
 @Component({
   selector: 'app-formulario-usuario-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PieAuditoriaComponent],
   templateUrl: './formulario-usuario.page.html',
 })
 export class FormularioUsuarioPage {

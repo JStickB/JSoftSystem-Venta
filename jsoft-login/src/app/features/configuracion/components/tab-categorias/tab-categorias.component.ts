@@ -2,6 +2,12 @@ import { Component, computed, ElementRef, inject, signal, viewChild } from '@ang
 import { FormsModule } from '@angular/forms';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { AccionesTablaComponent } from '../../../../shared/components/acciones-tabla/acciones-tabla.component';
+import { AvatarInicialesComponent } from '../../../../shared/components/avatar-iniciales/avatar-iniciales.component';
+import {
+  CampoDetalleRegistro,
+  DialogoDetalleComponent,
+} from '../../../../shared/components/dialogo-detalle/dialogo-detalle.component';
 import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { CategoryCatalogRecord } from '../../models/configuracion.model';
 import { ConfiguracionService } from '../../services/configuracion.service';
@@ -25,13 +31,31 @@ const CATEGORIA_VACIA: CategoriaFormModel = {
 // Subcomponente de la pestaña Categorías y Marcas dentro de Configuración
 @Component({
   selector: 'app-tab-categorias',
-  imports: [FormsModule, PaginadorComponent],
+  imports: [
+    FormsModule,
+    AccionesTablaComponent,
+    AvatarInicialesComponent,
+    DialogoDetalleComponent,
+    PaginadorComponent,
+  ],
   templateUrl: './tab-categorias.component.html',
 })
 export class TabCategoriasComponent {
   private readonly configService = inject(ConfiguracionService);
   private readonly notificacion = inject(NotificacionService);
   private readonly categoryDialogRef = viewChild<ElementRef<HTMLDialogElement>>('categoryDialog');
+  private readonly detailDialogRef = viewChild(DialogoDetalleComponent);
+
+  protected readonly registroDetalle = signal<CategoryCatalogRecord | null>(null);
+  protected readonly camposDetalle = computed<CampoDetalleRegistro[]>(() => {
+    const cat = this.registroDetalle();
+    if (!cat) return [];
+    return [
+      { etiqueta: 'Línea padre', valor: cat.categoriaPadre || '—' },
+      { etiqueta: 'Marca principal', valor: cat.marcaPrincipal || '—' },
+      { etiqueta: 'Unidad base', valor: cat.unidadBase || 'UND' },
+    ];
+  });
 
   readonly tamanoPagina = 10;
 
@@ -158,6 +182,18 @@ export class TabCategoriasComponent {
       this.notificacion.mostrarExito(`Categoría ${f.nombre} guardada.`);
     } catch (err) {
       this.notificacion.mostrarError(extractApiError(err, 'No se pudo guardar la categoría.'));
+    }
+  }
+
+  protected verDetalle(cat: CategoryCatalogRecord): void {
+    this.registroDetalle.set(cat);
+    setTimeout(() => this.detailDialogRef()?.abrir(), 0);
+  }
+
+  protected editarDesdeDetalle(): void {
+    const cat = this.registroDetalle();
+    if (cat) {
+      this.abrirModal(cat);
     }
   }
 

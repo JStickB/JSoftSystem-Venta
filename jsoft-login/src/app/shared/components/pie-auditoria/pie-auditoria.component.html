@@ -1,0 +1,57 @@
+<footer
+  aria-label="Bloque de seguridad y auditoría operativa"
+  class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg space-y-3"
+>
+  <div class="flex items-center gap-2">
+    <span class="h-2 w-2 shrink-0 rounded-full bg-cyan-300 ring-4 ring-cyan-300/20" aria-hidden="true"></span>
+    <p class="text-xs font-bold tracking-[0.12em] uppercase text-cyan-200">
+      Bloque de seguridad y auditoría operativa
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div class="space-y-1.5">
+      <p class="text-[11px] font-semibold tracking-wider uppercase text-white/70">
+        Metadatos de creación (registrado por):
+      </p>
+      <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2.5 flex flex-wrap items-center gap-3 text-xs">
+        <span class="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/15 border border-cyan-300/30 text-cyan-200 px-2.5 py-1 font-bold tabular-nums">
+          <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <span>{{ etiquetaCreadoPor() }}</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5 text-white/85 tabular-nums">
+          <svg class="h-3.5 w-3.5 shrink-0 text-white/65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          <span>{{ etiquetaFechaCreacion() }}</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="space-y-1.5">
+      <p class="text-[11px] font-semibold tracking-wider uppercase text-white/70">
+        Historial de última modificación:
+      </p>
+      <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2.5 flex flex-wrap items-center gap-3 text-xs">
+        <span class="inline-flex items-center gap-1.5 rounded-lg bg-amber-400/15 border border-amber-300/30 text-amber-200 px-2.5 py-1 font-bold tabular-nums">
+          <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+          </svg>
+          <span>{{ etiquetaModificadoPor() }}</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5 text-white/85 tabular-nums">
+          <svg class="h-3.5 w-3.5 shrink-0 text-white/65" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          <span>{{ etiquetaFechaModificacion() }}</span>
+        </span>
+      </div>
+    </div>
+  </div>
+</footer>

@@ -115,8 +115,13 @@
             @for (c of pagedCustomers(); track c.idCliente) {
               <tr class="hover:bg-surface-muted/50 transition-colors">
                 <td class="px-5 py-3.5">
-                  <p class="font-semibold text-ink">{{ c.razonSocial }}</p>
-                  <p class="text-xs text-ink-muted tabular-nums">{{ c.codigoCliente }}</p>
+                  <div class="flex items-center gap-3 min-w-0">
+                    <app-avatar-iniciales [texto]="c.razonSocial" />
+                    <div class="min-w-0">
+                      <p class="font-semibold text-ink truncate max-w-64">{{ c.razonSocial }}</p>
+                      <p class="text-xs text-ink-muted tabular-nums">{{ c.codigoCliente }}</p>
+                    </div>
+                  </div>
                 </td>
                 <td class="px-4 py-3.5 tabular-nums whitespace-nowrap">
                   <p class="font-medium text-ink">{{ c.numeroDocumento }}</p>
@@ -140,28 +145,15 @@
                   </span>
                 </td>
                 <td class="px-5 py-3.5 text-end whitespace-nowrap">
-                  <div class="inline-flex items-center gap-1.5">
-                    <a
-                      [routerLink]="['/clientes/editar', c.idCliente]"
-                      class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors"
-                    >
-                      Editar
-                    </a>
-                    <button
-                      type="button"
-                      (click)="toggleStatus(c)"
-                      class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
-                    >
-                      {{ (c.estado ?? 'ACT') === 'ACT' ? 'Inactivar' : 'Activar' }}
-                    </button>
-                    <button
-                      type="button"
-                      (click)="confirmDelete(c)"
-                      class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
+                  <app-acciones-tabla
+                    [nombreRegistro]="c.razonSocial"
+                    [estaActivo]="(c.estado ?? 'ACT') === 'ACT'"
+                    [mostrarVerDetalle]="true"
+                    [rutaEditar]="['/clientes/editar', c.idCliente]"
+                    (alVerDetalle)="verDetalle(c)"
+                    (alAlternarEstado)="toggleStatus(c)"
+                    (alEliminar)="confirmDelete(c)"
+                  />
                 </td>
               </tr>
             }
@@ -207,4 +199,14 @@
   [mensaje]="pendingDelete() ? '¿Confirmas que deseas eliminar a ' + pendingDelete()!.razonSocial + ' (' + pendingDelete()!.numeroDocumento + ')?' : ''"
   (confirmar)="executeDelete()"
   (cancelar)="pendingDelete.set(null)"
+/>
+
+<app-dialogo-detalle
+  titulo="Detalle del cliente"
+  [nombrePrincipal]="registroDetalle()?.razonSocial ?? ''"
+  [codigoSecundario]="registroDetalle()?.codigoCliente ?? ''"
+  [estaActivo]="(registroDetalle()?.estado ?? 'ACT') === 'ACT'"
+  [campos]="camposDetalle()"
+  [rutaEditar]="registroDetalle() ? ['/clientes/editar', registroDetalle()!.idCliente] : null"
+  (alCerrar)="registroDetalle.set(null)"
 />

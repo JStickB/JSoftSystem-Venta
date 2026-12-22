@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PieAuditoriaComponent } from '../../../../shared/components/pie-auditoria/pie-auditoria.component';
 import {
   ConfiguracionService,
   OpcionCategoria,
@@ -44,7 +45,7 @@ const FORMULARIO_VACIO: ProductoFormModel = {
 // Página dedicada de creación y edición de productos (/productos/nuevo y /productos/editar/:id)
 @Component({
   selector: 'app-formulario-producto-page',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PieAuditoriaComponent],
   templateUrl: './formulario-producto.page.html',
 })
 export class FormularioProductoPage {

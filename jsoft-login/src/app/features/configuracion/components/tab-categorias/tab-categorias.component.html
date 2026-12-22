@@ -82,8 +82,13 @@
             @for (cat of categoriasPaginadas(); track cat.idCategoria) {
               <tr class="hover:bg-surface-muted/50 transition-colors">
                 <td class="px-5 py-3.5">
-                  <p class="font-semibold text-ink">{{ cat.nombre }}</p>
-                  <p class="text-xs text-ink-muted tabular-nums">{{ cat.codigo }}</p>
+                  <div class="flex items-center gap-3 min-w-0">
+                    <app-avatar-iniciales [texto]="cat.nombre" />
+                    <div class="min-w-0">
+                      <p class="font-semibold text-ink truncate max-w-64">{{ cat.nombre }}</p>
+                      <p class="text-xs text-ink-muted tabular-nums">{{ cat.codigo }}</p>
+                    </div>
+                  </div>
                 </td>
                 <td class="px-4 py-3.5 whitespace-nowrap">
                   <span class="inline-flex items-center rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-xs font-semibold">
@@ -103,17 +108,15 @@
                   </span>
                 </td>
                 <td class="px-5 py-3.5 text-end whitespace-nowrap">
-                  <div class="inline-flex items-center gap-1.5">
-                    <button type="button" (click)="abrirModal(cat)" class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer">
-                      Editar
-                    </button>
-                    <button type="button" (click)="cambiarEstado(cat)" class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer">
-                      {{ cat.estado === 'ACT' ? 'Inactivar' : 'Activar' }}
-                    </button>
-                    <button type="button" (click)="eliminarCategoria(cat)" class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer">
-                      Eliminar
-                    </button>
-                  </div>
+                  <app-acciones-tabla
+                    [nombreRegistro]="cat.nombre"
+                    [estaActivo]="cat.estado === 'ACT'"
+                    [mostrarVerDetalle]="true"
+                    (alVerDetalle)="verDetalle(cat)"
+                    (alEditar)="abrirModal(cat)"
+                    (alAlternarEstado)="cambiarEstado(cat)"
+                    (alEliminar)="eliminarCategoria(cat)"
+                  />
                 </td>
               </tr>
             }
@@ -176,3 +179,13 @@
     </div>
   </form>
 </dialog>
+
+<app-dialogo-detalle
+  titulo="Detalle de la categoría"
+  [nombrePrincipal]="registroDetalle()?.nombre ?? ''"
+  [codigoSecundario]="registroDetalle()?.codigo ?? ''"
+  [estaActivo]="(registroDetalle()?.estado ?? 'ACT') === 'ACT'"
+  [campos]="camposDetalle()"
+  (alEditar)="editarDesdeDetalle()"
+  (alCerrar)="registroDetalle.set(null)"
+/>

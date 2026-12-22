@@ -1,0 +1,76 @@
+<div class="inline-flex items-center justify-end gap-1.5">
+  @if (mostrarVerDetalle()) {
+    <button
+      type="button"
+      (click)="alVerDetalle.emit()"
+      [attr.aria-label]="'Ver detalle de ' + nombreRegistro()"
+      title="Ver detalle"
+      class="h-9 w-9 rounded-lg border border-border bg-surface text-ink-muted hover:text-brand hover:border-brand hover:bg-accent-soft transition-colors flex items-center justify-center cursor-pointer"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    </button>
+  }
+
+  @if (rutaEditar(); as ruta) {
+    <a
+      [routerLink]="ruta"
+      [attr.aria-label]="'Editar ' + nombreRegistro()"
+      title="Editar"
+      class="h-9 w-9 rounded-lg border border-border bg-surface text-ink-muted hover:text-brand hover:border-brand hover:bg-accent-soft transition-colors flex items-center justify-center cursor-pointer"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+      </svg>
+    </a>
+  } @else {
+    <button
+      type="button"
+      (click)="alEditar.emit()"
+      [attr.aria-label]="'Editar ' + nombreRegistro()"
+      title="Editar"
+      class="h-9 w-9 rounded-lg border border-border bg-surface text-ink-muted hover:text-brand hover:border-brand hover:bg-accent-soft transition-colors flex items-center justify-center cursor-pointer"
+    >
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+      </svg>
+    </button>
+  }
+
+  <button
+    type="button"
+    (click)="alAlternarEstado.emit()"
+    [attr.aria-label]="(estaActivo() ? 'Desactivar ' : 'Activar ') + nombreRegistro()"
+    [title]="estaActivo() ? 'Desactivar registro' : 'Activar registro'"
+    class="h-9 w-9 rounded-lg border border-border bg-surface text-ink-muted hover:text-accent hover:border-accent hover:bg-accent-soft transition-colors flex items-center justify-center cursor-pointer"
+  >
+    @if (estaActivo()) {
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </svg>
+    } @else {
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 9.9-1" />
+      </svg>
+    }
+  </button>
+
+  <button
+    type="button"
+    (click)="alEliminar.emit()"
+    [attr.aria-label]="'Eliminar ' + nombreRegistro()"
+    title="Eliminar"
+    class="h-9 w-9 rounded-lg border border-border bg-surface text-ink-muted hover:text-error hover:border-error hover:bg-error-bg transition-colors flex items-center justify-center cursor-pointer"
+  >
+    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </svg>
+  </button>
+</div>

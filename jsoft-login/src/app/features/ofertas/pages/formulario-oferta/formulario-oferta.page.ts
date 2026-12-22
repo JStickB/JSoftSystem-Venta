@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PieAuditoriaComponent } from '../../../../shared/components/pie-auditoria/pie-auditoria.component';
 import { ProductInventoryItem } from '../../../productos/models/producto.model';
 import { ProductosService } from '../../../productos/services/productos.service';
 import { OfertasService } from '../../services/ofertas.service';
@@ -34,7 +35,7 @@ const FORMULARIO_VACIO: OfertaFormModel = {
 // Incluye buscador con autocompletado (máx. 10 coincidencias con debounce) para soportar cientos de productos
 @Component({
   selector: 'app-formulario-oferta-page',
-  imports: [CurrencyPipe, FormsModule, RouterLink],
+  imports: [CurrencyPipe, FormsModule, RouterLink, PieAuditoriaComponent],
   templateUrl: './formulario-oferta.page.html',
 })
 export class FormularioOfertaPage {

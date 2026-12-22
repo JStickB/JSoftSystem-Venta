@@ -3,26 +3,54 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { AccionesTablaComponent } from '../../../../shared/components/acciones-tabla/acciones-tabla.component';
+import { AvatarInicialesComponent } from '../../../../shared/components/avatar-iniciales/avatar-iniciales.component';
 import { DialogoConfirmarComponent } from '../../../../shared/components/dialogo-confirmar/dialogo-confirmar.component';
+import {
+  CampoDetalleRegistro,
+  DialogoDetalleComponent,
+} from '../../../../shared/components/dialogo-detalle/dialogo-detalle.component';
 import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { SystemUserRecord } from '../../models/usuario.model';
 import { UsuariosService } from '../../services/usuarios.service';
 
-// Página de listado del módulo Usuarios y Perfiles: solo filtros, tabla paginada, estado y eliminación
+// Página de listado del módulo Usuarios y Perfiles: solo filtros, tabla paginada, vista de detalle, estado y eliminación
 @Component({
   selector: 'app-lista-usuarios-page',
-  imports: [FormsModule, RouterLink, PaginadorComponent, DialogoConfirmarComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    AccionesTablaComponent,
+    AvatarInicialesComponent,
+    PaginadorComponent,
+    DialogoConfirmarComponent,
+    DialogoDetalleComponent,
+  ],
   templateUrl: './lista-usuarios.page.html',
 })
 export class ListaUsuariosPage {
   private readonly usuariosService = inject(UsuariosService);
   private readonly notificacion = inject(NotificacionService);
   private readonly deleteDialogRef = viewChild(DialogoConfirmarComponent);
+  private readonly detailDialogRef = viewChild(DialogoDetalleComponent);
 
   readonly pageSize = 10;
 
   protected readonly users = signal<SystemUserRecord[]>([]);
   protected readonly pendingDelete = signal<SystemUserRecord | null>(null);
+  protected readonly registroDetalle = signal<SystemUserRecord | null>(null);
+  protected readonly camposDetalle = computed<CampoDetalleRegistro[]>(() => {
+    const u = this.registroDetalle();
+    if (!u) return [];
+    return [
+      { etiqueta: 'Documento', valor: `${u.tipoDocumento ?? 'DNI'} ${u.documento}` },
+      { etiqueta: 'Perfil RBAC', valor: u.perfil || '—' },
+      { etiqueta: 'Local asignado', valor: u.local || '—' },
+      { etiqueta: 'Correo electrónico', valor: u.correo || '—' },
+      { etiqueta: 'Teléfono', valor: u.telefono || '—' },
+      { etiqueta: 'Dirección', valor: u.direccion || '—' },
+    ];
+  });
   protected readonly liveAnnouncement = signal('');
 
   protected readonly searchQuery = signal('');
@@ -127,6 +155,11 @@ export class ListaUsuariosPage {
     } catch (err) {
       this.notificacion.mostrarError(extractApiError(err, 'No se pudo cambiar el estado del usuario.'));
     }
+  }
+
+  protected verDetalle(u: SystemUserRecord): void {
+    this.registroDetalle.set(u);
+    setTimeout(() => this.detailDialogRef()?.abrir(), 0);
   }
 
   protected confirmDelete(u: SystemUserRecord): void {

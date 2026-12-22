@@ -289,16 +289,6 @@
       </div>
     </section>
 
-    <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
-        <p class="text-xs text-white/85 mt-0.5">
-          Las contraseñas en el backend se protegen con <strong>BCrypt</strong> y la sesión se autentica mediante <strong>Cookies HttpOnly</strong>.
-        </p>
-      </div>
-      <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
-        SQL Server · API en vivo
-      </span>
-    </aside>
+    <app-pie-auditoria [esEdicion]="!!idEdicion()" />
   </form>
 </div>

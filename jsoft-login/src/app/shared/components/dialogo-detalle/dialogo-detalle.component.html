@@ -1,0 +1,81 @@
+<dialog
+  #detailDialog
+  aria-labelledby="crud-view-title"
+  (click)="alHacerClicEnFondo($event)"
+  class="m-auto w-[min(92vw,34rem)] max-h-[90dvh] overflow-y-auto rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-xs"
+>
+  @if (nombrePrincipal()) {
+    <div class="theme-panel-card px-5 py-4 text-white flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <p class="text-xs text-white/80">{{ titulo() }}</p>
+        <h3 id="crud-view-title" class="text-lg font-bold truncate">{{ nombrePrincipal() }}</h3>
+      </div>
+      <button
+        type="button"
+        (click)="cerrar()"
+        aria-label="Cerrar detalle"
+        class="h-9 w-9 shrink-0 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+      >
+        ✕
+      </button>
+    </div>
+
+    <div class="p-5 space-y-4">
+      <dl class="rounded-xl border border-border bg-surface-muted p-4 space-y-2.5 text-sm">
+        @if (codigoSecundario()) {
+          <div class="flex items-center justify-between gap-3">
+            <dt class="text-ink-muted">Código</dt>
+            <dd class="font-semibold tabular-nums text-ink">{{ codigoSecundario() }}</dd>
+          </div>
+        }
+
+        <div class="flex items-center justify-between gap-3">
+          <dt class="text-ink-muted">Estado</dt>
+          <dd>
+            <span
+              class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+              [class]="estaActivo() ? 'bg-success-bg text-success' : 'bg-surface border border-border text-ink-muted'"
+            >
+              {{ estaActivo() ? 'Activo' : 'Inactivo' }}
+            </span>
+          </dd>
+        </div>
+
+        @for (campo of campos(); track campo.etiqueta) {
+          <div class="flex items-start justify-between gap-3 pt-1.5 border-t border-border/60">
+            <dt class="text-ink-muted shrink-0">{{ campo.etiqueta }}</dt>
+            <dd class="font-semibold text-ink text-end break-words">{{ campo.valor || '—' }}</dd>
+          </div>
+        }
+      </dl>
+
+      <div class="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          (click)="cerrar()"
+          class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+        >
+          Cerrar
+        </button>
+
+        @if (rutaEditar(); as ruta) {
+          <a
+            [routerLink]="ruta"
+            (click)="cerrar()"
+            class="touch-target rounded-xl bg-brand text-brand-ink px-4 py-2 text-sm font-semibold hover:bg-brand-hover transition-colors inline-flex items-center"
+          >
+            Editar registro
+          </a>
+        } @else {
+          <button
+            type="button"
+            (click)="alPulsarEditarModal()"
+            class="touch-target rounded-xl bg-brand text-brand-ink px-4 py-2 text-sm font-semibold hover:bg-brand-hover transition-colors cursor-pointer"
+          >
+            Editar registro
+          </button>
+        }
+      </div>
+    </div>
+  }
+</dialog>

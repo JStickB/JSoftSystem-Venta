@@ -2,6 +2,12 @@ import { Component, computed, ElementRef, inject, signal, viewChild } from '@ang
 import { FormsModule } from '@angular/forms';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { AccionesTablaComponent } from '../../../../shared/components/acciones-tabla/acciones-tabla.component';
+import { AvatarInicialesComponent } from '../../../../shared/components/avatar-iniciales/avatar-iniciales.component';
+import {
+  CampoDetalleRegistro,
+  DialogoDetalleComponent,
+} from '../../../../shared/components/dialogo-detalle/dialogo-detalle.component';
 import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { StoreBranch } from '../../models/configuracion.model';
 import { ConfiguracionService } from '../../services/configuracion.service';
@@ -23,13 +29,31 @@ const LOCAL_VACIO: LocalFormModel = {
 // Subcomponente de la pestaña Locales y Almacenes dentro de Configuración
 @Component({
   selector: 'app-tab-locales',
-  imports: [FormsModule, PaginadorComponent],
+  imports: [
+    FormsModule,
+    AccionesTablaComponent,
+    AvatarInicialesComponent,
+    DialogoDetalleComponent,
+    PaginadorComponent,
+  ],
   templateUrl: './tab-locales.component.html',
 })
 export class TabLocalesComponent {
   private readonly configService = inject(ConfiguracionService);
   private readonly notificacion = inject(NotificacionService);
   private readonly branchDialogRef = viewChild<ElementRef<HTMLDialogElement>>('branchDialog');
+  private readonly detailDialogRef = viewChild(DialogoDetalleComponent);
+
+  protected readonly registroDetalle = signal<StoreBranch | null>(null);
+  protected readonly camposDetalle = computed<CampoDetalleRegistro[]>(() => {
+    const b = this.registroDetalle();
+    if (!b) return [];
+    return [
+      { etiqueta: 'Almacén vinculado', valor: b.descAlmacen || '—' },
+      { etiqueta: 'Dirección', valor: b.direccion || '—' },
+      { etiqueta: 'Distrito / Ciudad', valor: b.distrito || '—' },
+    ];
+  });
 
   readonly tamanoPagina = 10;
 
@@ -142,6 +166,18 @@ export class TabLocalesComponent {
       this.notificacion.mostrarExito(`Local ${f.descLocal} guardado.`);
     } catch (err) {
       this.notificacion.mostrarError(extractApiError(err, 'No se pudo guardar el local.'));
+    }
+  }
+
+  protected verDetalle(b: StoreBranch): void {
+    this.registroDetalle.set(b);
+    setTimeout(() => this.detailDialogRef()?.abrir(), 0);
+  }
+
+  protected editarDesdeDetalle(): void {
+    const b = this.registroDetalle();
+    if (b) {
+      this.abrirModal(b);
     }
   }
 

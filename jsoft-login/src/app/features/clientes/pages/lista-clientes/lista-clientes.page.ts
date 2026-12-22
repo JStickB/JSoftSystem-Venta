@@ -3,26 +3,54 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { AccionesTablaComponent } from '../../../../shared/components/acciones-tabla/acciones-tabla.component';
+import { AvatarInicialesComponent } from '../../../../shared/components/avatar-iniciales/avatar-iniciales.component';
 import { DialogoConfirmarComponent } from '../../../../shared/components/dialogo-confirmar/dialogo-confirmar.component';
+import {
+  CampoDetalleRegistro,
+  DialogoDetalleComponent,
+} from '../../../../shared/components/dialogo-detalle/dialogo-detalle.component';
 import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { CustomerRecord } from '../../models/cliente.model';
 import { ClientesService } from '../../services/clientes.service';
 
-// Página de listado del módulo Clientes: solo filtros, tabla paginada, cambio de estado y eliminación
+// Página de listado del módulo Clientes: solo filtros, tabla paginada, vista de detalle, cambio de estado y eliminación
 @Component({
   selector: 'app-lista-clientes-page',
-  imports: [FormsModule, RouterLink, PaginadorComponent, DialogoConfirmarComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    AccionesTablaComponent,
+    AvatarInicialesComponent,
+    PaginadorComponent,
+    DialogoConfirmarComponent,
+    DialogoDetalleComponent,
+  ],
   templateUrl: './lista-clientes.page.html',
 })
 export class ListaClientesPage {
   private readonly clientesService = inject(ClientesService);
   private readonly notificacion = inject(NotificacionService);
   private readonly deleteDialogRef = viewChild(DialogoConfirmarComponent);
+  private readonly detailDialogRef = viewChild(DialogoDetalleComponent);
 
   readonly pageSize = 10;
 
   protected readonly customers = signal<CustomerRecord[]>([]);
   protected readonly pendingDelete = signal<CustomerRecord | null>(null);
+  protected readonly registroDetalle = signal<CustomerRecord | null>(null);
+  protected readonly camposDetalle = computed<CampoDetalleRegistro[]>(() => {
+    const c = this.registroDetalle();
+    if (!c) return [];
+    return [
+      { etiqueta: 'Tipo persona', valor: c.tipoPersona === 'JUR' ? 'Persona Jurídica' : 'Persona Natural' },
+      { etiqueta: 'Documento', valor: `${c.tipoDocumento ?? (c.tipoPersona === 'JUR' ? 'RUC' : 'DNI')} ${c.numeroDocumento}` },
+      { etiqueta: 'Correo electrónico', valor: c.correo || 'Sin correo' },
+      { etiqueta: 'Teléfono', valor: c.telefono || '—' },
+      { etiqueta: 'Distrito', valor: c.distrito || '—' },
+      { etiqueta: 'Dirección', valor: c.direccion || '—' },
+    ];
+  });
   protected readonly liveAnnouncement = signal('');
 
   protected readonly searchQuery = signal('');
@@ -124,6 +152,11 @@ export class ListaClientesPage {
     } catch (err) {
       this.notificacion.mostrarError(extractApiError(err, 'No se pudo cambiar el estado del cliente.'));
     }
+  }
+
+  protected verDetalle(c: CustomerRecord): void {
+    this.registroDetalle.set(c);
+    setTimeout(() => this.detailDialogRef()?.abrir(), 0);
   }
 
   protected confirmDelete(c: CustomerRecord): void {

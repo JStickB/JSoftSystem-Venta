@@ -4,26 +4,56 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { AccionesTablaComponent } from '../../../../shared/components/acciones-tabla/acciones-tabla.component';
+import { AvatarInicialesComponent } from '../../../../shared/components/avatar-iniciales/avatar-iniciales.component';
 import { DialogoConfirmarComponent } from '../../../../shared/components/dialogo-confirmar/dialogo-confirmar.component';
+import {
+  CampoDetalleRegistro,
+  DialogoDetalleComponent,
+} from '../../../../shared/components/dialogo-detalle/dialogo-detalle.component';
 import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { ProductInventoryItem } from '../../models/producto.model';
 import { ProductosService } from '../../services/productos.service';
 
-// Página de listado del módulo Productos: solo filtros, tabla paginada, estado y eliminación
+// Página de listado del módulo Productos: solo filtros, tabla paginada, vista de detalle, estado y eliminación
 @Component({
   selector: 'app-lista-productos-page',
-  imports: [CurrencyPipe, FormsModule, RouterLink, PaginadorComponent, DialogoConfirmarComponent],
+  imports: [
+    CurrencyPipe,
+    FormsModule,
+    RouterLink,
+    AccionesTablaComponent,
+    AvatarInicialesComponent,
+    PaginadorComponent,
+    DialogoConfirmarComponent,
+    DialogoDetalleComponent,
+  ],
   templateUrl: './lista-productos.page.html',
 })
 export class ListaProductosPage {
   private readonly productosService = inject(ProductosService);
   private readonly notificacion = inject(NotificacionService);
   private readonly deleteDialogRef = viewChild(DialogoConfirmarComponent);
+  private readonly detailDialogRef = viewChild(DialogoDetalleComponent);
 
   readonly pageSize = 10;
 
   protected readonly products = signal<ProductInventoryItem[]>([]);
   protected readonly pendingDelete = signal<ProductInventoryItem | null>(null);
+  protected readonly registroDetalle = signal<ProductInventoryItem | null>(null);
+  protected readonly camposDetalle = computed<CampoDetalleRegistro[]>(() => {
+    const p = this.registroDetalle();
+    if (!p) return [];
+    return [
+      { etiqueta: 'Categoría / Marca', valor: `${p.categoriaPadre} · ${p.marca}` },
+      { etiqueta: 'Unidad SUNAT (Cat. 03)', valor: `${p.unidadMedida} (${p.codigoUnidadSunat ?? 'NIU'})` },
+      { etiqueta: 'Afectación IGV (Cat. 07)', valor: p.afectacionIgv ?? '10' },
+      { etiqueta: 'Precio de venta', valor: `S/ ${p.precioVenta.toFixed(2)}` },
+      { etiqueta: 'Precio de costo', valor: `S/ ${p.precioCosto.toFixed(2)}` },
+      { etiqueta: 'Stock actual / mínimo', valor: `${p.stockActual} / Mín. ${p.stockMinimo}` },
+      { etiqueta: 'Código de barras', valor: p.codigoBarra || '—' },
+    ];
+  });
   protected readonly liveAnnouncement = signal('');
 
   protected readonly searchQuery = signal('');
@@ -128,6 +158,11 @@ export class ListaProductosPage {
     } catch (err) {
       this.notificacion.mostrarError(extractApiError(err, 'No se pudo cambiar el estado del producto.'));
     }
+  }
+
+  protected verDetalle(p: ProductInventoryItem): void {
+    this.registroDetalle.set(p);
+    setTimeout(() => this.detailDialogRef()?.abrir(), 0);
   }
 
   protected confirmDelete(p: ProductInventoryItem): void {

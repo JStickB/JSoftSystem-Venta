@@ -3,26 +3,54 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { AccionesTablaComponent } from '../../../../shared/components/acciones-tabla/acciones-tabla.component';
+import { AvatarInicialesComponent } from '../../../../shared/components/avatar-iniciales/avatar-iniciales.component';
 import { DialogoConfirmarComponent } from '../../../../shared/components/dialogo-confirmar/dialogo-confirmar.component';
+import {
+  CampoDetalleRegistro,
+  DialogoDetalleComponent,
+} from '../../../../shared/components/dialogo-detalle/dialogo-detalle.component';
 import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { SupplierRecord } from '../../models/proveedor.model';
 import { ProveedoresService } from '../../services/proveedores.service';
 
-// Página de listado del módulo Proveedores: solo filtros, tabla paginada, estado y eliminación
+// Página de listado del módulo Proveedores: solo filtros, tabla paginada, vista de detalle, estado y eliminación
 @Component({
   selector: 'app-lista-proveedores-page',
-  imports: [FormsModule, RouterLink, PaginadorComponent, DialogoConfirmarComponent],
+  imports: [
+    FormsModule,
+    RouterLink,
+    AccionesTablaComponent,
+    AvatarInicialesComponent,
+    PaginadorComponent,
+    DialogoConfirmarComponent,
+    DialogoDetalleComponent,
+  ],
   templateUrl: './lista-proveedores.page.html',
 })
 export class ListaProveedoresPage {
   private readonly proveedoresService = inject(ProveedoresService);
   private readonly notificacion = inject(NotificacionService);
   private readonly deleteDialogRef = viewChild(DialogoConfirmarComponent);
+  private readonly detailDialogRef = viewChild(DialogoDetalleComponent);
 
   readonly pageSize = 10;
 
   protected readonly suppliers = signal<SupplierRecord[]>([]);
   protected readonly pendingDelete = signal<SupplierRecord | null>(null);
+  protected readonly registroDetalle = signal<SupplierRecord | null>(null);
+  protected readonly camposDetalle = computed<CampoDetalleRegistro[]>(() => {
+    const s = this.registroDetalle();
+    if (!s) return [];
+    return [
+      { etiqueta: 'Documento', valor: `${s.tipoDocumento ?? 'RUC'} ${s.ruc}` },
+      { etiqueta: 'Contacto comercial', valor: s.contactoNombre || '—' },
+      { etiqueta: 'Teléfono contacto', valor: s.contactoTelefono || '—' },
+      { etiqueta: 'Correo electrónico', valor: s.correo || '—' },
+      { etiqueta: 'Distrito', valor: s.distrito || '—' },
+      { etiqueta: 'Dirección', valor: s.direccion || '—' },
+    ];
+  });
   protected readonly liveAnnouncement = signal('');
 
   protected readonly searchQuery = signal('');
@@ -115,6 +143,11 @@ export class ListaProveedoresPage {
     } catch (err) {
       this.notificacion.mostrarError(extractApiError(err, 'No se pudo actualizar el estado del proveedor.'));
     }
+  }
+
+  protected verDetalle(s: SupplierRecord): void {
+    this.registroDetalle.set(s);
+    setTimeout(() => this.detailDialogRef()?.abrir(), 0);
   }
 
   protected confirmDelete(s: SupplierRecord): void {
