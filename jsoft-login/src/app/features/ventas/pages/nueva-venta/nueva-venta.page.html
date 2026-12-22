@@ -1,0 +1,8 @@
+<app-sale-register
+  [preselectedProductId]="appContext.preselectedProductForSale()"
+  (preselectionConsumed)="appContext.preselectedProductForSale.set(null)"
+  (inspectReceipt)="openReceiptDetail($event)"
+  (navigateToInvoices)="goToInvoices()"
+/>
+
+<app-receipt-detail-dialog [receipt]="selectedReceipt()" (closed)="selectedReceipt.set(null)" />

@@ -1,0 +1,22 @@
+.dash-tab {
+  position: relative;
+  transition: color 150ms ease;
+}
+
+.dash-tab[aria-selected='true'] {
+  color: var(--theme-brand);
+}
+
+.dash-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  border-block-end: 3px solid var(--theme-brand);
+}
+
+.chart-bar-rect {
+  transition:
+    height 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    y 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}

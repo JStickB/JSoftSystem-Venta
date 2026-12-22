@@ -1,0 +1,528 @@
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ liveAnnouncement() }}</div>
+
+@if (viewMode() === 'list') {
+  <div class="erp-view-enter space-y-4">
+    <!-- Encabezado del módulo -->
+    <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs" aria-hidden="true">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h2 id="users-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+            Gestión de usuarios y perfiles
+          </h2>
+          <p class="text-[13px] text-ink-muted">
+            Control de operadores del sistema, perfiles RBAC y sucursal asignada.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="openCreateForm()"
+        class="touch-target h-11 w-full sm:w-auto shrink-0 rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+      >
+        <span aria-hidden="true">+</span>
+        <span>Nuevo usuario</span>
+      </button>
+    </section>
+
+    <!-- Filtros -->
+    <section aria-label="Filtros de usuarios" class="theme-card bg-surface border border-border shadow-sm p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="users-search" class="text-xs font-semibold text-ink-muted">Buscar usuario</label>
+          <input
+            id="users-search"
+            type="search"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            placeholder="Buscar por código, DNI, nombre o correo…"
+            class="login-input h-11 w-full rounded-xl border border-border-strong bg-surface-muted px-3 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="users-role-filter" class="text-xs font-semibold text-ink-muted">Perfil RBAC</label>
+          <select
+            id="users-role-filter"
+            [ngModel]="roleFilter()"
+            (ngModelChange)="onRoleFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los perfiles</option>
+            @for (role of availableRoles(); track role) {
+              <option [value]="role">{{ role }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="users-local-filter" class="text-xs font-semibold text-ink-muted">Local asignado</label>
+          <select
+            id="users-local-filter"
+            [ngModel]="localFilter()"
+            (ngModelChange)="onLocalFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los locales</option>
+            @for (loc of availableLocals(); track loc) {
+              <option [value]="loc">{{ loc }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="users-status-filter" class="text-xs font-semibold text-ink-muted">Estado</label>
+          <select
+            id="users-status-filter"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="onStatusFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los estados</option>
+            <option value="ACT">Solo activos</option>
+            <option value="INA">Solo inactivos</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabla de usuarios -->
+    <section aria-labelledby="users-heading" class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse min-w-[720px]">
+          <thead class="bg-surface-muted text-ink-muted">
+            <tr>
+              <th class="px-5 py-3 text-start font-semibold">Usuario / Código</th>
+              <th class="px-4 py-3 text-start font-semibold">Documento</th>
+              <th class="px-4 py-3 text-start font-semibold">Perfil RBAC</th>
+              <th class="px-4 py-3 text-start font-semibold">Contacto / Local</th>
+              <th class="px-4 py-3 text-center font-semibold">Estado</th>
+              <th class="px-5 py-3 text-end font-semibold">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @if (pagedUsers().length === 0) {
+              <tr>
+                <td colspan="6" class="px-5 py-10 text-center text-ink-muted">
+                  No se encontraron usuarios con los filtros actuales.
+                </td>
+              </tr>
+            } @else {
+              @for (u of pagedUsers(); track u.idUsuario) {
+                <tr class="hover:bg-surface-muted/50 transition-colors">
+                  <td class="px-5 py-3.5">
+                    <p class="font-semibold text-ink">{{ u.nombre }}</p>
+                    <p class="text-xs text-ink-muted tabular-nums">{{ u.codigo }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 tabular-nums whitespace-nowrap">
+                    <p class="font-medium text-ink">{{ u.documento }}</p>
+                    <p class="text-xs text-ink-muted">{{ u.tipoDocumento ?? 'DNI' }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-xs font-semibold">
+                      {{ u.perfil }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <p class="text-ink">{{ u.correo }}</p>
+                    <p class="text-xs text-ink-muted">{{ u.telefono ? u.telefono + ' · ' : '' }}{{ u.local }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class]="u.estado === 'ACT' ? 'bg-success-bg text-success' : 'bg-surface-muted text-ink-muted border border-border'"
+                    >
+                      {{ u.estado === 'ACT' ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        (click)="openEditForm(u)"
+                        class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleStatus(u)"
+                        class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+                      >
+                        {{ u.estado === 'ACT' ? 'Inactivar' : 'Activar' }}
+                      </button>
+                      <button
+                        type="button"
+                        (click)="confirmDelete(u)"
+                        class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación (10 registros por página) -->
+      <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-muted tabular-nums">
+        <span>
+          Mostrando <strong class="text-ink">{{ pageRangeLabel() }}</strong> de
+          <strong class="text-ink">{{ filteredUsers().length }}</strong> usuarios
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Anterior
+          </button>
+          <span class="px-2 text-xs font-semibold text-ink">Página {{ currentPage() }} / {{ totalPages() }}</span>
+          <button
+            type="button"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer aria-label="Resumen operativo de usuarios" class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+        <div class="min-w-0">
+          <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Usuarios y Perfiles RBAC</p>
+          <p class="text-xs text-white/80">Control de acceso por perfiles, opciones y sucursal asignada.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+          <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+          <strong class="font-semibold text-white">Tabla usuario / perfil</strong>
+        </div>
+        <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+          <span class="text-white/70 block text-[11px]">Total registros</span>
+          <strong class="font-semibold text-white">{{ users().length }} Usuarios</strong>
+        </div>
+      </div>
+    </footer>
+  </div>
+} @else {
+  <!-- Vista completa de formulario (Crear / Editar usuario) -->
+  <div class="erp-view-enter space-y-5">
+    <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-brand">Gestión de usuarios y perfiles</p>
+        <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+          {{ editingId() ? 'Editar usuario' : 'Registrar nuevo usuario' }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        (click)="cancelForm()"
+        class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+      >
+        Volver al listado
+      </button>
+    </section>
+
+    <form (submit)="submitForm($event)" class="space-y-5">
+      <!-- Sección 1: Datos de Persona -->
+      <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+          1. Datos de Persona (Identidad y ubicación)
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-tipo-doc" class="text-xs font-semibold text-ink">Tipo documento *</label>
+            <select
+              id="usr-tipo-doc"
+              name="tipoDocumento"
+              required
+              [ngModel]="form().tipoDocumento"
+              (ngModelChange)="patchForm('tipoDocumento', $event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              <option value="DNI">DNI (8 dígitos)</option>
+              <option value="CE">Carné de Extranjería</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-doc" class="text-xs font-semibold text-ink">Número de documento *</label>
+            <input
+              id="usr-doc"
+              name="documento"
+              type="text"
+              required
+              [ngModel]="form().documento"
+              (ngModelChange)="patchForm('documento', $event)"
+              placeholder="45891234"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-pnombre" class="text-xs font-semibold text-ink">Primer nombre *</label>
+            <input
+              id="usr-pnombre"
+              name="primerNombre"
+              type="text"
+              required
+              [ngModel]="form().primerNombre"
+              (ngModelChange)="patchForm('primerNombre', $event)"
+              placeholder="Ej. Carlos"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-snombre" class="text-xs font-semibold text-ink">Segundo nombre</label>
+            <input
+              id="usr-snombre"
+              name="segundoNombre"
+              type="text"
+              [ngModel]="form().segundoNombre"
+              (ngModelChange)="patchForm('segundoNombre', $event)"
+              placeholder="Opcional"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-papellido" class="text-xs font-semibold text-ink">Primer apellido *</label>
+            <input
+              id="usr-papellido"
+              name="primerApellido"
+              type="text"
+              required
+              [ngModel]="form().primerApellido"
+              (ngModelChange)="patchForm('primerApellido', $event)"
+              placeholder="Ej. Becerra"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-sapellido" class="text-xs font-semibold text-ink">Segundo apellido</label>
+            <input
+              id="usr-sapellido"
+              name="segundoApellido"
+              type="text"
+              [ngModel]="form().segundoApellido"
+              (ngModelChange)="patchForm('segundoApellido', $event)"
+              placeholder="Ej. Rojas"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-correo" class="text-xs font-semibold text-ink">Correo electrónico *</label>
+            <input
+              id="usr-correo"
+              name="correo"
+              type="email"
+              required
+              [ngModel]="form().correo"
+              (ngModelChange)="patchForm('correo', $event)"
+              placeholder="usuario@jsoft.pe"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-telefono" class="text-xs font-semibold text-ink">Teléfono</label>
+            <input
+              id="usr-telefono"
+              name="telefono"
+              type="text"
+              [ngModel]="form().telefono"
+              (ngModelChange)="patchForm('telefono', $event)"
+              placeholder="987112233"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-distrito" class="text-xs font-semibold text-ink">Distrito (Ubigeo) *</label>
+            <select
+              id="usr-distrito"
+              name="idDistrito"
+              required
+              [ngModel]="form().idDistrito"
+              (ngModelChange)="patchForm('idDistrito', +$event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              @for (u of ubigeos(); track u.idDistrito) {
+                <option [ngValue]="u.idDistrito">{{ u.etiqueta }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-direccion" class="text-xs font-semibold text-ink">Dirección</label>
+            <input
+              id="usr-direccion"
+              name="direccion"
+              type="text"
+              [ngModel]="form().direccion"
+              (ngModelChange)="patchForm('direccion', $event)"
+              placeholder="Av. José Pardo 640"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección 2: Datos de Usuario y Acceso (RBAC) -->
+      <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+          2. Datos de Usuario y Acceso (RBAC)
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-codigo" class="text-xs font-semibold text-ink">Código usuario *</label>
+            <input
+              id="usr-codigo"
+              name="codigo"
+              type="text"
+              required
+              [ngModel]="form().codigo"
+              (ngModelChange)="patchForm('codigo', $event)"
+              placeholder="Ej. VEND06"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm uppercase text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-profesion" class="text-xs font-semibold text-ink">Profesión</label>
+            <input
+              id="usr-profesion"
+              name="profesion"
+              type="text"
+              [ngModel]="form().profesion"
+              (ngModelChange)="patchForm('profesion', $event)"
+              placeholder="Ej. Ingeniería de Sistemas"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-sangre" class="text-xs font-semibold text-ink">Tipo sanguíneo</label>
+            <input
+              id="usr-sangre"
+              name="tipoSanguineo"
+              type="text"
+              [ngModel]="form().tipoSanguineo"
+              (ngModelChange)="patchForm('tipoSanguineo', $event)"
+              placeholder="Ej. O+, A+"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="usr-perfil" class="text-xs font-semibold text-ink">Perfil RBAC *</label>
+            <select
+              id="usr-perfil"
+              name="idPerfil"
+              required
+              [ngModel]="form().idPerfil"
+              (ngModelChange)="patchForm('idPerfil', +$event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              @for (p of perfiles(); track p.idPerfil) {
+                <option [ngValue]="p.idPerfil">{{ p.descPerfil }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <label for="usr-local" class="text-xs font-semibold text-ink">Local asignado *</label>
+            <select
+              id="usr-local"
+              name="idLocal"
+              required
+              [ngModel]="form().idLocal"
+              (ngModelChange)="patchForm('idLocal', +$event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              @for (b of branches(); track b.idLocal) {
+                <option [ngValue]="b.idLocal">{{ b.descLocal }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border">
+          <button
+            type="button"
+            (click)="cancelForm()"
+            class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="touch-target rounded-xl bg-brand text-brand-ink px-6 py-2.5 text-sm font-semibold hover:bg-brand-hover shadow-sm cursor-pointer"
+          >
+            {{ editingId() ? 'Guardar cambios' : 'Registrar usuario' }}
+          </button>
+        </div>
+      </section>
+
+      <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
+          <p class="text-xs text-white/85 mt-0.5">
+            Las contraseñas en el backend se protegen con <strong>BCrypt</strong> y la sesión se autentica mediante <strong>Cookies HttpOnly</strong>.
+          </p>
+        </div>
+        <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
+          SQL Server · API en vivo
+        </span>
+      </aside>
+    </form>
+  </div>
+}
+
+<!-- Modal de confirmación de eliminación -->
+<dialog
+  #deleteDialog
+  aria-labelledby="delete-user-title"
+  class="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+>
+  @if (pendingDelete(); as target) {
+    <div class="bg-error px-5 py-4 text-white flex items-center justify-between gap-3">
+      <h2 id="delete-user-title" class="text-base font-bold">Eliminar usuario</h2>
+      <button type="button" (click)="closeDeleteDialog()" aria-label="Cerrar" class="h-8 w-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p class="text-sm text-ink">
+        ¿Confirmas que deseas eliminar al usuario <strong>{{ target.nombre }}</strong> ({{ target.codigo }})?
+      </p>
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="closeDeleteDialog()" class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" (click)="executeDelete()" class="touch-target rounded-xl bg-error text-white px-4 py-2 text-sm font-semibold hover:opacity-90 cursor-pointer">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  }
+</dialog>

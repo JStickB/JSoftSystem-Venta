@@ -5,6 +5,7 @@
   <title>Iniciar sesión | JSoft System</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="color-scheme" content="light dark">
   <script>
     try {
@@ -12,12 +13,6 @@
       if (scheme === 'light' || scheme === 'dark') {
         document.querySelector('meta[name="color-scheme"]').content = scheme;
       }
-      /* Multi-theme storage restoration commented for final Aurora Cobalto design:
-      var savedTheme = localStorage.getItem('jsoft-theme-id');
-      if (savedTheme) {
-        document.documentElement.dataset.theme = savedTheme;
-      }
-      */
       document.documentElement.dataset.theme = 'aurora-cobalt';
     } catch (e) {}
   </script>

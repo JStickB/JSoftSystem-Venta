@@ -1,0 +1,502 @@
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ liveAnnouncement() }}</div>
+
+@if (viewMode() === 'list') {
+  <div class="erp-view-enter space-y-4">
+    <!-- Encabezado del módulo -->
+    <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs" aria-hidden="true">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="3" width="15" height="13" />
+            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+            <circle cx="5.5" cy="18.5" r="2.5" />
+            <circle cx="18.5" cy="18.5" r="2.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h2 id="suppliers-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+            Gestión de proveedores
+          </h2>
+          <p class="text-[13px] text-ink-muted">
+            Listado general de proveedores, RUC, contactos comerciales y ubicación.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="openCreateForm()"
+        class="touch-target h-11 w-full sm:w-auto shrink-0 rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+      >
+        <span aria-hidden="true">+</span>
+        <span>Nuevo proveedor</span>
+      </button>
+    </section>
+
+    <!-- Filtros -->
+    <section aria-label="Filtros de proveedores" class="theme-card bg-surface border border-border shadow-sm p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="suppliers-search" class="text-xs font-semibold text-ink-muted">Buscar proveedor</label>
+          <input
+            id="suppliers-search"
+            type="search"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            placeholder="Buscar por RUC, razón social o contacto…"
+            class="login-input h-11 w-full rounded-xl border border-border-strong bg-surface-muted px-3 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="suppliers-district-filter" class="text-xs font-semibold text-ink-muted">Distrito</label>
+          <select
+            id="suppliers-district-filter"
+            [ngModel]="distritoFilter()"
+            (ngModelChange)="onDistritoFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los distritos</option>
+            @for (dist of availableDistricts(); track dist) {
+              <option [value]="dist">{{ dist }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="suppliers-status-filter" class="text-xs font-semibold text-ink-muted">Estado</label>
+          <select
+            id="suppliers-status-filter"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="onStatusFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los estados</option>
+            <option value="ACT">Solo activos</option>
+            <option value="INA">Solo inactivos</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabla de proveedores -->
+    <section aria-labelledby="suppliers-heading" class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse min-w-[720px]">
+          <thead class="bg-surface-muted text-ink-muted">
+            <tr>
+              <th class="px-5 py-3 text-start font-semibold">Proveedor / Código</th>
+              <th class="px-4 py-3 text-start font-semibold">Documento</th>
+              <th class="px-4 py-3 text-start font-semibold">Contacto comercial</th>
+              <th class="px-4 py-3 text-start font-semibold">Correo / Distrito</th>
+              <th class="px-4 py-3 text-center font-semibold">Estado</th>
+              <th class="px-5 py-3 text-end font-semibold">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @if (pagedSuppliers().length === 0) {
+              <tr>
+                <td colspan="6" class="px-5 py-10 text-center text-ink-muted">
+                  No se encontraron proveedores con los filtros actuales.
+                </td>
+              </tr>
+            } @else {
+              @for (s of pagedSuppliers(); track s.idProveedor) {
+                <tr class="hover:bg-surface-muted/50 transition-colors">
+                  <td class="px-5 py-3.5">
+                    <p class="font-semibold text-ink">{{ s.razonSocial }}</p>
+                    <p class="text-xs text-ink-muted tabular-nums">{{ s.codigoProveedor }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 tabular-nums whitespace-nowrap">
+                    <p class="font-medium text-ink">{{ s.ruc }}</p>
+                    <p class="text-xs text-ink-muted">{{ s.tipoDocumento ?? 'RUC' }}</p>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <p class="text-ink">{{ s.contactoNombre }}</p>
+                    <p class="text-xs text-ink-muted tabular-nums">{{ s.contactoTelefono }}</p>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <p class="text-ink">{{ s.correo }}</p>
+                    <p class="text-xs text-ink-muted">{{ s.distrito }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class]="s.estado === 'ACT' ? 'bg-success-bg text-success' : 'bg-surface-muted text-ink-muted border border-border'"
+                    >
+                      {{ s.estado === 'ACT' ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        (click)="openEditForm(s)"
+                        class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleStatus(s)"
+                        class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+                      >
+                        {{ s.estado === 'ACT' ? 'Inactivar' : 'Activar' }}
+                      </button>
+                      <button
+                        type="button"
+                        (click)="confirmDelete(s)"
+                        class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación (10 registros por página) -->
+      <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-muted tabular-nums">
+        <span>
+          Mostrando <strong class="text-ink">{{ pageRangeLabel() }}</strong> de
+          <strong class="text-ink">{{ filteredSuppliers().length }}</strong> proveedores
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Anterior
+          </button>
+          <span class="px-2 text-xs font-semibold text-ink">Página {{ currentPage() }} / {{ totalPages() }}</span>
+          <button
+            type="button"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer aria-label="Resumen operativo de proveedores" class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+        <div class="min-w-0">
+          <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Gestión de Proveedores</p>
+          <p class="text-xs text-white/80">Directorio comercial de proveedores, RUC y ejecutivos de despacho.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+          <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+          <strong class="font-semibold text-white">Tabla proveedor / persona</strong>
+        </div>
+        <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+          <span class="text-white/70 block text-[11px]">Total registros</span>
+          <strong class="font-semibold text-white">{{ suppliers().length }} Proveedores</strong>
+        </div>
+      </div>
+    </footer>
+  </div>
+} @else {
+  <!-- Vista completa de formulario (Crear / Editar proveedor) -->
+  <div class="erp-view-enter space-y-5">
+    <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-brand">Gestión de proveedores</p>
+        <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+          {{ editingId() ? 'Editar proveedor' : 'Registrar nuevo proveedor' }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        (click)="cancelForm()"
+        class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+      >
+        Volver al listado
+      </button>
+    </section>
+
+    <form (submit)="submitForm($event)" class="space-y-5">
+      <!-- Sección 1: Datos de Persona -->
+      <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+          1. Datos de Persona (Identidad y ubicación)
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-tipo-persona" class="text-xs font-semibold text-ink">Tipo de persona *</label>
+            <select
+              id="prov-tipo-persona"
+              name="tipoPersona"
+              required
+              [ngModel]="form().tipoPersona"
+              (ngModelChange)="patchForm('tipoPersona', $event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              <option value="JUR">Persona Jurídica (Empresa)</option>
+              <option value="NAT">Persona Natural</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-tipo-doc" class="text-xs font-semibold text-ink">Tipo documento *</label>
+            <select
+              id="prov-tipo-doc"
+              name="tipoDocumento"
+              required
+              [ngModel]="form().tipoDocumento"
+              (ngModelChange)="patchForm('tipoDocumento', $event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              <option value="RUC">RUC (11 dígitos)</option>
+              <option value="DNI">DNI (8 dígitos)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-ruc" class="text-xs font-semibold text-ink">Número de documento *</label>
+            <input
+              id="prov-ruc"
+              name="ruc"
+              type="text"
+              required
+              [ngModel]="form().ruc"
+              (ngModelChange)="patchForm('ruc', $event)"
+              placeholder="20548912031"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          @if (form().tipoPersona === 'JUR') {
+            <div class="flex flex-col gap-1.5 sm:col-span-2">
+              <label for="prov-razon" class="text-xs font-semibold text-ink">Razón social *</label>
+              <input
+                id="prov-razon"
+                name="razonSocial"
+                type="text"
+                required
+                [ngModel]="form().razonSocial"
+                (ngModelChange)="patchForm('razonSocial', $event)"
+                placeholder="Ej. TechWholesale Perú S.A.C."
+                class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+            </div>
+          } @else {
+            <div class="flex flex-col gap-1.5">
+              <label for="prov-nombres" class="text-xs font-semibold text-ink">Nombres *</label>
+              <input
+                id="prov-nombres"
+                name="primerNombre"
+                type="text"
+                required
+                [ngModel]="form().primerNombre"
+                (ngModelChange)="patchForm('primerNombre', $event)"
+                placeholder="Ej. Ricardo"
+                class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="prov-apellidos" class="text-xs font-semibold text-ink">Apellidos *</label>
+              <input
+                id="prov-apellidos"
+                name="primerApellido"
+                type="text"
+                required
+                [ngModel]="form().primerApellido"
+                (ngModelChange)="patchForm('primerApellido', $event)"
+                placeholder="Ej. Salinas"
+                class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+            </div>
+          }
+
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-correo" class="text-xs font-semibold text-ink">Correo electrónico *</label>
+            <input
+              id="prov-correo"
+              name="correo"
+              type="email"
+              required
+              [ngModel]="form().correo"
+              (ngModelChange)="patchForm('correo', $event)"
+              placeholder="ventas@proveedor.pe"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-distrito" class="text-xs font-semibold text-ink">Distrito (Ubigeo) *</label>
+            <select
+              id="prov-distrito"
+              name="idDistrito"
+              required
+              [ngModel]="form().idDistrito"
+              (ngModelChange)="patchForm('idDistrito', +$event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              @for (u of ubigeos(); track u.idDistrito) {
+                <option [ngValue]="u.idDistrito">{{ u.etiqueta }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <label for="prov-direccion" class="text-xs font-semibold text-ink">Dirección fiscal</label>
+            <input
+              id="prov-direccion"
+              name="direccion"
+              type="text"
+              [ngModel]="form().direccion"
+              (ngModelChange)="patchForm('direccion', $event)"
+              placeholder="Av. Rivera Navarrete 510"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección 2: Datos de Proveedor -->
+      <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+          2. Datos de Proveedor (Contacto comercial)
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-contacto-nom" class="text-xs font-semibold text-ink">Nombre de contacto *</label>
+            <input
+              id="prov-contacto-nom"
+              name="contactoNombre"
+              type="text"
+              required
+              [ngModel]="form().contactoNombre"
+              (ngModelChange)="patchForm('contactoNombre', $event)"
+              placeholder="Ejecutivo comercial"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-contacto-tel" class="text-xs font-semibold text-ink">Teléfono de contacto *</label>
+            <input
+              id="prov-contacto-tel"
+              name="contactoTelefono"
+              type="text"
+              required
+              [ngModel]="form().contactoTelefono"
+              (ngModelChange)="patchForm('contactoTelefono', $event)"
+              placeholder="987451203"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-contacto-prof" class="text-xs font-semibold text-ink">Profesión contacto</label>
+            <input
+              id="prov-contacto-prof"
+              name="contactoProfesion"
+              type="text"
+              [ngModel]="form().contactoProfesion"
+              (ngModelChange)="patchForm('contactoProfesion', $event)"
+              placeholder="Ej. Administración"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-contacto-cargo" class="text-xs font-semibold text-ink">Cargo contacto</label>
+            <input
+              id="prov-contacto-cargo"
+              name="contactoCargo"
+              type="text"
+              [ngModel]="form().contactoCargo"
+              (ngModelChange)="patchForm('contactoCargo', $event)"
+              placeholder="Ej. Ejecutivo de Ventas"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <label for="prov-contacto-dir" class="text-xs font-semibold text-ink">Dirección de contacto</label>
+            <input
+              id="prov-contacto-dir"
+              name="contactoDireccion"
+              type="text"
+              [ngModel]="form().contactoDireccion"
+              (ngModelChange)="patchForm('contactoDireccion', $event)"
+              placeholder="Oficina o almacén de despacho"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border">
+          <button
+            type="button"
+            (click)="cancelForm()"
+            class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="touch-target rounded-xl bg-brand text-brand-ink px-6 py-2.5 text-sm font-semibold hover:bg-brand-hover shadow-sm cursor-pointer"
+          >
+            {{ editingId() ? 'Guardar cambios' : 'Registrar proveedor' }}
+          </button>
+        </div>
+      </section>
+
+      <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
+          <p class="text-xs text-white/85 mt-0.5">
+            El proveedor se guarda en transacción atómica sobre <strong>persona</strong> y <strong>proveedor</strong> vinculado a tu sesión.
+          </p>
+        </div>
+        <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
+          SQL Server · API en vivo
+        </span>
+      </aside>
+    </form>
+  </div>
+}
+
+<!-- Modal de confirmación de eliminación -->
+<dialog
+  #deleteDialog
+  aria-labelledby="delete-supplier-title"
+  class="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+>
+  @if (pendingDelete(); as target) {
+    <div class="bg-error px-5 py-4 text-white flex items-center justify-between gap-3">
+      <h2 id="delete-supplier-title" class="text-base font-bold">Eliminar proveedor</h2>
+      <button type="button" (click)="closeDeleteDialog()" aria-label="Cerrar" class="h-8 w-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p class="text-sm text-ink">
+        ¿Confirmas que deseas eliminar al proveedor <strong>{{ target.razonSocial }}</strong> ({{ target.ruc }})?
+      </p>
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="closeDeleteDialog()" class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" (click)="executeDelete()" class="touch-target rounded-xl bg-error text-white px-4 py-2 text-sm font-semibold hover:opacity-90 cursor-pointer">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  }
+</dialog>

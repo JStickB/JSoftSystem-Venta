@@ -1,0 +1,569 @@
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ liveAnnouncement() }}</div>
+
+@if (viewMode() === 'list') {
+  <div class="erp-view-enter space-y-4">
+    <!-- Encabezado del módulo -->
+    <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs" aria-hidden="true">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h2 id="customers-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+            Gestión de clientes
+          </h2>
+          <p class="text-[13px] text-ink-muted">
+            Listado general, búsqueda de registros, filtrado por estado y acciones del sistema.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="openCreateForm()"
+        class="touch-target h-11 w-full sm:w-auto shrink-0 rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+      >
+        <span aria-hidden="true">+</span>
+        <span>Nuevo cliente</span>
+      </button>
+    </section>
+
+    <!-- Filtros -->
+    <section aria-label="Filtros de clientes" class="theme-card bg-surface border border-border shadow-sm p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="customers-search" class="text-xs font-semibold text-ink-muted">Buscar cliente</label>
+          <input
+            id="customers-search"
+            type="search"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            placeholder="Buscar por DNI, RUC, nombre o código…"
+            class="login-input h-11 w-full rounded-xl border border-border-strong bg-surface-muted px-3 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="customers-type-filter" class="text-xs font-semibold text-ink-muted">Tipo persona</label>
+          <select
+            id="customers-type-filter"
+            [ngModel]="tipoPersonaFilter()"
+            (ngModelChange)="onTipoPersonaFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los tipos</option>
+            <option value="JUR">Jurídica</option>
+            <option value="NAT">Natural</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="customers-district-filter" class="text-xs font-semibold text-ink-muted">Distrito</label>
+          <select
+            id="customers-district-filter"
+            [ngModel]="distritoFilter()"
+            (ngModelChange)="onDistritoFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los distritos</option>
+            @for (dist of availableDistricts(); track dist) {
+              <option [value]="dist">{{ dist }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="customers-status-filter" class="text-xs font-semibold text-ink-muted">Estado</label>
+          <select
+            id="customers-status-filter"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="onStatusFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los estados</option>
+            <option value="ACT">Solo activos</option>
+            <option value="INA">Solo inactivos</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabla de clientes -->
+    <section aria-labelledby="customers-heading" class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse min-w-[720px]">
+          <thead class="bg-surface-muted text-ink-muted">
+            <tr>
+              <th class="px-5 py-3 text-start font-semibold">Cliente / Datos personales</th>
+              <th class="px-4 py-3 text-start font-semibold">Documento</th>
+              <th class="px-4 py-3 text-start font-semibold">Tipo persona</th>
+              <th class="px-4 py-3 text-start font-semibold">Contacto / Ubicación</th>
+              <th class="px-4 py-3 text-center font-semibold">Estado</th>
+              <th class="px-5 py-3 text-end font-semibold">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @if (pagedCustomers().length === 0) {
+              <tr>
+                <td colspan="6" class="px-5 py-10 text-center text-ink-muted">
+                  No se encontraron clientes con los filtros actuales.
+                </td>
+              </tr>
+            } @else {
+              @for (c of pagedCustomers(); track c.idCliente) {
+                <tr class="hover:bg-surface-muted/50 transition-colors">
+                  <td class="px-5 py-3.5">
+                    <p class="font-semibold text-ink">{{ c.razonSocial }}</p>
+                    <p class="text-xs text-ink-muted tabular-nums">{{ c.codigoCliente }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 tabular-nums whitespace-nowrap">
+                    <p class="font-medium text-ink">{{ c.numeroDocumento }}</p>
+                    <p class="text-xs text-ink-muted">{{ c.tipoDocumento ?? (c.tipoPersona === 'JUR' ? 'RUC' : 'DNI') }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-xs font-semibold">
+                      {{ c.tipoPersona === 'JUR' ? 'Jurídica' : 'Natural' }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <p class="text-ink">{{ c.correo || 'Sin correo' }}</p>
+                    <p class="text-xs text-ink-muted">{{ c.telefono ? c.telefono + ' · ' : '' }}{{ c.distrito }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class]="(c.estado ?? 'ACT') === 'ACT' ? 'bg-success-bg text-success' : 'bg-surface-muted text-ink-muted border border-border'"
+                    >
+                      {{ (c.estado ?? 'ACT') === 'ACT' ? 'Activo' : 'Inactivo' }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        (click)="openEditForm(c)"
+                        class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleStatus(c)"
+                        class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+                      >
+                        {{ (c.estado ?? 'ACT') === 'ACT' ? 'Inactivar' : 'Activar' }}
+                      </button>
+                      <button
+                        type="button"
+                        (click)="confirmDelete(c)"
+                        class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación (10 registros por página) -->
+      <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-muted tabular-nums">
+        <span>
+          Mostrando <strong class="text-ink">{{ pageRangeLabel() }}</strong> de
+          <strong class="text-ink">{{ filteredCustomers().length }}</strong> clientes
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Anterior
+          </button>
+          <span class="px-2 text-xs font-semibold text-ink">Página {{ currentPage() }} / {{ totalPages() }}</span>
+          <button
+            type="button"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pie de resumen del módulo -->
+    <footer aria-label="Resumen operativo de clientes" class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+        <div class="min-w-0">
+          <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Gestión de Clientes</p>
+          <p class="text-xs text-white/80">Maestro de personas naturales y jurídicas con validación DNI / RUC.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+          <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+          <strong class="font-semibold text-white">Tabla cliente / persona</strong>
+        </div>
+        <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+          <span class="text-white/70 block text-[11px]">Total registros</span>
+          <strong class="font-semibold text-white">{{ customers().length }} Clientes</strong>
+        </div>
+      </div>
+    </footer>
+  </div>
+} @else {
+  <!-- Vista completa de formulario (Crear / Editar cliente) -->
+  <div class="erp-view-enter space-y-5">
+    <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-brand">Gestión de clientes</p>
+        <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+          {{ editingId() ? 'Editar cliente' : 'Registrar nuevo cliente' }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        (click)="cancelForm()"
+        class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+      >
+        Volver al listado
+      </button>
+    </section>
+
+    <form (submit)="submitForm($event)" class="space-y-5">
+      <!-- Sección 1: Datos de Persona -->
+      <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+          1. Datos de Persona (Identidad y ubicación)
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-tipo-persona" class="text-xs font-semibold text-ink">Tipo de persona *</label>
+            <select
+              id="cli-tipo-persona"
+              name="tipoPersona"
+              required
+              [ngModel]="form().tipoPersona"
+              (ngModelChange)="patchForm('tipoPersona', $event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              <option value="NAT">Persona Natural</option>
+              <option value="JUR">Persona Jurídica (Empresa)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-tipo-doc" class="text-xs font-semibold text-ink">Tipo documento *</label>
+            <select
+              id="cli-tipo-doc"
+              name="tipoDocumento"
+              required
+              [ngModel]="form().tipoDocumento"
+              (ngModelChange)="patchForm('tipoDocumento', $event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              <option value="RUC">RUC (11 dígitos)</option>
+              <option value="DNI">DNI (8 dígitos)</option>
+              <option value="CE">Carné de Extranjería</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-num-doc" class="text-xs font-semibold text-ink">Número de documento *</label>
+            <input
+              id="cli-num-doc"
+              name="numeroDocumento"
+              type="text"
+              required
+              [ngModel]="form().numeroDocumento"
+              (ngModelChange)="patchForm('numeroDocumento', $event)"
+              placeholder="DNI, RUC o CE"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          @if (form().tipoPersona === 'JUR') {
+            <div class="flex flex-col gap-1.5 sm:col-span-2">
+              <label for="cli-razon" class="text-xs font-semibold text-ink">Razón social *</label>
+              <input
+                id="cli-razon"
+                name="razonSocial"
+                type="text"
+                required
+                [ngModel]="form().razonSocial"
+                (ngModelChange)="patchForm('razonSocial', $event)"
+                placeholder="Ej. Corporación Lima S.A.C."
+                class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+            </div>
+          } @else {
+            <div class="flex flex-col gap-1.5">
+              <label for="cli-pnombre" class="text-xs font-semibold text-ink">Primer nombre *</label>
+              <input
+                id="cli-pnombre"
+                name="primerNombre"
+                type="text"
+                required
+                [ngModel]="form().primerNombre"
+                (ngModelChange)="patchForm('primerNombre', $event)"
+                placeholder="Ej. Valeria"
+                class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="cli-snombre" class="text-xs font-semibold text-ink">Segundo nombre</label>
+              <input
+                id="cli-snombre"
+                name="segundoNombre"
+                type="text"
+                [ngModel]="form().segundoNombre"
+                (ngModelChange)="patchForm('segundoNombre', $event)"
+                placeholder="Opcional"
+                class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="cli-papellido" class="text-xs font-semibold text-ink">Primer apellido *</label>
+              <input
+                id="cli-papellido"
+                name="primerApellido"
+                type="text"
+                required
+                [ngModel]="form().primerApellido"
+                (ngModelChange)="patchForm('primerApellido', $event)"
+                placeholder="Ej. Mendoza"
+                class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="cli-sapellido" class="text-xs font-semibold text-ink">Segundo apellido</label>
+              <input
+                id="cli-sapellido"
+                name="segundoApellido"
+                type="text"
+                [ngModel]="form().segundoApellido"
+                (ngModelChange)="patchForm('segundoApellido', $event)"
+                placeholder="Ej. Paredes"
+                class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+            </div>
+          }
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-correo" class="text-xs font-semibold text-ink">Correo electrónico</label>
+            <input
+              id="cli-correo"
+              name="correo"
+              type="email"
+              [ngModel]="form().correo"
+              (ngModelChange)="patchForm('correo', $event)"
+              placeholder="contacto@empresa.pe"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-distrito" class="text-xs font-semibold text-ink">Distrito (Ubigeo) *</label>
+            <select
+              id="cli-distrito"
+              name="idDistrito"
+              required
+              [ngModel]="form().idDistrito"
+              (ngModelChange)="patchForm('idDistrito', +$event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              @for (u of ubigeos(); track u.idDistrito) {
+                <option [ngValue]="u.idDistrito">{{ u.etiqueta }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <label for="cli-direccion" class="text-xs font-semibold text-ink">Dirección fiscal / domicilio</label>
+            <input
+              id="cli-direccion"
+              name="direccion"
+              type="text"
+              [ngModel]="form().direccion"
+              (ngModelChange)="patchForm('direccion', $event)"
+              placeholder="Av. José Pardo 640"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Sección 2: Datos de Cliente -->
+      <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+          2. Datos de Cliente (Perfil y contacto)
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-fnac" class="text-xs font-semibold text-ink">Fecha de nacimiento</label>
+            <input
+              id="cli-fnac"
+              name="fechaNacimiento"
+              type="date"
+              [ngModel]="form().fechaNacimiento"
+              (ngModelChange)="patchForm('fechaNacimiento', $event)"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-sexo" class="text-xs font-semibold text-ink">Sexo</label>
+            <select
+              id="cli-sexo"
+              name="sexo"
+              [ngModel]="form().sexo"
+              (ngModelChange)="patchForm('sexo', $event)"
+              class="brand-select h-11 text-sm px-3"
+            >
+              <option value="">No especificado</option>
+              <option value="M">Masculino</option>
+              <option value="F">Femenino</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-profesion" class="text-xs font-semibold text-ink">Profesión</label>
+            <input
+              id="cli-profesion"
+              name="profesion"
+              type="text"
+              [ngModel]="form().profesion"
+              (ngModelChange)="patchForm('profesion', $event)"
+              placeholder="Ej. Administración de Empresas"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-cargo" class="text-xs font-semibold text-ink">Cargo</label>
+            <input
+              id="cli-cargo"
+              name="cargo"
+              type="text"
+              [ngModel]="form().cargo"
+              (ngModelChange)="patchForm('cargo', $event)"
+              placeholder="Ej. Gerente de Compras"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-contacto" class="text-xs font-semibold text-ink">Nombre de contacto</label>
+            <input
+              id="cli-contacto"
+              name="nombreContacto"
+              type="text"
+              [ngModel]="form().nombreContacto"
+              (ngModelChange)="patchForm('nombreContacto', $event)"
+              placeholder="Persona de contacto"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-telefono" class="text-xs font-semibold text-ink">Teléfono de contacto</label>
+            <input
+              id="cli-telefono"
+              name="telefono"
+              type="text"
+              [ngModel]="form().telefono"
+              (ngModelChange)="patchForm('telefono', $event)"
+              placeholder="987654321"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <label for="cli-dir-contacto" class="text-xs font-semibold text-ink">Dirección de contacto</label>
+            <input
+              id="cli-dir-contacto"
+              name="direccionContacto"
+              type="text"
+              [ngModel]="form().direccionContacto"
+              (ngModelChange)="patchForm('direccionContacto', $event)"
+              placeholder="Dirección de entrega o referencia"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border">
+          <button
+            type="button"
+            (click)="cancelForm()"
+            class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="touch-target rounded-xl bg-brand text-brand-ink px-6 py-2.5 text-sm font-semibold hover:bg-brand-hover shadow-sm cursor-pointer"
+          >
+            {{ editingId() ? 'Guardar cambios' : 'Registrar cliente' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- Bloque de Seguridad y Auditoría Operativa -->
+      <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
+          <p class="text-xs text-white/85 mt-0.5">
+            Los cambios quedan vinculados al operador autenticado y se registran con herencia transaccional 1:1 sobre <strong>persona</strong> y <strong>cliente</strong>.
+          </p>
+        </div>
+        <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
+          SQL Server · API en vivo
+        </span>
+      </aside>
+    </form>
+  </div>
+}
+
+<!-- Modal de confirmación de eliminación -->
+<dialog
+  #deleteDialog
+  aria-labelledby="delete-customer-title"
+  class="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+>
+  @if (pendingDelete(); as target) {
+    <div class="bg-error px-5 py-4 text-white flex items-center justify-between gap-3">
+      <h2 id="delete-customer-title" class="text-base font-bold">Eliminar cliente</h2>
+      <button type="button" (click)="closeDeleteDialog()" aria-label="Cerrar" class="h-8 w-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p class="text-sm text-ink">
+        ¿Confirmas que deseas eliminar a <strong>{{ target.razonSocial }}</strong> ({{ target.numeroDocumento }})?
+      </p>
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="closeDeleteDialog()" class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" (click)="executeDelete()" class="touch-target rounded-xl bg-error text-white px-4 py-2 text-sm font-semibold hover:opacity-90 cursor-pointer">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  }
+</dialog>

@@ -1,0 +1,6 @@
+# Por seguridad, ignoro todo en la raíz excepto el frontend Angular, README y el workflow de despliegue
+/*
+!.github/
+!.gitignore
+!README.md
+!jsoft-login/

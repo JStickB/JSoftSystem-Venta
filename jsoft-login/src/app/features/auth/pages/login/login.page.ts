@@ -2,9 +2,10 @@ import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { ColorSchemePreference, ThemeId } from '../../../../core/models/theme.model';
+import { ColorSchemePreference } from '../../../../core/models/theme.model';
+import { sanitizeInternalReturnUrl } from '../../../../core/security/origin-validator.util';
 import { ThemeService } from '../../../../core/services/theme.service';
 import { SchemeToggleComponent } from '../../../../shared/components/scheme-toggle/scheme-toggle.component';
 import { clearControlValidity, syncControlValidity } from '../../../../shared/utils/form-validation.util';
@@ -22,6 +23,7 @@ export class LoginPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly pageTitle = inject(Title);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly emailInput = viewChild<ElementRef<HTMLInputElement>>('emailInput');
   protected readonly passwordInput = viewChild<ElementRef<HTMLInputElement>>('passwordInput');
@@ -33,12 +35,13 @@ export class LoginPage {
   protected readonly formContentHidden = signal(false);
   protected readonly liquidCurtainPath = signal('');
 
-  // Campos de inicio de sesión
-  protected readonly email = signal('admin@jsoft.pe');
-  protected readonly password = signal('jsoft2026');
+  // Campos de inicio de sesión (nunca precargo contraseñas en código fuente por seguridad)
+  protected readonly email = signal('');
+  protected readonly password = signal('');
   protected readonly rememberMe = signal(false);
   protected readonly showPassword = signal(false);
   protected readonly isSubmitting = signal(false);
+  protected readonly loginError = signal('');
 
   // Campos de creación de cuenta
   protected readonly registerFullName = signal('');
@@ -60,7 +63,6 @@ export class LoginPage {
   >();
   private readonly announcedErrors = new WeakSet<HTMLInputElement>();
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
-  private submitTimer: ReturnType<typeof setTimeout> | undefined;
   private liquidRafId: number | undefined;
   private announcedControl: HTMLInputElement | null = null;
 
@@ -75,9 +77,20 @@ export class LoginPage {
 
   constructor() {
     this.pageTitle.setTitle('Iniciar sesión | JSoft System');
+
+    // Recupero solo el correo recordado (nunca guardo tokens ni contraseñas en localStorage)
+    const savedEmail = this.authService.getRememberedEmail();
+    if (savedEmail) {
+      this.email.set(savedEmail);
+      this.rememberMe.set(true);
+    }
+
+    if (this.route.snapshot.queryParamMap.get('expired') === '1') {
+      this.loginError.set('Tu sesión expiró por seguridad. Vuelve a iniciar sesión.');
+    }
+
     this.destroyRef.onDestroy(() => {
       if (this.announceTimer) clearTimeout(this.announceTimer);
-      if (this.submitTimer) clearTimeout(this.submitTimer);
       if (this.liquidRafId !== undefined) cancelAnimationFrame(this.liquidRafId);
     });
   }
@@ -222,10 +235,6 @@ export class LoginPage {
     return parts.join(' ');
   }
 
-  protected selectTheme(themeId: ThemeId): void {
-    this.themeService.setTheme(themeId);
-  }
-
   protected selectColorScheme(scheme: ColorSchemePreference): void {
     this.themeService.setColorScheme(scheme);
   }
@@ -261,11 +270,12 @@ export class LoginPage {
 
     this.registerError.set('');
     this.email.set(mail);
-    this.password.set(pass);
+    this.password.set('');
+    this.registerPassword.set('');
     this.registerSuccessNotice.set(
-      `¡Cuenta creada para ${fullName}${company ? ` (${company})` : ''}! Ya puedes iniciar sesión.`,
+      `Solicitud registrada para ${fullName}${company ? ` (${company})` : ''}. En entorno productivo el administrador habilita tu acceso en Usuarios y perfiles.`,
     );
-    this.liveAnnouncement.set(`Cuenta creada para ${fullName}.`);
+    this.liveAnnouncement.set(`Solicitud de cuenta registrada para ${fullName}.`);
 
     // Tras un breve momento, regreso automáticamente al formulario de acceso con el correo precargado
     setTimeout(() => {
@@ -302,10 +312,12 @@ export class LoginPage {
     }
   }
 
-  // Valido todos los campos al enviar, enfoco el primero inválido y simulo el acceso
-  protected onSubmit(event: SubmitEvent): void {
+  // Valido los campos al enviar, autentico vía JWT contra la API .NET y redirijo de forma segura
+  protected async onSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (this.isSubmitting()) return;
+
+    this.loginError.set('');
 
     const controls = [
       this.emailInput()?.nativeElement,
@@ -328,12 +340,31 @@ export class LoginPage {
     }
 
     this.isSubmitting.set(true);
-    this.submitTimer = setTimeout(() => {
-      this.isSubmitting.set(false);
-      this.authService.signInDemo(this.email());
+    try {
+      const outcome = await this.authService.login(
+        this.email(),
+        this.password(),
+        this.rememberMe(),
+      );
+
+      if (!outcome.ok) {
+        this.loginError.set(outcome.error || 'No se pudo iniciar sesión.');
+        this.liveAnnouncement.set(this.loginError());
+        return;
+      }
+
+      // Limpio la contraseña de la memoria del componente inmediatamente después de autenticar
+      this.password.set('');
+      this.showPassword.set(false);
       this.liveAnnouncement.set(`Sesión iniciada como ${this.email().trim()}`);
-      void this.router.navigateByUrl('/dashboard');
-    }, 250);
+
+      const safeReturnUrl = sanitizeInternalReturnUrl(
+        this.route.snapshot.queryParamMap.get('returnUrl'),
+      );
+      await this.router.navigateByUrl(safeReturnUrl);
+    } finally {
+      this.isSubmitting.set(false);
+    }
   }
 
   // Reseteo la sesión demo y limpio los estados de validación de los inputs

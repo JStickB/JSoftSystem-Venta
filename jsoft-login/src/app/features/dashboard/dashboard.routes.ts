@@ -4,12 +4,11 @@ export const DASHBOARD_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () =>
-      import('./pages/sales-dashboard/sales-dashboard.page').then((m) => m.SalesDashboardPage),
+      import('./pages/resumen-comercial/resumen-comercial.page').then((m) => m.ResumenComercialPage),
   },
   {
     path: 'nueva-venta',
-    data: { initialSection: 'new-sale' },
-    loadComponent: () =>
-      import('./pages/sales-dashboard/sales-dashboard.page').then((m) => m.SalesDashboardPage),
+    redirectTo: '/ventas/nueva-venta',
+    pathMatch: 'full',
   },
 ];

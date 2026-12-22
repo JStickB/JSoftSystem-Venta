@@ -1,31 +1,18 @@
 import { DOCUMENT } from '@angular/common';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import {
-  ColorSchemePreference,
-  LOGIN_THEMES,
-  LoginTheme,
-  ResolvedColorScheme,
-  ThemeId,
-} from '../models/theme.model';
+import { ColorSchemePreference, ResolvedColorScheme } from '../models/theme.model';
 
 const COLOR_SCHEME_STORAGE_KEY = 'color-scheme';
-const THEME_STORAGE_KEY = 'jsoft-theme-id';
-const DEFAULT_THEME_ID: ThemeId = 'aurora-cobalt';
 
+// Gestiono el modo de color (Claro / Oscuro / Sistema) sobre el diseño único Aurora Cobalto
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly doc = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   private readonly win = this.doc.defaultView;
 
-  readonly themes = LOGIN_THEMES;
-  readonly activeThemeId = signal<ThemeId>(this.readStoredThemeId());
   readonly colorSchemePreference = signal<ColorSchemePreference>(this.readStoredColorScheme());
   readonly systemColorScheme = signal<ResolvedColorScheme>(this.readSystemColorScheme());
-
-  readonly activeTheme = computed<LoginTheme>(
-    () => this.themes.find((t) => t.id === this.activeThemeId()) ?? this.themes[0],
-  );
 
   readonly resolvedColorScheme = computed<ResolvedColorScheme>(() => {
     const pref = this.colorSchemePreference();
@@ -33,7 +20,7 @@ export class ThemeService {
   });
 
   constructor() {
-    this.applyThemeAttribute(this.activeThemeId());
+    this.doc.documentElement.dataset['theme'] = 'aurora-cobalt';
     this.applyColorSchemeMeta(this.colorSchemePreference());
 
     // Sincronizo cambios del tema del sistema y de otras pestañas
@@ -49,10 +36,6 @@ export class ThemeService {
           const next = this.parseColorScheme(event.newValue);
           this.colorSchemePreference.set(next);
           this.applyColorSchemeMeta(next);
-        } else if (event.key === THEME_STORAGE_KEY) {
-          const nextTheme = this.parseThemeId(event.newValue);
-          this.activeThemeId.set(nextTheme);
-          this.applyThemeAttribute(nextTheme);
         }
       };
       this.win.addEventListener('storage', onStorage);
@@ -62,21 +45,6 @@ export class ThemeService {
         this.win?.removeEventListener('storage', onStorage);
       });
     }
-  }
-
-  setTheme(_themeId: ThemeId): void {
-    // Dejo bloqueado el diseño en Aurora Cobalto; si reactivo varios temas, descomento estas líneas:
-    // this.activeThemeId.set(_themeId);
-    // this.applyThemeAttribute(_themeId);
-    this.activeThemeId.set(DEFAULT_THEME_ID);
-    this.applyThemeAttribute(DEFAULT_THEME_ID);
-    /*
-    try {
-      this.win?.localStorage.setItem(THEME_STORAGE_KEY, _themeId);
-    } catch {
-      // Ignoro errores de storage si el navegador bloquea el acceso
-    }
-    */
   }
 
   setColorScheme(preference: ColorSchemePreference): void {
@@ -101,11 +69,6 @@ export class ThemeService {
     this.setColorScheme(nextPref);
   }
 
-  private applyThemeAttribute(themeId: ThemeId): void {
-    this.doc.documentElement.dataset['theme'] = themeId;
-  }
-
-  // Actualizo la meta color-scheme para que los controles nativos acompañen el tema
   private applyColorSchemeMeta(preference: ColorSchemePreference): void {
     const content = preference === 'system' ? 'light dark' : preference;
     let meta = this.doc.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
@@ -129,22 +92,7 @@ export class ThemeService {
     }
   }
 
-  private readStoredThemeId(): ThemeId {
-    return DEFAULT_THEME_ID;
-    /* Descomento esto si vuelvo a guardar el tema elegido en localStorage:
-    try {
-      return this.parseThemeId(this.win?.localStorage.getItem(THEME_STORAGE_KEY) ?? null);
-    } catch {
-      return DEFAULT_THEME_ID;
-    }
-    */
-  }
-
   private parseColorScheme(raw: string | null): ColorSchemePreference {
     return raw === 'light' || raw === 'dark' ? raw : 'system';
-  }
-
-  private parseThemeId(raw: string | null): ThemeId {
-    return LOGIN_THEMES.some((t) => t.id === raw) ? (raw as ThemeId) : DEFAULT_THEME_ID;
   }
 }

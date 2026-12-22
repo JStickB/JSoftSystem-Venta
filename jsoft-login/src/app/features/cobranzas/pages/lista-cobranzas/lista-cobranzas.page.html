@@ -1,0 +1,172 @@
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ liveAnnouncement() }}</div>
+
+<div class="erp-view-enter space-y-4">
+  <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5 min-w-0">
+      <div class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs" aria-hidden="true">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="2" y="5" width="20" height="14" rx="2" />
+          <line x1="2" y1="10" x2="22" y2="10" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h2 id="cuotas-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+          Gestión de cobranzas y cuotas
+        </h2>
+        <p class="text-[13px] text-ink-muted">
+          Registra abonos directos para actualizar la bitácora de ingresos y descontar el saldo pendiente.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
+      <label for="pay-method-select" class="text-xs font-semibold text-ink-muted whitespace-nowrap">
+        Medio de cobro:
+      </label>
+      <select
+        id="pay-method-select"
+        [ngModel]="selectedPayMethodId()"
+        (ngModelChange)="selectedPayMethodId.set(+$event)"
+        class="brand-select h-11 w-full sm:w-auto text-sm py-1.5 px-3"
+      >
+        @for (m of configService.mediosPago; track m.idMediPago) {
+          <option [value]="m.idMediPago">{{ m.descMedioPago }}</option>
+        }
+      </select>
+    </div>
+  </section>
+
+  <section aria-labelledby="cuotas-heading" class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+      @for (cuota of installments(); track cuota.idCuota) {
+        <article
+          class="rounded-2xl border p-4 flex flex-col justify-between gap-3"
+          [class]="
+            cuota.estado === 'VEN'
+              ? 'border-error bg-error-bg/50'
+              : cuota.estado === 'PAG'
+                ? 'border-success bg-success-bg/40'
+                : 'border-border bg-surface-muted'
+          "
+        >
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold tabular-nums text-brand">
+                {{ cuota.numeroComprobante }} · Cuota #{{ cuota.numeroCuota }}
+              </span>
+              @if (cuota.estado === 'VEN') {
+                <span class="rounded-full bg-error text-white px-2.5 py-0.5 text-[11px] font-bold">Vencida</span>
+              } @else if (cuota.estado === 'PAG') {
+                <span class="rounded-full bg-success text-white px-2.5 py-0.5 text-[11px] font-bold">Pagada</span>
+              } @else {
+                <span class="rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-[11px] font-bold">Pendiente</span>
+              }
+            </div>
+            <p class="font-semibold text-sm text-ink">{{ cuota.clienteNombre }}</p>
+            <p class="text-xs text-ink-muted tabular-nums">
+              Vence: {{ cuota.fechaVencimiento }}
+              @if (cuota.mora > 0) {
+                · <strong class="text-error">Mora: {{ cuota.mora | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong>
+              }
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-border/70">
+            <span class="text-lg font-bold tabular-nums text-ink">
+              {{ cuota.importeValorCuota + cuota.mora | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+            </span>
+            @if (cuota.estado !== 'PAG') {
+              <button
+                type="button"
+                (click)="payInstallment(cuota)"
+                class="touch-target rounded-xl bg-brand text-brand-ink px-3.5 py-2 text-xs font-semibold hover:bg-brand-hover cursor-pointer"
+              >
+                Registrar pago
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section aria-labelledby="payments-ledger-heading" class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+    <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-2">
+      <h3 id="payments-ledger-heading" class="text-base font-bold text-ink">Bitácora de ingresos</h3>
+      <span class="text-xs font-semibold text-ink-muted tabular-nums">{{ payments().length }} pagos registrados</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs sm:text-sm border-collapse min-w-[540px]">
+        <thead class="bg-surface-muted text-ink-muted">
+          <tr>
+            <th class="px-5 py-3 text-start font-semibold whitespace-nowrap">Nro. Operación</th>
+            <th class="px-4 py-3 text-start font-semibold whitespace-nowrap">Comprobante</th>
+            <th class="px-4 py-3 text-start font-semibold whitespace-nowrap">Medio de pago</th>
+            <th class="px-4 py-3 text-start font-semibold whitespace-nowrap">Fecha</th>
+            <th class="px-5 py-3 text-end font-semibold whitespace-nowrap">Importe</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @for (pay of pagosPaginados(); track pay.idPago) {
+            <tr class="hover:bg-surface-muted/50 transition-colors">
+              <td class="px-5 py-3 font-semibold tabular-nums whitespace-nowrap text-ink">{{ pay.nroOperacion }}</td>
+              <td class="px-4 py-3 tabular-nums whitespace-nowrap text-brand font-medium">{{ pay.numeroComprobante }}</td>
+              <td class="px-4 py-3 whitespace-nowrap">{{ pay.medioPagoNombre }}</td>
+              <td class="px-4 py-3 tabular-nums whitespace-nowrap text-ink-muted">{{ pay.fechaPago }}</td>
+              <td class="px-5 py-3 text-end font-bold tabular-nums whitespace-nowrap text-success">
+                {{ pay.importePago | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación Bitácora de ingresos (10 registros por página) -->
+    <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-muted tabular-nums">
+      <span>
+        Mostrando <strong class="text-ink">{{ rangoPagos() }}</strong> de
+        <strong class="text-ink">{{ payments().length }}</strong> pagos
+      </span>
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          [disabled]="paginaPagos() <= 1"
+          (click)="irAPaginaPagos(paginaPagos() - 1)"
+          class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+        >
+          Anterior
+        </button>
+        <span class="px-2 text-xs font-semibold text-ink">Página {{ paginaPagos() }} / {{ totalPaginasPagos() }}</span>
+        <button
+          type="button"
+          [disabled]="paginaPagos() >= totalPaginasPagos()"
+          (click)="irAPaginaPagos(paginaPagos() + 1)"
+          class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+        >
+          Siguiente
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <footer aria-label="Resumen operativo de cobranzas" class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+      <div class="min-w-0">
+        <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Cobranzas y Cuotas</p>
+        <p class="text-xs text-white/80">Control de vencimientos, mora acumulada y registro de abonos en caja.</p>
+      </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+        <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+        <strong class="font-semibold text-white">Tabla cuota / pago</strong>
+      </div>
+      <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+        <span class="text-white/70 block text-[11px]">Total registros</span>
+        <strong class="font-semibold text-white">{{ installments().length }} Cuotas · {{ payments().length }} Pagos</strong>
+      </div>
+    </div>
+  </footer>
+</div>

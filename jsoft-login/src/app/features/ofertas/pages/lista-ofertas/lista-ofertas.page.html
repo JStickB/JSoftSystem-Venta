@@ -1,0 +1,400 @@
+<div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ liveAnnouncement() }}</div>
+
+@if (viewMode() === 'list') {
+  <div class="erp-view-enter space-y-4">
+    <!-- Encabezado del módulo -->
+    <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <div class="h-11 w-11 shrink-0 rounded-xl bg-accent-soft text-brand flex items-center justify-center shadow-2xs" aria-hidden="true">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="19" y1="5" x2="5" y2="19" />
+            <circle cx="6.5" cy="6.5" r="2.5" />
+            <circle cx="17.5" cy="17.5" r="2.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h2 id="offers-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+            Gestión de ofertas y descuentos
+          </h2>
+          <p class="text-[13px] text-ink-muted">
+            Campañas vigentes por producto, porcentaje de descuento y volumen mínimo.
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="openCreateForm()"
+        class="touch-target h-11 w-full sm:w-auto shrink-0 rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+      >
+        <span aria-hidden="true">+</span>
+        <span>Nueva oferta</span>
+      </button>
+    </section>
+
+    <!-- Filtros -->
+    <section aria-label="Filtros de ofertas" class="theme-card bg-surface border border-border shadow-sm p-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="flex flex-col gap-1">
+          <label for="offers-search" class="text-xs font-semibold text-ink-muted">Buscar oferta</label>
+          <input
+            id="offers-search"
+            type="search"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchChange($event)"
+            placeholder="Buscar por campaña, SKU o producto…"
+            class="login-input h-11 w-full rounded-xl border border-border-strong bg-surface-muted px-3 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="offers-sku-filter" class="text-xs font-semibold text-ink-muted">Producto (SKU)</label>
+          <select
+            id="offers-sku-filter"
+            [ngModel]="skuFilter()"
+            (ngModelChange)="onSkuFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los productos</option>
+            @for (sku of availableSkus(); track sku) {
+              <option [value]="sku">{{ sku }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <label for="offers-status-filter" class="text-xs font-semibold text-ink-muted">Estado</label>
+          <select
+            id="offers-status-filter"
+            [ngModel]="statusFilter()"
+            (ngModelChange)="onStatusFilterChange($event)"
+            class="brand-select h-11 w-full text-sm py-1.5 px-3"
+          >
+            <option value="ALL">Todos los estados</option>
+            <option value="ACT">Solo activas</option>
+            <option value="INA">Solo inactivas</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabla de ofertas -->
+    <section aria-labelledby="offers-heading" class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs sm:text-sm border-collapse min-w-[700px]">
+          <thead class="bg-surface-muted text-ink-muted">
+            <tr>
+              <th class="px-5 py-3 text-start font-semibold">Campaña / Código</th>
+              <th class="px-4 py-3 text-start font-semibold">Producto aplicado</th>
+              <th class="px-4 py-3 text-center font-semibold">Descuento</th>
+              <th class="px-4 py-3 text-start font-semibold">Vigencia</th>
+              <th class="px-4 py-3 text-center font-semibold">Estado</th>
+              <th class="px-5 py-3 text-end font-semibold">Acciones</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border">
+            @if (pagedOffers().length === 0) {
+              <tr>
+                <td colspan="6" class="px-5 py-10 text-center text-ink-muted">
+                  No se encontraron ofertas con los filtros actuales.
+                </td>
+              </tr>
+            } @else {
+              @for (o of pagedOffers(); track o.idOferta) {
+                <tr class="hover:bg-surface-muted/50 transition-colors">
+                  <td class="px-5 py-3.5">
+                    <p class="font-semibold text-ink">{{ o.nombreOferta }}</p>
+                    <p class="text-xs text-ink-muted tabular-nums">{{ o.codigoOferta }}</p>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <p class="text-ink">{{ o.productoNombre }}</p>
+                    <p class="text-xs text-ink-muted tabular-nums">{{ o.productoCodigo }}</p>
+                  </td>
+                  <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                    <span class="inline-flex items-center rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-xs font-bold tabular-nums">
+                      -{{ o.porcentajeDescuento }}%
+                    </span>
+                  </td>
+                  <td class="px-4 py-3.5 tabular-nums whitespace-nowrap">
+                    <p class="text-ink">{{ o.fechaInicio }} → {{ o.fechaFin }}</p>
+                    <p class="text-xs text-ink-muted">Mín. {{ o.cantidadMinima }} unid.</p>
+                  </td>
+                  <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                    <span
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                      [class]="o.estado === 'ACT' ? 'bg-success-bg text-success' : 'bg-surface-muted text-ink-muted border border-border'"
+                    >
+                      {{ o.estado === 'ACT' ? 'Activa' : 'Inactiva' }}
+                    </span>
+                  </td>
+                  <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        (click)="openEditForm(o)"
+                        class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        (click)="toggleStatus(o)"
+                        class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer"
+                      >
+                        {{ o.estado === 'ACT' ? 'Inactivar' : 'Activar' }}
+                      </button>
+                      <button
+                        type="button"
+                        (click)="confirmDelete(o)"
+                        class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer"
+                      >
+                        Eliminar
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación (10 registros por página) -->
+      <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-muted tabular-nums">
+        <span>
+          Mostrando <strong class="text-ink">{{ pageRangeLabel() }}</strong> de
+          <strong class="text-ink">{{ filteredOffers().length }}</strong> ofertas
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button
+            type="button"
+            [disabled]="currentPage() <= 1"
+            (click)="goToPage(currentPage() - 1)"
+            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Anterior
+          </button>
+          <span class="px-2 text-xs font-semibold text-ink">Página {{ currentPage() }} / {{ totalPages() }}</span>
+          <button
+            type="button"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+            class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer aria-label="Resumen operativo de ofertas" class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-300 ring-4 ring-emerald-300/20" aria-hidden="true"></span>
+        <div class="min-w-0">
+          <p class="text-sm font-bold tracking-wide uppercase truncate">Módulo de Ofertas y Descuentos</p>
+          <p class="text-xs text-white/80">Promociones por volumen y vigencia automática en el punto de venta.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs">
+          <span class="text-white/70 block text-[11px]">Módulo de datos</span>
+          <strong class="font-semibold text-white">Tabla oferta / ofertas_productos</strong>
+        </div>
+        <div class="rounded-xl bg-black/25 border border-white/15 px-3.5 py-2 text-xs tabular-nums">
+          <span class="text-white/70 block text-[11px]">Total registros</span>
+          <strong class="font-semibold text-white">{{ offers().length }} Ofertas</strong>
+        </div>
+      </div>
+    </footer>
+  </div>
+} @else {
+  <!-- Vista completa de formulario (Crear / Editar oferta) -->
+  <div class="erp-view-enter space-y-5">
+    <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-brand">Gestión de ofertas y descuentos</p>
+        <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+          {{ editingId() ? 'Editar oferta' : 'Registrar nueva oferta' }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        (click)="cancelForm()"
+        class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+      >
+        Volver al listado
+      </button>
+    </section>
+
+    <form (submit)="submitForm($event)" class="space-y-5">
+      <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+          1. Campaña y producto
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <label for="off-nombre" class="text-xs font-semibold text-ink">Nombre de la campaña *</label>
+            <input
+              id="off-nombre"
+              name="nombreOferta"
+              type="text"
+              required
+              [ngModel]="form().nombreOferta"
+              (ngModelChange)="patchForm('nombreOferta', $event)"
+              placeholder="Ej. Campaña Corporativa Q4"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="off-sku" class="text-xs font-semibold text-ink">Código SKU *</label>
+            <input
+              id="off-sku"
+              name="productoCodigo"
+              type="text"
+              required
+              [ngModel]="form().productoCodigo"
+              (ngModelChange)="patchForm('productoCodigo', $event)"
+              placeholder="LAP-LEN-T14"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="off-prod" class="text-xs font-semibold text-ink">Producto *</label>
+            <input
+              id="off-prod"
+              name="productoNombre"
+              type="text"
+              required
+              [ngModel]="form().productoNombre"
+              (ngModelChange)="patchForm('productoNombre', $event)"
+              placeholder="Nombre del producto"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        </div>
+      </section>
+
+      <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+          2. Condiciones y vigencia
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="off-desc" class="text-xs font-semibold text-ink">Descuento (%) *</label>
+            <input
+              id="off-desc"
+              name="porcentajeDescuento"
+              type="number"
+              min="1"
+              max="90"
+              step="0.5"
+              required
+              [ngModel]="form().porcentajeDescuento"
+              (ngModelChange)="patchForm('porcentajeDescuento', +$event)"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="off-min" class="text-xs font-semibold text-ink">Cantidad mínima *</label>
+            <input
+              id="off-min"
+              name="cantidadMinima"
+              type="number"
+              min="1"
+              required
+              [ngModel]="form().cantidadMinima"
+              (ngModelChange)="patchForm('cantidadMinima', +$event)"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="off-inicio" class="text-xs font-semibold text-ink">Fecha inicio *</label>
+            <input
+              id="off-inicio"
+              name="fechaInicio"
+              type="date"
+              required
+              [ngModel]="form().fechaInicio"
+              (ngModelChange)="patchForm('fechaInicio', $event)"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="off-fin" class="text-xs font-semibold text-ink">Fecha fin *</label>
+            <input
+              id="off-fin"
+              name="fechaFin"
+              type="date"
+              required
+              [ngModel]="form().fechaFin"
+              (ngModelChange)="patchForm('fechaFin', $event)"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border">
+          <button
+            type="button"
+            (click)="cancelForm()"
+            class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface cursor-pointer"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="touch-target rounded-xl bg-brand text-brand-ink px-6 py-2.5 text-sm font-semibold hover:bg-brand-hover shadow-sm cursor-pointer"
+          >
+            {{ editingId() ? 'Guardar cambios' : 'Registrar oferta' }}
+          </button>
+        </div>
+      </section>
+
+      <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
+          <p class="text-xs text-white/85 mt-0.5">
+            Las ofertas activas aplican automáticamente sus reglas de descuento en el carrito de ventas.
+          </p>
+        </div>
+        <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
+          SQL Server · API en vivo
+        </span>
+      </aside>
+    </form>
+  </div>
+}
+
+<!-- Modal de confirmación de eliminación -->
+<dialog
+  #deleteDialog
+  aria-labelledby="delete-offer-title"
+  class="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+>
+  @if (pendingDelete(); as target) {
+    <div class="bg-error px-5 py-4 text-white flex items-center justify-between gap-3">
+      <h2 id="delete-offer-title" class="text-base font-bold">Eliminar oferta</h2>
+      <button type="button" (click)="closeDeleteDialog()" aria-label="Cerrar" class="h-8 w-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+    </div>
+    <div class="p-5 space-y-4">
+      <p class="text-sm text-ink">
+        ¿Confirmas que deseas eliminar la campaña <strong>{{ target.nombreOferta }}</strong>?
+      </p>
+      <div class="flex justify-end gap-2">
+        <button type="button" (click)="closeDeleteDialog()" class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink cursor-pointer">
+          Cancelar
+        </button>
+        <button type="button" (click)="executeDelete()" class="touch-target rounded-xl bg-error text-white px-4 py-2 text-sm font-semibold hover:opacity-90 cursor-pointer">
+          Eliminar
+        </button>
+      </div>
+    </div>
+  }
+</dialog>
