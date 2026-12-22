@@ -30,6 +30,12 @@ export class ProveedoresService {
     }));
   }
 
+  // Busco un proveedor específico por su ID para cargarlo en el formulario de edición
+  async obtenerPorId(idProveedor: string): Promise<SupplierRecord | null> {
+    const lista = await this.listar();
+    return lista.find((p) => p.idProveedor === idProveedor) ?? null;
+  }
+
   // Registro un proveedor nuevo (POST) o actualizo uno existente (PUT)
   async guardar(input: Omit<SupplierRecord, 'idProveedor'> & { idProveedor?: string }): Promise<void> {
     const body = {

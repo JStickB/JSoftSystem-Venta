@@ -1,0 +1,314 @@
+<div class="erp-view-enter space-y-5">
+  <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-brand">Gestión de clientes</p>
+      <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+        {{ idEdicion() ? 'Editar cliente' : 'Registrar nuevo cliente' }}
+      </h2>
+    </div>
+    <a
+      routerLink="/clientes"
+      class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface inline-flex items-center"
+    >
+      Volver al listado
+    </a>
+  </section>
+
+  <form (submit)="guardarCliente($event)" class="space-y-5">
+    <!-- Sección 1: Datos de Persona -->
+    <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+        1. Datos de Persona (Identidad y ubicación)
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-tipo-persona" class="text-xs font-semibold text-ink">Tipo de persona *</label>
+          <select
+            id="cli-tipo-persona"
+            name="tipoPersona"
+            required
+            [ngModel]="form().tipoPersona"
+            (ngModelChange)="actualizarCampo('tipoPersona', $event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            <option value="NAT">Persona Natural</option>
+            <option value="JUR">Persona Jurídica (Empresa)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-tipo-doc" class="text-xs font-semibold text-ink">Tipo documento *</label>
+          <select
+            id="cli-tipo-doc"
+            name="tipoDocumento"
+            required
+            [ngModel]="form().tipoDocumento"
+            (ngModelChange)="actualizarCampo('tipoDocumento', $event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            <option value="RUC">RUC (11 dígitos)</option>
+            <option value="DNI">DNI (8 dígitos)</option>
+            <option value="CE">Carné de Extranjería</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-num-doc" class="text-xs font-semibold text-ink">Número de documento *</label>
+          <input
+            id="cli-num-doc"
+            name="numeroDocumento"
+            type="text"
+            required
+            [ngModel]="form().numeroDocumento"
+            (ngModelChange)="actualizarCampo('numeroDocumento', $event)"
+            placeholder="DNI, RUC o CE"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        @if (form().tipoPersona === 'JUR') {
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <label for="cli-razon" class="text-xs font-semibold text-ink">Razón social *</label>
+            <input
+              id="cli-razon"
+              name="razonSocial"
+              type="text"
+              required
+              [ngModel]="form().razonSocial"
+              (ngModelChange)="actualizarCampo('razonSocial', $event)"
+              placeholder="Ej. Corporación Lima S.A.C."
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        } @else {
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-pnombre" class="text-xs font-semibold text-ink">Primer nombre *</label>
+            <input
+              id="cli-pnombre"
+              name="primerNombre"
+              type="text"
+              required
+              [ngModel]="form().primerNombre"
+              (ngModelChange)="actualizarCampo('primerNombre', $event)"
+              placeholder="Ej. Valeria"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-snombre" class="text-xs font-semibold text-ink">Segundo nombre</label>
+            <input
+              id="cli-snombre"
+              name="segundoNombre"
+              type="text"
+              [ngModel]="form().segundoNombre"
+              (ngModelChange)="actualizarCampo('segundoNombre', $event)"
+              placeholder="Opcional"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-papellido" class="text-xs font-semibold text-ink">Primer apellido *</label>
+            <input
+              id="cli-papellido"
+              name="primerApellido"
+              type="text"
+              required
+              [ngModel]="form().primerApellido"
+              (ngModelChange)="actualizarCampo('primerApellido', $event)"
+              placeholder="Ej. Mendoza"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="cli-sapellido" class="text-xs font-semibold text-ink">Segundo apellido</label>
+            <input
+              id="cli-sapellido"
+              name="segundoApellido"
+              type="text"
+              [ngModel]="form().segundoApellido"
+              (ngModelChange)="actualizarCampo('segundoApellido', $event)"
+              placeholder="Ej. Paredes"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        }
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-correo" class="text-xs font-semibold text-ink">Correo electrónico</label>
+          <input
+            id="cli-correo"
+            name="correo"
+            type="email"
+            [ngModel]="form().correo"
+            (ngModelChange)="actualizarCampo('correo', $event)"
+            placeholder="contacto@empresa.pe"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-distrito" class="text-xs font-semibold text-ink">Distrito (Ubigeo) *</label>
+          <select
+            id="cli-distrito"
+            name="idDistrito"
+            required
+            [ngModel]="form().idDistrito"
+            (ngModelChange)="actualizarCampo('idDistrito', +$event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            @for (u of ubigeos(); track u.idDistrito) {
+              <option [ngValue]="u.idDistrito">{{ u.etiqueta }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label for="cli-direccion" class="text-xs font-semibold text-ink">Dirección fiscal / domicilio</label>
+          <input
+            id="cli-direccion"
+            name="direccion"
+            type="text"
+            [ngModel]="form().direccion"
+            (ngModelChange)="actualizarCampo('direccion', $event)"
+            placeholder="Av. José Pardo 640"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección 2: Datos de Cliente -->
+    <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+        2. Datos de Cliente (Perfil y contacto)
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-fnac" class="text-xs font-semibold text-ink">Fecha de nacimiento</label>
+          <input
+            id="cli-fnac"
+            name="fechaNacimiento"
+            type="date"
+            [ngModel]="form().fechaNacimiento"
+            (ngModelChange)="actualizarCampo('fechaNacimiento', $event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-sexo" class="text-xs font-semibold text-ink">Sexo</label>
+          <select
+            id="cli-sexo"
+            name="sexo"
+            [ngModel]="form().sexo"
+            (ngModelChange)="actualizarCampo('sexo', $event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            <option value="">No especificado</option>
+            <option value="M">Masculino</option>
+            <option value="F">Femenino</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-profesion" class="text-xs font-semibold text-ink">Profesión</label>
+          <input
+            id="cli-profesion"
+            name="profesion"
+            type="text"
+            [ngModel]="form().profesion"
+            (ngModelChange)="actualizarCampo('profesion', $event)"
+            placeholder="Ej. Administración de Empresas"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-cargo" class="text-xs font-semibold text-ink">Cargo</label>
+          <input
+            id="cli-cargo"
+            name="cargo"
+            type="text"
+            [ngModel]="form().cargo"
+            (ngModelChange)="actualizarCampo('cargo', $event)"
+            placeholder="Ej. Gerente de Compras"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-contacto" class="text-xs font-semibold text-ink">Nombre de contacto</label>
+          <input
+            id="cli-contacto"
+            name="nombreContacto"
+            type="text"
+            [ngModel]="form().nombreContacto"
+            (ngModelChange)="actualizarCampo('nombreContacto', $event)"
+            placeholder="Persona de contacto"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="cli-telefono" class="text-xs font-semibold text-ink">Teléfono de contacto</label>
+          <input
+            id="cli-telefono"
+            name="telefono"
+            type="text"
+            [ngModel]="form().telefono"
+            (ngModelChange)="actualizarCampo('telefono', $event)"
+            placeholder="987654321"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label for="cli-dir-contacto" class="text-xs font-semibold text-ink">Dirección de contacto</label>
+          <input
+            id="cli-dir-contacto"
+            name="direccionContacto"
+            type="text"
+            [ngModel]="form().direccionContacto"
+            (ngModelChange)="actualizarCampo('direccionContacto', $event)"
+            placeholder="Dirección de entrega o referencia"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border">
+        <a
+          routerLink="/clientes"
+          class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface inline-flex items-center"
+        >
+          Cancelar
+        </a>
+        <button
+          type="submit"
+          [disabled]="guardando()"
+          class="touch-target rounded-xl bg-brand text-brand-ink px-6 py-2.5 text-sm font-semibold hover:bg-brand-hover disabled:opacity-60 shadow-sm cursor-pointer"
+        >
+          {{ guardando() ? 'Guardando…' : idEdicion() ? 'Guardar cambios' : 'Registrar cliente' }}
+        </button>
+      </div>
+    </section>
+
+    <!-- Bloque de Seguridad y Auditoría Operativa -->
+    <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
+        <p class="text-xs text-white/85 mt-0.5">
+          Los cambios quedan vinculados al operador autenticado y se registran con herencia transaccional 1:1 sobre <strong>persona</strong> y <strong>cliente</strong>.
+        </p>
+      </div>
+      <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
+        SQL Server · API en vivo
+      </span>
+    </aside>
+  </form>
+</div>

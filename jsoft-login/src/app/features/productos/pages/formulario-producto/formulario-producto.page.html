@@ -1,0 +1,242 @@
+<div class="erp-view-enter space-y-5">
+  <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-brand">Gestión de productos</p>
+      <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+        {{ idEdicion() ? 'Editar producto' : 'Registrar nuevo producto' }}
+      </h2>
+    </div>
+    <a
+      routerLink="/productos"
+      class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface inline-flex items-center"
+    >
+      Volver al listado
+    </a>
+  </section>
+
+  <form (submit)="guardarProducto($event)" class="space-y-5">
+    <!-- Sección 1: Identificación y clasificación -->
+    <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+        1. Identificación y clasificación
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-sku" class="text-xs font-semibold text-ink">Código SKU *</label>
+          <input
+            id="prod-sku"
+            name="codigoProducto"
+            type="text"
+            required
+            [ngModel]="form().codigoProducto"
+            (ngModelChange)="actualizarCampo('codigoProducto', $event)"
+            placeholder="Ej. LAP-LEN-T14"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-externo" class="text-xs font-semibold text-ink">Código externo</label>
+          <input
+            id="prod-externo"
+            name="codigoExterno"
+            type="text"
+            [ngModel]="form().codigoExterno"
+            (ngModelChange)="actualizarCampo('codigoExterno', $event)"
+            placeholder="Ej. LEN-E14G6"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label for="prod-nombre" class="text-xs font-semibold text-ink">Nombre del producto *</label>
+          <input
+            id="prod-nombre"
+            name="descProducto"
+            type="text"
+            required
+            [ngModel]="form().descProducto"
+            (ngModelChange)="actualizarCampo('descProducto', $event)"
+            placeholder="Descripción comercial"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-categoria" class="text-xs font-semibold text-ink">Categoría *</label>
+          <select
+            id="prod-categoria"
+            name="idCategoria"
+            required
+            [ngModel]="form().idCategoria"
+            (ngModelChange)="actualizarCampo('idCategoria', +$event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            @for (cat of categorias(); track cat.idCategoria) {
+              <option [ngValue]="cat.idCategoria">{{ cat.descCategoria }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-marca" class="text-xs font-semibold text-ink">Marca *</label>
+          <select
+            id="prod-marca"
+            name="idMarca"
+            required
+            [ngModel]="form().idMarca"
+            (ngModelChange)="actualizarCampo('idMarca', +$event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            @for (m of marcas(); track m.idMarca) {
+              <option [ngValue]="m.idMarca">{{ m.descMarca }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-unidad" class="text-xs font-semibold text-ink">Unidad de medida *</label>
+          <input
+            id="prod-unidad"
+            name="unidadMedida"
+            type="text"
+            required
+            [ngModel]="form().unidadMedida"
+            (ngModelChange)="actualizarCampo('unidadMedida', $event)"
+            placeholder="UND"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-unidad-sunat" class="text-xs font-semibold text-ink">Unidad SUNAT (Cat. 03) *</label>
+          <select
+            id="prod-unidad-sunat"
+            name="codigoUnidadSunat"
+            required
+            [ngModel]="form().codigoUnidadSunat"
+            (ngModelChange)="actualizarCampo('codigoUnidadSunat', $event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            <option value="NIU">NIU — Unidad (bienes)</option>
+            <option value="ZZ">ZZ — Servicio</option>
+            <option value="BX">BX — Caja</option>
+            <option value="KGM">KGM — Kilogramo</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label for="prod-igv" class="text-xs font-semibold text-ink">Afectación IGV (Cat. 07) *</label>
+          <select
+            id="prod-igv"
+            name="afectacionIgv"
+            required
+            [ngModel]="form().afectacionIgv"
+            (ngModelChange)="actualizarCampo('afectacionIgv', $event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            <option value="10">10 — Gravado (IGV 18%)</option>
+            <option value="20">20 — Exonerado (0%)</option>
+            <option value="30">30 — Inafecto (0%)</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección 2: Precios y control de stock -->
+    <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+        2. Precios y control de stock
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-costo" class="text-xs font-semibold text-ink">Precio costo (S/) *</label>
+          <input
+            id="prod-costo"
+            name="precioCosto"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            [ngModel]="form().precioCosto"
+            (ngModelChange)="actualizarCampo('precioCosto', +$event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-venta" class="text-xs font-semibold text-ink">Precio venta (S/) *</label>
+          <input
+            id="prod-venta"
+            name="precioVenta"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            [ngModel]="form().precioVenta"
+            (ngModelChange)="actualizarCampo('precioVenta', +$event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-stock" class="text-xs font-semibold text-ink">Stock actual *</label>
+          <input
+            id="prod-stock"
+            name="stockActual"
+            type="number"
+            min="0"
+            required
+            [ngModel]="form().stockActual"
+            (ngModelChange)="actualizarCampo('stockActual', +$event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prod-stock-min" class="text-xs font-semibold text-ink">Stock mínimo *</label>
+          <input
+            id="prod-stock-min"
+            name="stockMinimo"
+            type="number"
+            min="0"
+            required
+            [ngModel]="form().stockMinimo"
+            (ngModelChange)="actualizarCampo('stockMinimo', +$event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border">
+        <a
+          routerLink="/productos"
+          class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface inline-flex items-center"
+        >
+          Cancelar
+        </a>
+        <button
+          type="submit"
+          [disabled]="guardando()"
+          class="touch-target rounded-xl bg-brand text-brand-ink px-6 py-2.5 text-sm font-semibold hover:bg-brand-hover disabled:opacity-60 shadow-sm cursor-pointer"
+        >
+          {{ guardando() ? 'Guardando…' : idEdicion() ? 'Guardar cambios' : 'Registrar producto' }}
+        </button>
+      </div>
+    </section>
+
+    <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
+        <p class="text-xs text-white/85 mt-0.5">
+          La afectación IGV (10/20/30) y la unidad SUNAT (NIU/ZZ/BX/KGM) se usan directamente al emitir XML UBL 2.1.
+        </p>
+      </div>
+      <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
+        SQL Server · API en vivo
+      </span>
+    </aside>
+  </form>
+</div>

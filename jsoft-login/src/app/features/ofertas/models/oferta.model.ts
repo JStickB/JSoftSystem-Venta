@@ -4,6 +4,7 @@ export interface OfferRecord {
   idOferta: string;
   codigoOferta: string;
   nombreOferta: string;
+  idProducto?: string;
   productoCodigo: string;
   productoNombre: string;
   porcentajeDescuento: number;

@@ -1,0 +1,23 @@
+<div class="erp-view-enter space-y-4">
+  <section aria-labelledby="payment-methods-master-heading" class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4">
+    <div>
+      <h3 id="payment-methods-master-heading" class="text-lg font-bold text-ink">Medios de pago y moneda</h3>
+      <p class="text-sm text-ink-muted">
+        Moneda predeterminada: <strong>Sol Peruano (PEN · S/)</strong> · Tipo de cambio referencial USD: <strong>3.7400</strong>.
+      </p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      @for (m of mediosPago(); track m.idMediPago) {
+        <article class="rounded-xl border border-border bg-surface-muted p-4 space-y-1">
+          <p class="font-semibold text-sm text-ink">{{ m.descMedioPago }}</p>
+          <p class="text-xs text-ink-muted">
+            {{ m.hasQr ? 'Con código QR activo' : 'Canal estándar' }}
+            @if (m.isDefault) {
+              · <strong class="text-brand">Predeterminado</strong>
+            }
+          </p>
+        </article>
+      }
+    </div>
+  </section>
+</div>

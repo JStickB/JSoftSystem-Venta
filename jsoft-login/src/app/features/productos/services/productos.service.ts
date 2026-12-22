@@ -13,6 +13,12 @@ export class ProductosService {
     return raw.map((p) => this.mapearDesdeApi(p));
   }
 
+  // Busco un producto específico por su ID para cargarlo en el formulario de edición
+  async obtenerPorId(idProducto: string): Promise<ProductInventoryItem | null> {
+    const lista = await this.listar();
+    return lista.find((p) => p.idProducto === idProducto) ?? null;
+  }
+
   // Registro un producto nuevo (POST) o actualizo uno existente (PUT)
   async guardar(
     input: Partial<ProductInventoryItem> & { idProducto?: string },

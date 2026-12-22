@@ -13,6 +13,12 @@ export class ClientesService {
     return raw.map((c) => this.mapearDesdeApi(c));
   }
 
+  // Busco un cliente específico por su ID para cargarlo en el formulario de edición
+  async obtenerPorId(idCliente: string): Promise<CustomerRecord | null> {
+    const lista = await this.listar();
+    return lista.find((c) => c.idCliente === idCliente) ?? null;
+  }
+
   // Busco un cliente por tipo y número de documento (DNI/RUC) para agilizar el POS
   async buscarPorDocumento(tipoDocumento: string, numeroDocumento: string): Promise<CustomerRecord | null> {
     const cleanDoc = numeroDocumento.trim();

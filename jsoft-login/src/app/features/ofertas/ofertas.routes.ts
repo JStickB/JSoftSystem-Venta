@@ -6,4 +6,14 @@ export const OFERTAS_ROUTES: Routes = [
     loadComponent: () =>
       import('./pages/lista-ofertas/lista-ofertas.page').then((m) => m.ListaOfertasPage),
   },
+  {
+    path: 'nuevo',
+    loadComponent: () =>
+      import('./pages/formulario-oferta/formulario-oferta.page').then((m) => m.FormularioOfertaPage),
+  },
+  {
+    path: 'editar/:id',
+    loadComponent: () =>
+      import('./pages/formulario-oferta/formulario-oferta.page').then((m) => m.FormularioOfertaPage),
+  },
 ];

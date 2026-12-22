@@ -1,0 +1,262 @@
+<div class="erp-view-enter space-y-5">
+  <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-brand">Gestión de proveedores</p>
+      <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+        {{ idEdicion() ? 'Editar proveedor' : 'Registrar nuevo proveedor' }}
+      </h2>
+    </div>
+    <a
+      routerLink="/proveedores"
+      class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface inline-flex items-center"
+    >
+      Volver al listado
+    </a>
+  </section>
+
+  <form (submit)="guardarProveedor($event)" class="space-y-5">
+    <!-- Sección 1: Datos de Persona -->
+    <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+        1. Datos de Persona (Identidad y ubicación)
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-tipo-persona" class="text-xs font-semibold text-ink">Tipo de persona *</label>
+          <select
+            id="prov-tipo-persona"
+            name="tipoPersona"
+            required
+            [ngModel]="form().tipoPersona"
+            (ngModelChange)="actualizarCampo('tipoPersona', $event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            <option value="JUR">Persona Jurídica (Empresa)</option>
+            <option value="NAT">Persona Natural</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-tipo-doc" class="text-xs font-semibold text-ink">Tipo documento *</label>
+          <select
+            id="prov-tipo-doc"
+            name="tipoDocumento"
+            required
+            [ngModel]="form().tipoDocumento"
+            (ngModelChange)="actualizarCampo('tipoDocumento', $event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            <option value="RUC">RUC (11 dígitos)</option>
+            <option value="DNI">DNI (8 dígitos)</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-ruc" class="text-xs font-semibold text-ink">Número de documento *</label>
+          <input
+            id="prov-ruc"
+            name="ruc"
+            type="text"
+            required
+            [ngModel]="form().ruc"
+            (ngModelChange)="actualizarCampo('ruc', $event)"
+            placeholder="20548912031"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        @if (form().tipoPersona === 'JUR') {
+          <div class="flex flex-col gap-1.5 sm:col-span-2">
+            <label for="prov-razon" class="text-xs font-semibold text-ink">Razón social *</label>
+            <input
+              id="prov-razon"
+              name="razonSocial"
+              type="text"
+              required
+              [ngModel]="form().razonSocial"
+              (ngModelChange)="actualizarCampo('razonSocial', $event)"
+              placeholder="Ej. TechWholesale Perú S.A.C."
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        } @else {
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-nombres" class="text-xs font-semibold text-ink">Nombres *</label>
+            <input
+              id="prov-nombres"
+              name="primerNombre"
+              type="text"
+              required
+              [ngModel]="form().primerNombre"
+              (ngModelChange)="actualizarCampo('primerNombre', $event)"
+              placeholder="Ej. Ricardo"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="prov-apellidos" class="text-xs font-semibold text-ink">Apellidos *</label>
+            <input
+              id="prov-apellidos"
+              name="primerApellido"
+              type="text"
+              required
+              [ngModel]="form().primerApellido"
+              (ngModelChange)="actualizarCampo('primerApellido', $event)"
+              placeholder="Ej. Salinas"
+              class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+            />
+          </div>
+        }
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-correo" class="text-xs font-semibold text-ink">Correo electrónico *</label>
+          <input
+            id="prov-correo"
+            name="correo"
+            type="email"
+            required
+            [ngModel]="form().correo"
+            (ngModelChange)="actualizarCampo('correo', $event)"
+            placeholder="ventas@proveedor.pe"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-distrito" class="text-xs font-semibold text-ink">Distrito (Ubigeo) *</label>
+          <select
+            id="prov-distrito"
+            name="idDistrito"
+            required
+            [ngModel]="form().idDistrito"
+            (ngModelChange)="actualizarCampo('idDistrito', +$event)"
+            class="brand-select h-11 text-sm px-3"
+          >
+            @for (u of ubigeos(); track u.idDistrito) {
+              <option [ngValue]="u.idDistrito">{{ u.etiqueta }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label for="prov-direccion" class="text-xs font-semibold text-ink">Dirección fiscal</label>
+          <input
+            id="prov-direccion"
+            name="direccion"
+            type="text"
+            [ngModel]="form().direccion"
+            (ngModelChange)="actualizarCampo('direccion', $event)"
+            placeholder="Av. Rivera Navarrete 510"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección 2: Datos de Proveedor -->
+    <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+        2. Datos de Proveedor (Contacto comercial)
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-contacto-nom" class="text-xs font-semibold text-ink">Nombre de contacto *</label>
+          <input
+            id="prov-contacto-nom"
+            name="contactoNombre"
+            type="text"
+            required
+            [ngModel]="form().contactoNombre"
+            (ngModelChange)="actualizarCampo('contactoNombre', $event)"
+            placeholder="Ejecutivo comercial"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-contacto-tel" class="text-xs font-semibold text-ink">Teléfono de contacto *</label>
+          <input
+            id="prov-contacto-tel"
+            name="contactoTelefono"
+            type="text"
+            required
+            [ngModel]="form().contactoTelefono"
+            (ngModelChange)="actualizarCampo('contactoTelefono', $event)"
+            placeholder="987451203"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-contacto-prof" class="text-xs font-semibold text-ink">Profesión contacto</label>
+          <input
+            id="prov-contacto-prof"
+            name="contactoProfesion"
+            type="text"
+            [ngModel]="form().contactoProfesion"
+            (ngModelChange)="actualizarCampo('contactoProfesion', $event)"
+            placeholder="Ej. Administración"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="prov-contacto-cargo" class="text-xs font-semibold text-ink">Cargo contacto</label>
+          <input
+            id="prov-contacto-cargo"
+            name="contactoCargo"
+            type="text"
+            [ngModel]="form().contactoCargo"
+            (ngModelChange)="actualizarCampo('contactoCargo', $event)"
+            placeholder="Ej. Ejecutivo de Ventas"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label for="prov-contacto-dir" class="text-xs font-semibold text-ink">Dirección de contacto</label>
+          <input
+            id="prov-contacto-dir"
+            name="contactoDireccion"
+            type="text"
+            [ngModel]="form().contactoDireccion"
+            (ngModelChange)="actualizarCampo('contactoDireccion', $event)"
+            placeholder="Oficina o almacén de despacho"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border">
+        <a
+          routerLink="/proveedores"
+          class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface inline-flex items-center"
+        >
+          Cancelar
+        </a>
+        <button
+          type="submit"
+          [disabled]="guardando()"
+          class="touch-target rounded-xl bg-brand text-brand-ink px-6 py-2.5 text-sm font-semibold hover:bg-brand-hover disabled:opacity-60 shadow-sm cursor-pointer"
+        >
+          {{ guardando() ? 'Guardando…' : idEdicion() ? 'Guardar cambios' : 'Registrar proveedor' }}
+        </button>
+      </div>
+    </section>
+
+    <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
+        <p class="text-xs text-white/85 mt-0.5">
+          El proveedor se guarda en transacción atómica sobre <strong>persona</strong> y <strong>proveedor</strong> vinculado a tu sesión.
+        </p>
+      </div>
+      <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
+        SQL Server · API en vivo
+      </span>
+    </aside>
+  </form>
+</div>

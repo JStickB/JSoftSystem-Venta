@@ -27,6 +27,14 @@ import { ProductInventoryItem } from '../../../productos/models/producto.model';
 import { ProductosService } from '../../../productos/services/productos.service';
 import { PaymentTermCode, SalesReceipt } from '../../models/venta.model';
 import { VentasService } from '../../services/ventas.service';
+import {
+  CambioCantidadLinea,
+  CambioDescuentoLinea,
+  CarritoPosComponent,
+  LineaCarritoCalculada,
+} from '../carrito-pos/carrito-pos.component';
+import { CatalogoPosComponent } from '../catalogo-pos/catalogo-pos.component';
+import { CuotaCronogramaPreview, PagoPosComponent } from '../pago-pos/pago-pos.component';
 
 interface CartLineDraft {
   idProducto: string;
@@ -35,27 +43,10 @@ interface CartLineDraft {
   porcentajeDescuentoProveedor: number;
 }
 
-interface ComputedCartLine {
-  product: ProductInventoryItem;
-  cantidad: number;
-  porcentajeDescuento: number;
-  porcentajeDescuentoProveedor: number;
-  importeDescuento: number;
-  importeDescuentoProveedor: number;
-  importeDescuentoTotal: number;
-  importeFinal: number;
-}
-
-interface InstallmentPreviewRow {
-  numeroCuota: number;
-  fechaVencimiento: string;
-  importeValorCuota: number;
-}
-
-// Punto de venta: llama directamente a VentasService, ProductosService, ClientesService y ConfiguracionService
+// Punto de venta: orquesta cabecera de comprobante/cliente, catálogo, carrito y cobro
 @Component({
   selector: 'app-sale-register',
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, CatalogoPosComponent, CarritoPosComponent, PagoPosComponent],
   templateUrl: './sale-register.component.html',
   styleUrl: './sale-register.component.css',
 })
@@ -138,9 +129,9 @@ export class SaleRegisterComponent {
     });
   });
 
-  protected readonly cartLines = computed<ComputedCartLine[]>(() => {
+  protected readonly cartLines = computed<LineaCarritoCalculada[]>(() => {
     const productMap = new Map(this.products().map((p) => [p.idProducto, p]));
-    const lines: ComputedCartLine[] = [];
+    const lines: LineaCarritoCalculada[] = [];
 
     for (const draft of this.cartDrafts()) {
       const product = productMap.get(draft.idProducto);
@@ -196,7 +187,15 @@ export class SaleRegisterComponent {
     return Math.max(0, Number((total - initial).toFixed(2)));
   });
 
-  protected readonly installmentPreview = computed<InstallmentPreviewRow[]>(() => {
+  protected readonly cantidadesEnCarrito = computed<Record<string, number>>(() => {
+    const mapa: Record<string, number> = {};
+    for (const draft of this.cartDrafts()) {
+      mapa[draft.idProducto] = draft.cantidad;
+    }
+    return mapa;
+  });
+
+  protected readonly installmentPreview = computed<CuotaCronogramaPreview[]>(() => {
     const pending = this.pendingCreditAmount();
     if (this.tipoPago() !== 'CRE' || pending <= 0) return [];
 
@@ -206,7 +205,7 @@ export class SaleRegisterComponent {
     const now = new Date();
     const pad2 = (n: number) => String(n).padStart(2, '0');
 
-    const rows: InstallmentPreviewRow[] = [];
+    const rows: CuotaCronogramaPreview[] = [];
     for (let i = 1; i <= count; i++) {
       const amount = i === count ? Number((pending - baseQuota * (count - 1)).toFixed(2)) : baseQuota;
       const due = new Date(now.getTime() + i * interval * 86400000);
@@ -353,8 +352,12 @@ export class SaleRegisterComponent {
     }
   }
 
-  protected cartQuantityFor(idProducto: string): number {
-    return this.cartDrafts().find((d) => d.idProducto === idProducto)?.cantidad ?? 0;
+  protected alCambiarCantidadLinea(cambio: CambioCantidadLinea): void {
+    this.updateCartQuantity(cambio.idProducto, cambio.delta);
+  }
+
+  protected alCambiarDescuentoLinea(cambio: CambioDescuentoLinea): void {
+    this.updateLineDiscount(cambio.idProducto, cambio.campo, cambio.valor);
   }
 
   protected addProductToCart(product: ProductInventoryItem): void {

@@ -1,36 +1,25 @@
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { CobranzasService } from '../../../features/cobranzas/services/cobranzas.service';
 import { ProductosService } from '../../../features/productos/services/productos.service';
-import { SchemeToggleComponent } from '../../../shared/components/scheme-toggle/scheme-toggle.component';
 import { AuthService } from '../../auth/auth.service';
 import { AppContextService } from '../../services/app-context.service';
 import { NotificacionService } from '../../services/notificacion.service';
-
-interface NavItem {
-  id: string;
-  route: string;
-  label: string;
-}
-
-interface NavGroup {
-  id: string;
-  label: string;
-  items: readonly NavItem[];
-}
+import { HeaderComponent } from '../header/header.component';
+import { SidebarComponent } from '../sidebar/sidebar.component';
 
 interface HeaderMeta {
   title: string;
   subtitle: string;
 }
 
-// Shell principal del ERP (barra lateral, encabezado, popovers de alertas/perfil y <router-outlet>)
+// Shell principal del ERP: coordina Sidebar, Header, <router-outlet>, perfil y toasts globales
 @Component({
   selector: 'app-main-layout',
-  imports: [RouterOutlet, RouterLink, SchemeToggleComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css',
 })
@@ -44,8 +33,6 @@ export class MainLayoutComponent {
   private readonly pageTitle = inject(Title);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly profilePopoverRef = viewChild<ElementRef<HTMLElement>>('profilePopover');
-  private readonly alertsPopoverRef = viewChild<ElementRef<HTMLElement>>('alertsPopover');
   private readonly profileDialogRef = viewChild<ElementRef<HTMLDialogElement>>('profileDialog');
 
   protected readonly currentUrl = signal(this.router.url || '/dashboard');
@@ -53,48 +40,6 @@ export class MainLayoutComponent {
   protected readonly desktopSidebarOpen = signal(true);
   protected readonly isSyncing = signal(false);
   protected readonly liveAnnouncement = signal('');
-
-  protected readonly navGroups: readonly NavGroup[] = [
-    {
-      id: 'main',
-      label: 'Principal',
-      items: [{ id: 'overview', route: '/dashboard', label: 'Resumen comercial' }],
-    },
-    {
-      id: 'sales',
-      label: 'Ventas y caja',
-      items: [
-        { id: 'invoices', route: '/ventas', label: 'Comprobantes y caja' },
-        { id: 'collections', route: '/cobranzas', label: 'Cobranzas y cuotas' },
-      ],
-    },
-    {
-      id: 'warehouse',
-      label: 'Almacén y compras',
-      items: [
-        { id: 'products', route: '/productos', label: 'Productos' },
-        { id: 'inventory', route: '/inventario', label: 'Inventario y kardex' },
-        { id: 'suppliers', route: '/proveedores', label: 'Proveedores' },
-        { id: 'purchases', route: '/compras', label: 'Compras' },
-      ],
-    },
-    {
-      id: 'commercial',
-      label: 'Gestión comercial',
-      items: [
-        { id: 'customers', route: '/clientes', label: 'Clientes' },
-        { id: 'offers', route: '/ofertas', label: 'Ofertas y descuentos' },
-      ],
-    },
-    {
-      id: 'system',
-      label: 'Configuración y sistema',
-      items: [
-        { id: 'users', route: '/usuarios', label: 'Usuarios y perfiles' },
-        { id: 'settings', route: '/configuracion', label: 'Locales y catálogos' },
-      ],
-    },
-  ];
 
   protected readonly currentOperatorEmail = computed(
     () => this.authService.currentUserEmail() ?? 'admin@jsoft.pe',
@@ -123,10 +68,6 @@ export class MainLayoutComponent {
     }
     return this.currentOperatorName().slice(0, 2).toUpperCase();
   });
-
-  protected readonly totalAlertsCount = computed(
-    () => this.appContext.lowStockAlerts().length + this.appContext.overdueAlerts().length,
-  );
 
   protected readonly currentHeaderMeta = computed<HeaderMeta>(() => {
     const url = this.currentUrl();
@@ -219,11 +160,6 @@ export class MainLayoutComponent {
     void this.refreshAlerts();
   }
 
-  protected isRouteActive(route: string): boolean {
-    const url = this.currentUrl();
-    return url === route || url.startsWith(`${route}/`);
-  }
-
   // Verifico la vigencia de la Cookie HttpOnly contra el backend .NET y actualizo las alertas globales
   protected async hydrateFromApi(): Promise<void> {
     this.isSyncing.set(true);
@@ -263,7 +199,6 @@ export class MainLayoutComponent {
   }
 
   protected openProfileDialog(): void {
-    this.hidePopover(this.profilePopoverRef()?.nativeElement);
     const dialog = this.profileDialogRef()?.nativeElement;
     if (dialog && !dialog.open) {
       dialog.showModal();
@@ -284,29 +219,12 @@ export class MainLayoutComponent {
     }
   }
 
-  protected navigateFromPopover(route: string): void {
-    this.hidePopover(this.alertsPopoverRef()?.nativeElement);
-    this.hidePopover(this.profilePopoverRef()?.nativeElement);
-    void this.router.navigateByUrl(route);
-  }
-
   protected async signOutToLogin(): Promise<void> {
-    this.hidePopover(this.profilePopoverRef()?.nativeElement);
     this.closeProfileDialog();
     await this.authService.signOut();
     this.appContext.clearAlerts();
     this.liveAnnouncement.set('Sesión cerrada.');
     void this.router.navigateByUrl('/');
-  }
-
-  private hidePopover(el?: HTMLElement): void {
-    if (el && 'hidePopover' in el) {
-      try {
-        el.hidePopover();
-      } catch {
-        // Ignoro si el popover ya estaba cerrado
-      }
-    }
   }
 
   private updateTitle(url: string): void {

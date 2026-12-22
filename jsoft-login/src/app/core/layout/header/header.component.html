@@ -1,0 +1,215 @@
+<header class="sticky top-0 z-20 w-full bg-surface/90 backdrop-blur-md border-b border-border px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3.5">
+  <div class="w-full flex items-center justify-between gap-2 sm:gap-3">
+    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+      <button
+        type="button"
+        (click)="abrirMenuMovil.emit()"
+        aria-label="Abrir menú de navegación"
+        [attr.aria-expanded]="mobileNavOpen()"
+        aria-controls="dashboard-sidebar"
+        class="lg:hidden touch-target h-10 w-10 shrink-0 rounded-xl border border-border-strong bg-surface-muted text-ink hover:bg-accent-soft hover:text-accent flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        (click)="alternarSidebarEscritorio.emit()"
+        [attr.aria-label]="desktopSidebarOpen() ? 'Ocultar barra lateral' : 'Mostrar barra lateral'"
+        [attr.title]="desktopSidebarOpen() ? 'Ocultar barra lateral' : 'Mostrar barra lateral'"
+        [attr.aria-expanded]="desktopSidebarOpen()"
+        aria-controls="dashboard-sidebar"
+        class="hidden lg:flex touch-target h-10 w-10 shrink-0 rounded-xl items-center justify-center transition-colors cursor-pointer"
+        [class]="
+          desktopSidebarOpen()
+            ? 'border border-border-strong bg-surface-muted text-ink hover:bg-accent-soft hover:text-accent'
+            : 'bg-brand text-brand-ink shadow-sm hover:bg-brand-hover'
+        "
+      >
+        @if (desktopSidebarOpen()) {
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6" />
+          </svg>
+        } @else {
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        }
+      </button>
+
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-xl font-bold tracking-tight text-ink truncate">
+          {{ titulo() }}
+        </h1>
+        <p class="hidden sm:block text-[13px] text-ink-muted truncate">
+          {{ subtitulo() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="shrink-0 flex items-center gap-1.5 sm:gap-2.5">
+      <button
+        type="button"
+        popovertarget="header-alerts-panel"
+        popovertargetaction="toggle"
+        [attr.aria-label]="'Notificaciones operativas (' + totalAlertas() + ' pendientes)'"
+        title="Alertas operativas"
+        class="relative touch-target h-10 w-10 rounded-full border border-border bg-surface-muted text-ink-muted hover:text-ink hover:bg-accent-soft flex items-center justify-center transition-colors cursor-pointer"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        @if (totalAlertas() > 0) {
+          <span
+            class="absolute top-1.5 end-1.5 h-2.5 w-2.5 rounded-full bg-error ring-2 ring-surface"
+            aria-hidden="true"
+          ></span>
+        }
+      </button>
+
+      <div
+        #alertsPopover
+        id="header-alerts-panel"
+        popover="auto"
+        class="header-popover w-80 max-w-[calc(100dvw-2rem)] rounded-2xl border border-border bg-surface p-3.5 text-ink shadow-2xl space-y-2.5"
+      >
+        <div class="flex items-center justify-between border-b border-border pb-2">
+          <p class="text-sm font-bold text-ink">Alertas del sistema</p>
+          <span class="rounded-full bg-accent-soft text-accent px-2 py-0.5 text-[11px] font-bold tabular-nums">
+            {{ totalAlertas() }}
+          </span>
+        </div>
+
+        @if (totalAlertas() === 0) {
+          <p class="py-3 text-xs text-ink-muted text-center">No hay alertas pendientes en este momento.</p>
+        } @else {
+          <div class="space-y-1.5">
+            @if (appContext.lowStockAlerts().length > 0) {
+              <button
+                type="button"
+                (click)="navegarDesdePopover('/inventario')"
+                class="w-full rounded-xl px-3 py-2.5 text-start hover:bg-surface-muted transition-colors flex items-start gap-2.5 cursor-pointer"
+              >
+                <span class="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full bg-error" aria-hidden="true"></span>
+                <span class="text-xs">
+                  <strong class="block text-ink">{{ appContext.lowStockAlerts().length }} producto(s) con stock crítico</strong>
+                  <span class="text-ink-muted">Revisar existencias y reponer en Inventario</span>
+                </span>
+              </button>
+            }
+            @if (appContext.overdueAlerts().length > 0) {
+              <button
+                type="button"
+                (click)="navegarDesdePopover('/cobranzas')"
+                class="w-full rounded-xl px-3 py-2.5 text-start hover:bg-surface-muted transition-colors flex items-start gap-2.5 cursor-pointer"
+              >
+                <span class="mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full bg-error" aria-hidden="true"></span>
+                <span class="text-xs">
+                  <strong class="block text-ink">{{ appContext.overdueAlerts().length }} cuota(s) vencida(s)</strong>
+                  <span class="text-ink-muted">Gestionar cobro y mora en Cobranzas</span>
+                </span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <app-scheme-toggle
+        [compactOnMobile]="true"
+        darkActionLabel="Claro"
+        lightActionLabel="Oscuro"
+      />
+
+      <button
+        type="button"
+        popovertarget="user-profile-panel"
+        popovertargetaction="toggle"
+        aria-label="Abrir menú de perfil de usuario"
+        title="Perfil de usuario"
+        class="touch-target h-10 w-10 rounded-full theme-panel-card text-white font-bold text-xs tracking-wide ring-2 ring-border-strong/40 hover:ring-brand shadow-sm flex items-center justify-center transition-shadow cursor-pointer"
+      >
+        {{ operatorInitials() }}
+      </button>
+
+      <div
+        #profilePopover
+        id="user-profile-panel"
+        popover="auto"
+        class="header-popover w-64 max-w-[calc(100dvw-2rem)] rounded-2xl border border-border bg-surface p-2 text-ink shadow-2xl"
+      >
+        <div class="px-3 py-2.5 border-b border-border mb-1.5 flex items-center gap-3">
+          <div
+            class="h-10 w-10 shrink-0 rounded-full theme-panel-card text-white font-bold text-xs flex items-center justify-center"
+            aria-hidden="true"
+          >
+            {{ operatorInitials() }}
+          </div>
+          <div class="min-w-0">
+            <p class="text-sm font-bold text-ink truncate">{{ operatorName() }}</p>
+            <p class="text-xs text-ink-muted truncate">{{ operatorEmail() }}</p>
+          </div>
+        </div>
+
+        <div class="space-y-0.5">
+          <button
+            type="button"
+            (click)="solicitarPerfil()"
+            class="w-full rounded-xl px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted transition-colors flex items-center gap-3 cursor-pointer"
+          >
+            <svg class="h-4.5 w-4.5 text-ink-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span>Mi perfil</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="navegarDesdePopover('/ventas')"
+            class="w-full rounded-xl px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted transition-colors flex items-center gap-3 cursor-pointer"
+          >
+            <svg class="h-4.5 w-4.5 text-ink-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="8" y1="13" x2="16" y2="13" />
+            </svg>
+            <span>Comprobantes y caja</span>
+          </button>
+
+          <button
+            type="button"
+            (click)="navegarDesdePopover('/configuracion')"
+            class="w-full rounded-xl px-3 py-2.5 text-sm font-medium text-ink hover:bg-surface-muted transition-colors flex items-center gap-3 cursor-pointer"
+          >
+            <svg class="h-4.5 w-4.5 text-ink-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span>Locales y catálogos</span>
+          </button>
+        </div>
+
+        <div class="mt-1.5 pt-1.5 border-t border-border">
+          <button
+            type="button"
+            (click)="solicitarCierreSesion()"
+            class="w-full rounded-xl px-3 py-2.5 text-sm font-semibold text-error hover:bg-error-bg transition-colors flex items-center gap-3 cursor-pointer"
+          >
+            <svg class="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+              <line x1="12" y1="2" x2="12" y2="12" />
+            </svg>
+            <span>Cerrar sesión</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>

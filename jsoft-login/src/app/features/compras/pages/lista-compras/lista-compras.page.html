@@ -89,35 +89,16 @@
       </table>
     </div>
 
-    <!-- Paginación (10 registros por página) y total -->
-    <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-muted tabular-nums">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span>
-          Mostrando <strong class="text-ink">{{ rangoPagina() }}</strong> de
-          <strong class="text-ink">{{ filteredPurchaseOrders().length }}</strong> órdenes
-        </span>
-        <span>Total en compras: <strong class="text-ink">{{ filteredPurchasesTotal() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong></span>
-      </div>
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          [disabled]="paginaActual() <= 1"
-          (click)="irAPagina(paginaActual() - 1)"
-          class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-        >
-          Anterior
-        </button>
-        <span class="px-2 text-xs font-semibold text-ink">Página {{ paginaActual() }} / {{ totalPaginas() }}</span>
-        <button
-          type="button"
-          [disabled]="paginaActual() >= totalPaginas()"
-          (click)="irAPagina(paginaActual() + 1)"
-          class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-        >
-          Siguiente
-        </button>
-      </div>
-    </div>
+    <app-paginador
+      [rango]="rangoPagina()"
+      [total]="filteredPurchaseOrders().length"
+      etiqueta="órdenes"
+      [paginaActual]="paginaActual()"
+      [totalPaginas]="totalPaginas()"
+      (cambioPagina)="irAPagina($event)"
+    >
+      <span>Total en compras: <strong class="text-ink">{{ filteredPurchasesTotal() | currency: 'PEN' : 'S/ ' : '1.2-2' }}</strong></span>
+    </app-paginador>
   </section>
 
   <footer aria-label="Resumen operativo de compras" class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">

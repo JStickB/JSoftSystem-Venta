@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { AppContextService } from '../../../../core/services/app-context.service';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { StoreBranch } from '../../../configuracion/models/configuracion.model';
 import { ConfiguracionService } from '../../../configuracion/services/configuracion.service';
 import { ProductInventoryItem } from '../../../productos/models/producto.model';
@@ -15,7 +16,7 @@ import { InventarioService } from '../../services/inventario.service';
 // Página del módulo Inventario y Kardex: llama directamente a InventarioService y ProductosService
 @Component({
   selector: 'app-control-inventario-page',
-  imports: [CurrencyPipe, FormsModule, RouterLink],
+  imports: [CurrencyPipe, FormsModule, RouterLink, PaginadorComponent],
   templateUrl: './control-inventario.page.html',
 })
 export class ControlInventarioPage {

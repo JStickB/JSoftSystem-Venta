@@ -1,68 +1,28 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
-import {
-  ConfiguracionService,
-  OpcionCategoria,
-  OpcionMarca,
-} from '../../../configuracion/services/configuracion.service';
-import { IgvAffectationCode, ProductInventoryItem } from '../../models/producto.model';
+import { DialogoConfirmarComponent } from '../../../../shared/components/dialogo-confirmar/dialogo-confirmar.component';
+import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
+import { ProductInventoryItem } from '../../models/producto.model';
 import { ProductosService } from '../../services/productos.service';
 
-interface ProductoFormModel {
-  codigoProducto: string;
-  codigoExterno: string;
-  descProducto: string;
-  idCategoria: number;
-  idMarca: number;
-  unidadMedida: string;
-  codigoUnidadSunat: string;
-  afectacionIgv: IgvAffectationCode;
-  precioCosto: number;
-  precioVenta: number;
-  stockActual: number;
-  stockMinimo: number;
-}
-
-const EMPTY_FORM: ProductoFormModel = {
-  codigoProducto: '',
-  codigoExterno: '',
-  descProducto: '',
-  idCategoria: 1,
-  idMarca: 1,
-  unidadMedida: 'UND',
-  codigoUnidadSunat: 'NIU',
-  afectacionIgv: '10',
-  precioCosto: 100,
-  precioVenta: 150,
-  stockActual: 10,
-  stockMinimo: 5,
-};
-
-// Página tradicional del módulo Productos: llama directamente a ProductosService
+// Página de listado del módulo Productos: solo filtros, tabla paginada, estado y eliminación
 @Component({
   selector: 'app-lista-productos-page',
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, RouterLink, PaginadorComponent, DialogoConfirmarComponent],
   templateUrl: './lista-productos.page.html',
 })
 export class ListaProductosPage {
   private readonly productosService = inject(ProductosService);
-  private readonly configuracionService = inject(ConfiguracionService);
   private readonly notificacion = inject(NotificacionService);
-  protected readonly authService = inject(AuthService);
-  private readonly deleteDialogRef = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
+  private readonly deleteDialogRef = viewChild(DialogoConfirmarComponent);
 
   readonly pageSize = 10;
 
   protected readonly products = signal<ProductInventoryItem[]>([]);
-  protected readonly categorias = signal<OpcionCategoria[]>([]);
-  protected readonly marcas = signal<OpcionMarca[]>([]);
-  protected readonly viewMode = signal<'list' | 'form'>('list');
-  protected readonly editingId = signal<string | null>(null);
-  protected readonly form = signal<ProductoFormModel>({ ...EMPTY_FORM });
   protected readonly pendingDelete = signal<ProductInventoryItem | null>(null);
   protected readonly liveAnnouncement = signal('');
 
@@ -120,28 +80,16 @@ export class ListaProductosPage {
   });
 
   constructor() {
-    void this.cargarDatosIniciales();
+    void this.cargarProductos();
   }
 
-  // Cargo los productos junto con los catálogos de categorías y marcas para los combos del formulario
-  protected async cargarDatosIniciales(): Promise<void> {
+  // Consulto el catálogo de productos desde el backend .NET
+  protected async cargarProductos(): Promise<void> {
     try {
-      const [productos, categorias, marcas] = await Promise.all([
-        this.productosService.listar(),
-        this.configuracionService.listarCategoriasOpciones(),
-        this.configuracionService.listarMarcas(),
-      ]);
-      this.products.set(productos);
-      this.categorias.set(categorias);
-      this.marcas.set(marcas);
+      this.products.set(await this.productosService.listar());
     } catch (err) {
       this.notificacion.mostrarError(extractApiError(err, 'No se pudo cargar el catálogo de productos.'));
     }
-  }
-
-  // Recargo únicamente la tabla de productos después de guardar, cambiar estado o eliminar
-  protected async loadProducts(): Promise<void> {
-    this.products.set(await this.productosService.listar());
   }
 
   protected onSearchChange(val: string): void {
@@ -168,101 +116,12 @@ export class ListaProductosPage {
     this.currentPage.set(Math.max(1, Math.min(page, this.totalPages())));
   }
 
-  // Abro el formulario vacío para registrar un nuevo producto
-  protected openCreateForm(): void {
-    const idCategoriaInicial = this.categorias()[0]?.idCategoria ?? 1;
-    const idMarcaInicial = this.marcas()[0]?.idMarca ?? 1;
-    this.editingId.set(null);
-    this.form.set({ ...EMPTY_FORM, idCategoria: idCategoriaInicial, idMarca: idMarcaInicial });
-    this.viewMode.set('form');
-  }
-
-  // Cargo el producto elegido en el formulario enlazando sus IDs de categoría y marca
-  protected openEditForm(p: ProductInventoryItem): void {
-    const catEncontrada =
-      this.categorias().find((c) => c.idCategoria === p.idCategoria) ??
-      this.categorias().find(
-        (c) =>
-          c.descCategoria.toLowerCase() === (p.categoriaPadre || '').toLowerCase() ||
-          c.descCategoria.toLowerCase() === (p.categoriaHija || '').toLowerCase(),
-      );
-    const marcaEncontrada =
-      this.marcas().find((m) => m.idMarca === p.idMarca) ??
-      this.marcas().find((m) => m.descMarca.toLowerCase() === (p.marca || '').toLowerCase());
-
-    this.editingId.set(p.idProducto);
-    this.form.set({
-      codigoProducto: p.codigoProducto,
-      codigoExterno: p.codigoExterno || '',
-      descProducto: p.descProducto,
-      idCategoria: catEncontrada?.idCategoria ?? p.idCategoria ?? this.categorias()[0]?.idCategoria ?? 1,
-      idMarca: marcaEncontrada?.idMarca ?? p.idMarca ?? this.marcas()[0]?.idMarca ?? 1,
-      unidadMedida: p.unidadMedida,
-      codigoUnidadSunat: p.codigoUnidadSunat ?? 'NIU',
-      afectacionIgv: p.afectacionIgv ?? '10',
-      precioCosto: p.precioCosto,
-      precioVenta: p.precioVenta,
-      stockActual: p.stockActual,
-      stockMinimo: p.stockMinimo,
-    });
-    this.viewMode.set('form');
-  }
-
-  protected patchForm<K extends keyof ProductoFormModel>(key: K, value: ProductoFormModel[K]): void {
-    this.form.update((prev) => ({ ...prev, [key]: value }));
-  }
-
-  protected cancelForm(): void {
-    this.viewMode.set('list');
-    this.editingId.set(null);
-  }
-
-  // Guardo el producto nuevo o editado enviando los IDs reales de categoría y marca
-  protected async submitForm(event: Event): Promise<void> {
-    event.preventDefault();
-    const f = this.form();
-    const categoriaSel = this.categorias().find((c) => c.idCategoria === Number(f.idCategoria));
-    const marcaSel = this.marcas().find((m) => m.idMarca === Number(f.idMarca));
-    const eraEdicion = Boolean(this.editingId());
-
-    try {
-      await this.productosService.guardar({
-        idProducto: this.editingId() ?? undefined,
-        codigoProducto: f.codigoProducto.trim() || 'SKU-NEW',
-        codigoExterno: f.codigoExterno.trim(),
-        descProducto: f.descProducto.trim(),
-        idCategoria: Number(f.idCategoria) || 1,
-        categoriaPadre: categoriaSel?.descCategoria || 'Tecnología',
-        idMarca: Number(f.idMarca) || 1,
-        marca: marcaSel?.descMarca || 'Genérico',
-        unidadMedida: f.unidadMedida.trim() || 'UND',
-        codigoUnidadSunat: f.codigoUnidadSunat || 'NIU',
-        afectacionIgv: f.afectacionIgv || '10',
-        precioCosto: Number(f.precioCosto) || 0,
-        precioVenta: Number(f.precioVenta) || 0,
-        stockActual: Number(f.stockActual) || 0,
-        stockMinimo: Number(f.stockMinimo) || 5,
-      });
-
-      await this.loadProducts();
-      const mensaje = eraEdicion
-        ? `Producto ${f.descProducto} actualizado.`
-        : `Producto ${f.descProducto} registrado.`;
-      this.liveAnnouncement.set(mensaje);
-      this.notificacion.mostrarExito(mensaje);
-      this.viewMode.set('list');
-      this.editingId.set(null);
-    } catch (err) {
-      this.notificacion.mostrarError(extractApiError(err, 'No se pudo guardar el producto.'));
-    }
-  }
-
-  // Activo o inactivo el producto en el catálogo
+  // Activo o inactivo el producto seleccionado
   protected async toggleStatus(p: ProductInventoryItem): Promise<void> {
     const nextStatus: 'ACT' | 'INA' = (p.estado ?? 'ACT') === 'ACT' ? 'INA' : 'ACT';
     try {
       await this.productosService.cambiarEstado(p.idProducto, nextStatus);
-      await this.loadProducts();
+      await this.cargarProductos();
       const mensaje = `Estado actualizado para ${p.descProducto}.`;
       this.liveAnnouncement.set(mensaje);
       this.notificacion.mostrarExito(mensaje);
@@ -273,25 +132,21 @@ export class ListaProductosPage {
 
   protected confirmDelete(p: ProductInventoryItem): void {
     this.pendingDelete.set(p);
-    setTimeout(() => {
-      const dlg = this.deleteDialogRef()?.nativeElement;
-      if (dlg && !dlg.open) dlg.showModal();
-    }, 0);
+    setTimeout(() => this.deleteDialogRef()?.abrir(), 0);
   }
 
   protected closeDeleteDialog(): void {
-    const dlg = this.deleteDialogRef()?.nativeElement;
-    if (dlg?.open) dlg.close();
+    this.deleteDialogRef()?.cerrar();
     this.pendingDelete.set(null);
   }
 
-  // Elimino el producto confirmado desde el modal
+  // Inactivo el producto confirmado desde el modal
   protected async executeDelete(): Promise<void> {
     const target = this.pendingDelete();
     if (!target) return;
     try {
       await this.productosService.eliminar(target.idProducto);
-      await this.loadProducts();
+      await this.cargarProductos();
       this.closeDeleteDialog();
       const mensaje = `Producto ${target.descProducto} eliminado.`;
       this.liveAnnouncement.set(mensaje);

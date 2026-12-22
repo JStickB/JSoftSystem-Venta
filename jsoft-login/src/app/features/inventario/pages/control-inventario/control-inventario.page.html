@@ -112,32 +112,14 @@
       </table>
     </div>
 
-    <!-- Paginación Stock (10 registros por página) -->
-    <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-muted tabular-nums">
-      <span>
-        Mostrando <strong class="text-ink">{{ rangoStock() }}</strong> de
-        <strong class="text-ink">{{ filteredProducts().length }}</strong> productos
-      </span>
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          [disabled]="paginaStock() <= 1"
-          (click)="irAPaginaStock(paginaStock() - 1)"
-          class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-        >
-          Anterior
-        </button>
-        <span class="px-2 text-xs font-semibold text-ink">Página {{ paginaStock() }} / {{ totalPaginasStock() }}</span>
-        <button
-          type="button"
-          [disabled]="paginaStock() >= totalPaginasStock()"
-          (click)="irAPaginaStock(paginaStock() + 1)"
-          class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-        >
-          Siguiente
-        </button>
-      </div>
-    </div>
+    <app-paginador
+      [rango]="rangoStock()"
+      [total]="filteredProducts().length"
+      etiqueta="productos"
+      [paginaActual]="paginaStock()"
+      [totalPaginas]="totalPaginasStock()"
+      (cambioPagina)="irAPaginaStock($event)"
+    />
   </section>
 
   <section aria-labelledby="kardex-heading" class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
@@ -183,32 +165,14 @@
       </table>
     </div>
 
-    <!-- Paginación Kardex (10 registros por página) -->
-    <div class="px-5 py-3 border-t border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink-muted tabular-nums">
-      <span>
-        Mostrando <strong class="text-ink">{{ rangoKardex() }}</strong> de
-        <strong class="text-ink">{{ filteredKardex().length }}</strong> movimientos
-      </span>
-      <div class="flex items-center gap-1.5">
-        <button
-          type="button"
-          [disabled]="paginaKardex() <= 1"
-          (click)="irAPaginaKardex(paginaKardex() - 1)"
-          class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-        >
-          Anterior
-        </button>
-        <span class="px-2 text-xs font-semibold text-ink">Página {{ paginaKardex() }} / {{ totalPaginasKardex() }}</span>
-        <button
-          type="button"
-          [disabled]="paginaKardex() >= totalPaginasKardex()"
-          (click)="irAPaginaKardex(paginaKardex() + 1)"
-          class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
-        >
-          Siguiente
-        </button>
-      </div>
-    </div>
+    <app-paginador
+      [rango]="rangoKardex()"
+      [total]="filteredKardex().length"
+      etiqueta="movimientos"
+      [paginaActual]="paginaKardex()"
+      [totalPaginas]="totalPaginasKardex()"
+      (cambioPagina)="irAPaginaKardex($event)"
+    />
   </section>
 
   <footer aria-label="Resumen operativo de inventario" class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4">

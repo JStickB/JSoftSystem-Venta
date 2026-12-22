@@ -39,14 +39,22 @@ export class UsuariosService {
     }));
   }
 
+  // Busco un usuario específico por su ID para cargarlo en el formulario de edición
+  async obtenerPorId(idUsuario: string): Promise<SystemUserRecord | null> {
+    const lista = await this.listar();
+    return lista.find((u) => u.idUsuario === idUsuario) ?? null;
+  }
+
   // Consulto los perfiles RBAC activos para el combo del formulario de usuarios
   async listarPerfiles(): Promise<OpcionPerfilRbac[]> {
     const raw = await this.api.get<{ idPerfil: number; descPerfil: string }[]>('/api/usuarios/perfiles');
     return raw.map((p) => ({ idPerfil: p.idPerfil, descPerfil: p.descPerfil }));
   }
 
-  // Registro un usuario nuevo (POST) o actualizo uno existente (PUT)
-  async guardar(input: Omit<SystemUserRecord, 'idUsuario'> & { idUsuario?: string }): Promise<void> {
+  // Registro un usuario nuevo (POST con contraseña inicial real) o actualizo uno existente (PUT)
+  async guardar(
+    input: Omit<SystemUserRecord, 'idUsuario'> & { idUsuario?: string; password?: string },
+  ): Promise<void> {
     const body = {
       codigoUsuario: input.codigo.trim().toUpperCase(),
       tipoDocumento: input.tipoDocumento ?? 'DNI',
@@ -66,7 +74,7 @@ export class UsuariosService {
     if (input.idUsuario && this.esGuid(input.idUsuario)) {
       await this.api.put(`/api/usuarios/${encodeURIComponent(input.idUsuario)}`, body);
     } else {
-      await this.api.post('/api/usuarios', { ...body, password: 'JSoft2026!' });
+      await this.api.post('/api/usuarios', { ...body, password: input.password?.trim() || '' });
     }
   }
 

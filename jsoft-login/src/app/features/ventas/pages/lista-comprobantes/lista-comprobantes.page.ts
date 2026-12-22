@@ -6,6 +6,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { AppContextService } from '../../../../core/services/app-context.service';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { StoreBranch } from '../../../configuracion/models/configuracion.model';
 import { ConfiguracionService } from '../../../configuracion/services/configuracion.service';
 import { ReceiptDetailDialogComponent } from '../../components/receipt-detail-dialog/receipt-detail-dialog.component';
@@ -23,7 +24,7 @@ const COLLATOR = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
 // Página del módulo Ventas: llama directamente a VentasService
 @Component({
   selector: 'app-lista-comprobantes-page',
-  imports: [CurrencyPipe, FormsModule, RouterLink, ReceiptDetailDialogComponent],
+  imports: [CurrencyPipe, FormsModule, RouterLink, ReceiptDetailDialogComponent, PaginadorComponent],
   templateUrl: './lista-comprobantes.page.html',
 })
 export class ListaComprobantesPage {

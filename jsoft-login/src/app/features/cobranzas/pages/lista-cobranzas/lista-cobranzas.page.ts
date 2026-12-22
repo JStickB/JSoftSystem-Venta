@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { ConfiguracionService } from '../../../configuracion/services/configuracion.service';
 import { InstallmentRecord, PaymentTransaction } from '../../models/cobranza.model';
 import { CobranzasService } from '../../services/cobranzas.service';
@@ -10,7 +11,7 @@ import { CobranzasService } from '../../services/cobranzas.service';
 // Página del módulo Cobranzas y Cuotas: llama directamente a CobranzasService
 @Component({
   selector: 'app-lista-cobranzas-page',
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, PaginadorComponent],
   templateUrl: './lista-cobranzas.page.html',
 })
 export class ListaCobranzasPage {

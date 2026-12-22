@@ -1,0 +1,178 @@
+<div class="erp-view-enter space-y-4">
+  <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h2 id="categories-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+        Gestión de categorías y marcas
+      </h2>
+      <p class="text-[13px] text-ink-muted">
+        Clasificación jerárquica de productos, marcas principales y unidades base.
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="abrirModal()"
+      class="touch-target h-11 w-full sm:w-auto shrink-0 rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+    >
+      <span aria-hidden="true">+</span>
+      <span>Nueva categoría</span>
+    </button>
+  </section>
+
+  <section class="theme-card bg-surface border border-border shadow-sm p-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="flex flex-col gap-1">
+        <label for="categories-search" class="text-xs font-semibold text-ink-muted">Buscar categoría</label>
+        <input
+          id="categories-search"
+          type="search"
+          [ngModel]="busqueda()"
+          (ngModelChange)="alCambiarBusqueda($event)"
+          placeholder="Buscar por código, categoría o marca…"
+          class="login-input h-11 w-full rounded-xl border border-border-strong bg-surface-muted px-3 text-sm text-ink"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="categories-parent" class="text-xs font-semibold text-ink-muted">Línea padre</label>
+        <select
+          id="categories-parent"
+          [ngModel]="filtroPadre()"
+          (ngModelChange)="alCambiarPadre($event)"
+          class="brand-select h-11 w-full text-sm py-1.5 px-3"
+        >
+          <option value="ALL">Todas las líneas</option>
+          @for (parent of lineasPadreDisponibles(); track parent) {
+            <option [value]="parent">{{ parent }}</option>
+          }
+        </select>
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="categories-status" class="text-xs font-semibold text-ink-muted">Estado</label>
+        <select
+          id="categories-status"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="alCambiarEstado($event)"
+          class="brand-select h-11 w-full text-sm py-1.5 px-3"
+        >
+          <option value="ALL">Todos los estados</option>
+          <option value="ACT">Solo activas</option>
+          <option value="INA">Solo inactivas</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="categories-heading" class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs sm:text-sm border-collapse min-w-[660px]">
+        <thead class="bg-surface-muted text-ink-muted">
+          <tr>
+            <th class="px-5 py-3 text-start font-semibold">Categoría / Código</th>
+            <th class="px-4 py-3 text-start font-semibold">Línea padre</th>
+            <th class="px-4 py-3 text-start font-semibold">Marca principal</th>
+            <th class="px-4 py-3 text-center font-semibold">Estado</th>
+            <th class="px-5 py-3 text-end font-semibold">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @if (categoriasPaginadas().length === 0) {
+            <tr>
+              <td colspan="5" class="px-5 py-10 text-center text-ink-muted">No se encontraron categorías con los filtros actuales.</td>
+            </tr>
+          } @else {
+            @for (cat of categoriasPaginadas(); track cat.idCategoria) {
+              <tr class="hover:bg-surface-muted/50 transition-colors">
+                <td class="px-5 py-3.5">
+                  <p class="font-semibold text-ink">{{ cat.nombre }}</p>
+                  <p class="text-xs text-ink-muted tabular-nums">{{ cat.codigo }}</p>
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span class="inline-flex items-center rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-xs font-semibold">
+                    {{ cat.categoriaPadre }}
+                  </span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <p class="text-ink">{{ cat.marcaPrincipal }}</p>
+                  <p class="text-xs text-ink-muted">Unidad: {{ cat.unidadBase }}</p>
+                </td>
+                <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                  <span
+                    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    [class]="cat.estado === 'ACT' ? 'bg-success-bg text-success' : 'bg-surface-muted text-ink-muted border border-border'"
+                  >
+                    {{ cat.estado === 'ACT' ? 'Activa' : 'Inactiva' }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button type="button" (click)="abrirModal(cat)" class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer">
+                      Editar
+                    </button>
+                    <button type="button" (click)="cambiarEstado(cat)" class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer">
+                      {{ cat.estado === 'ACT' ? 'Inactivar' : 'Activar' }}
+                    </button>
+                    <button type="button" (click)="eliminarCategoria(cat)" class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer">
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-paginador
+      [rango]="rangoPagina()"
+      [total]="categoriasFiltradas().length"
+      etiqueta="categorías"
+      [paginaActual]="paginaActual()"
+      [totalPaginas]="totalPaginas()"
+      (cambioPagina)="paginaActual.set($event)"
+    />
+  </section>
+</div>
+
+<!-- Modal compacto: Categoría y Marca (5 campos) -->
+<dialog
+  #categoryDialog
+  aria-labelledby="category-dialog-title"
+  class="m-auto w-[min(94vw,32rem)] rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+>
+  <div class="theme-panel-card px-5 py-4 text-white flex items-center justify-between gap-3">
+    <h2 id="category-dialog-title" class="text-lg font-bold">
+      {{ idEdicion() ? 'Editar categoría' : 'Registrar nueva categoría' }}
+    </h2>
+    <button type="button" (click)="cerrarModal()" aria-label="Cerrar" class="h-8 w-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+  </div>
+  <form (submit)="guardarCategoria($event)" class="p-5 space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div class="flex flex-col gap-1.5">
+        <label for="cat-codigo" class="text-xs font-semibold text-ink">Código *</label>
+        <input id="cat-codigo" name="codigo" type="text" required [ngModel]="form().codigo" (ngModelChange)="actualizarCampo('codigo', $event)" placeholder="CAT-TEC-03" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="cat-unidad" class="text-xs font-semibold text-ink">Unidad base *</label>
+        <input id="cat-unidad" name="unidadBase" type="text" required [ngModel]="form().unidadBase" (ngModelChange)="actualizarCampo('unidadBase', $event)" placeholder="UND" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <label for="cat-nombre" class="text-xs font-semibold text-ink">Nombre de categoría *</label>
+        <input id="cat-nombre" name="nombre" type="text" required [ngModel]="form().nombre" (ngModelChange)="actualizarCampo('nombre', $event)" placeholder="Ej. Redes y Switches" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="cat-padre" class="text-xs font-semibold text-ink">Línea padre *</label>
+        <input id="cat-padre" name="categoriaPadre" type="text" required [ngModel]="form().categoriaPadre" (ngModelChange)="actualizarCampo('categoriaPadre', $event)" placeholder="Tecnología" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="cat-marca" class="text-xs font-semibold text-ink">Marca principal *</label>
+        <input id="cat-marca" name="marcaPrincipal" type="text" required [ngModel]="form().marcaPrincipal" (ngModelChange)="actualizarCampo('marcaPrincipal', $event)" placeholder="Cisco, TP-Link…" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" (click)="cerrarModal()" class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink cursor-pointer">Cancelar</button>
+      <button type="submit" class="touch-target rounded-xl bg-brand text-brand-ink px-5 py-2 text-sm font-semibold hover:bg-brand-hover cursor-pointer">
+        {{ idEdicion() ? 'Guardar cambios' : 'Registrar categoría' }}
+      </button>
+    </div>
+  </form>
+</dialog>

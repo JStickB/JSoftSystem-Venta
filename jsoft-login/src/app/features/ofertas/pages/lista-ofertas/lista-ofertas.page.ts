@@ -1,49 +1,27 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../../../core/auth/auth.service';
+import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { DialogoConfirmarComponent } from '../../../../shared/components/dialogo-confirmar/dialogo-confirmar.component';
+import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { OfferRecord } from '../../models/oferta.model';
 import { OfertasService } from '../../services/ofertas.service';
 
-interface OfertaFormModel {
-  nombreOferta: string;
-  productoCodigo: string;
-  productoNombre: string;
-  porcentajeDescuento: number;
-  cantidadMinima: number;
-  fechaInicio: string;
-  fechaFin: string;
-}
-
-const EMPTY_FORM: OfertaFormModel = {
-  nombreOferta: '',
-  productoCodigo: '',
-  productoNombre: '',
-  porcentajeDescuento: 5,
-  cantidadMinima: 1,
-  fechaInicio: '2026-12-01',
-  fechaFin: '2026-12-31',
-};
-
-// Página tradicional del módulo Ofertas y Descuentos: llama directamente a OfertasService
+// Página de listado del módulo Ofertas y Descuentos: solo filtros, tabla paginada, estado y eliminación
 @Component({
   selector: 'app-lista-ofertas-page',
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink, PaginadorComponent, DialogoConfirmarComponent],
   templateUrl: './lista-ofertas.page.html',
 })
 export class ListaOfertasPage {
   private readonly ofertasService = inject(OfertasService);
   private readonly notificacion = inject(NotificacionService);
-  protected readonly authService = inject(AuthService);
-  private readonly deleteDialogRef = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
+  private readonly deleteDialogRef = viewChild(DialogoConfirmarComponent);
 
   readonly pageSize = 10;
 
   protected readonly offers = signal<OfferRecord[]>([]);
-  protected readonly viewMode = signal<'list' | 'form'>('list');
-  protected readonly editingId = signal<string | null>(null);
-  protected readonly form = signal<OfertaFormModel>({ ...EMPTY_FORM });
   protected readonly pendingDelete = signal<OfferRecord | null>(null);
   protected readonly liveAnnouncement = signal('');
 
@@ -94,11 +72,16 @@ export class ListaOfertasPage {
   });
 
   constructor() {
-    void this.loadOffers();
+    void this.cargarOfertas();
   }
 
-  protected async loadOffers(): Promise<void> {
-    this.offers.set(await this.ofertasService.listar());
+  // Consulto las ofertas y campañas desde el backend .NET
+  protected async cargarOfertas(): Promise<void> {
+    try {
+      this.offers.set(await this.ofertasService.listar());
+    } catch (err) {
+      this.notificacion.mostrarError(extractApiError(err, 'No se pudo cargar el listado de ofertas.'));
+    }
   }
 
   protected onSearchChange(val: string): void {
@@ -120,73 +103,12 @@ export class ListaOfertasPage {
     this.currentPage.set(Math.max(1, Math.min(page, this.totalPages())));
   }
 
-  protected openCreateForm(): void {
-    this.editingId.set(null);
-    this.form.set({ ...EMPTY_FORM });
-    this.viewMode.set('form');
-  }
-
-  protected openEditForm(o: OfferRecord): void {
-    this.editingId.set(o.idOferta);
-    this.form.set({
-      nombreOferta: o.nombreOferta,
-      productoCodigo: o.productoCodigo,
-      productoNombre: o.productoNombre,
-      porcentajeDescuento: o.porcentajeDescuento,
-      cantidadMinima: o.cantidadMinima,
-      fechaInicio: o.fechaInicio,
-      fechaFin: o.fechaFin,
-    });
-    this.viewMode.set('form');
-  }
-
-  protected patchForm<K extends keyof OfertaFormModel>(key: K, value: OfertaFormModel[K]): void {
-    this.form.update((prev) => ({ ...prev, [key]: value }));
-  }
-
-  protected cancelForm(): void {
-    this.viewMode.set('list');
-    this.editingId.set(null);
-  }
-
-  // Guardo la oferta nueva o editada y muestro notificación al usuario
-  protected async submitForm(event: Event): Promise<void> {
-    event.preventDefault();
-    const f = this.form();
-    const eraEdicion = Boolean(this.editingId());
-    try {
-      await this.ofertasService.guardar({
-        idOferta: this.editingId() ?? undefined,
-        codigoOferta: '',
-        nombreOferta: f.nombreOferta.trim(),
-        productoCodigo: f.productoCodigo.trim(),
-        productoNombre: f.productoNombre.trim(),
-        porcentajeDescuento: Number(f.porcentajeDescuento) || 5,
-        cantidadMinima: Number(f.cantidadMinima) || 1,
-        fechaInicio: f.fechaInicio || '2026-12-01',
-        fechaFin: f.fechaFin || '2026-12-31',
-        estado: 'ACT',
-      });
-
-      await this.loadOffers();
-      const mensaje = eraEdicion
-        ? `Oferta ${f.nombreOferta} actualizada.`
-        : `Oferta ${f.nombreOferta} registrada.`;
-      this.liveAnnouncement.set(mensaje);
-      this.notificacion.mostrarExito(mensaje);
-      this.viewMode.set('list');
-      this.editingId.set(null);
-    } catch (err) {
-      this.notificacion.mostrarError(extractApiError(err, 'No se pudo guardar la oferta.'));
-    }
-  }
-
   // Cambio el estado activo/inactivo de la oferta seleccionada
   protected async toggleStatus(o: OfferRecord): Promise<void> {
     const nextStatus: 'ACT' | 'INA' = o.estado === 'ACT' ? 'INA' : 'ACT';
     try {
       await this.ofertasService.cambiarEstado(o.idOferta, nextStatus);
-      await this.loadOffers();
+      await this.cargarOfertas();
       const mensaje = `Estado actualizado para ${o.nombreOferta}.`;
       this.liveAnnouncement.set(mensaje);
       this.notificacion.mostrarExito(mensaje);
@@ -197,25 +119,21 @@ export class ListaOfertasPage {
 
   protected confirmDelete(o: OfferRecord): void {
     this.pendingDelete.set(o);
-    setTimeout(() => {
-      const dlg = this.deleteDialogRef()?.nativeElement;
-      if (dlg && !dlg.open) dlg.showModal();
-    }, 0);
+    setTimeout(() => this.deleteDialogRef()?.abrir(), 0);
   }
 
   protected closeDeleteDialog(): void {
-    const dlg = this.deleteDialogRef()?.nativeElement;
-    if (dlg?.open) dlg.close();
+    this.deleteDialogRef()?.cerrar();
     this.pendingDelete.set(null);
   }
 
-  // Elimino la oferta confirmada desde el modal
+  // Inactivo la oferta confirmada desde el modal
   protected async executeDelete(): Promise<void> {
     const target = this.pendingDelete();
     if (!target) return;
     try {
       await this.ofertasService.eliminar(target.idOferta);
-      await this.loadOffers();
+      await this.cargarOfertas();
       this.closeDeleteDialog();
       const mensaje = `Oferta ${target.nombreOferta} eliminada.`;
       this.liveAnnouncement.set(mensaje);

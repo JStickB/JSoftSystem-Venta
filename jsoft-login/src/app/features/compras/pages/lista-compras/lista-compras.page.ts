@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { extractApiError } from '../../../../core/models/api-result.model';
 import { AppContextService } from '../../../../core/services/app-context.service';
 import { NotificacionService } from '../../../../core/services/notificacion.service';
+import { PaginadorComponent } from '../../../../shared/components/paginador/paginador.component';
 import { StoreBranch } from '../../../configuracion/models/configuracion.model';
 import { ConfiguracionService } from '../../../configuracion/services/configuracion.service';
 import { PurchaseOrderRecord } from '../../models/compra.model';
@@ -13,7 +14,7 @@ import { ComprasService } from '../../services/compras.service';
 // Página del módulo Órdenes de Compra: llama directamente a ComprasService
 @Component({
   selector: 'app-lista-compras-page',
-  imports: [CurrencyPipe, FormsModule, RouterLink],
+  imports: [CurrencyPipe, FormsModule, RouterLink, PaginadorComponent],
   templateUrl: './lista-compras.page.html',
 })
 export class ListaComprasPage {

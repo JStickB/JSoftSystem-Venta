@@ -1,0 +1,158 @@
+<div class="erp-view-enter space-y-4">
+  <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h2 id="branches-heading" class="text-lg sm:text-xl font-bold tracking-tight text-ink truncate">
+        Gestión de locales y almacenes
+      </h2>
+      <p class="text-[13px] text-ink-muted">
+        Sucursales operativas vinculadas a su almacén de despacho y series tributarias.
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="abrirModal()"
+      class="touch-target h-11 w-full sm:w-auto shrink-0 rounded-xl bg-brand text-brand-ink px-4 text-sm font-semibold hover:bg-brand-hover transition-colors whitespace-nowrap flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+    >
+      <span aria-hidden="true">+</span>
+      <span>Nuevo local</span>
+    </button>
+  </section>
+
+  <section class="theme-card bg-surface border border-border shadow-sm p-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1">
+        <label for="branches-search" class="text-xs font-semibold text-ink-muted">Buscar local</label>
+        <input
+          id="branches-search"
+          type="search"
+          [ngModel]="busqueda()"
+          (ngModelChange)="alCambiarBusqueda($event)"
+          placeholder="Buscar por sucursal, almacén o distrito…"
+          class="login-input h-11 w-full rounded-xl border border-border-strong bg-surface-muted px-3 text-sm text-ink"
+        />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label for="branches-status" class="text-xs font-semibold text-ink-muted">Estado</label>
+        <select
+          id="branches-status"
+          [ngModel]="filtroEstado()"
+          (ngModelChange)="alCambiarEstado($event)"
+          class="brand-select h-11 w-full text-sm py-1.5 px-3"
+        >
+          <option value="ALL">Todos los estados</option>
+          <option value="ACT">Solo activos</option>
+          <option value="INA">Solo inactivos</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="branches-heading" class="theme-card bg-surface border border-border shadow-lg overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-xs sm:text-sm border-collapse min-w-[660px]">
+        <thead class="bg-surface-muted text-ink-muted">
+          <tr>
+            <th class="px-5 py-3 text-start font-semibold">Local / Código</th>
+            <th class="px-4 py-3 text-start font-semibold">Almacén vinculado</th>
+            <th class="px-4 py-3 text-start font-semibold">Dirección / Distrito</th>
+            <th class="px-4 py-3 text-center font-semibold">Estado</th>
+            <th class="px-5 py-3 text-end font-semibold">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-border">
+          @if (localesPaginados().length === 0) {
+            <tr>
+              <td colspan="5" class="px-5 py-10 text-center text-ink-muted">No se encontraron locales con los filtros actuales.</td>
+            </tr>
+          } @else {
+            @for (b of localesPaginados(); track b.idLocal) {
+              <tr class="hover:bg-surface-muted/50 transition-colors">
+                <td class="px-5 py-3.5">
+                  <p class="font-semibold text-ink">{{ b.descLocal }}</p>
+                  <p class="text-xs text-ink-muted tabular-nums">LOC-0{{ b.idLocal }}</p>
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span class="inline-flex items-center rounded-full bg-accent-soft text-accent px-2.5 py-0.5 text-xs font-semibold">
+                    {{ b.descAlmacen }}
+                  </span>
+                </td>
+                <td class="px-4 py-3.5">
+                  <p class="text-ink">{{ b.direccion }}</p>
+                  <p class="text-xs text-ink-muted">{{ b.distrito }}</p>
+                </td>
+                <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                  <span
+                    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    [class]="(b.estado ?? 'ACT') === 'ACT' ? 'bg-success-bg text-success' : 'bg-surface-muted text-ink-muted border border-border'"
+                  >
+                    {{ (b.estado ?? 'ACT') === 'ACT' ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button type="button" (click)="abrirModal(b)" class="rounded-lg bg-accent-soft text-accent px-2.5 py-1.5 text-xs font-semibold hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer">
+                      Editar
+                    </button>
+                    <button type="button" (click)="cambiarEstado(b)" class="rounded-lg border border-border-strong bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted transition-colors cursor-pointer">
+                      {{ (b.estado ?? 'ACT') === 'ACT' ? 'Inactivar' : 'Activar' }}
+                    </button>
+                    <button type="button" (click)="eliminarLocal(b)" class="rounded-lg border border-error/35 bg-error-bg/40 text-error px-2.5 py-1.5 text-xs font-semibold hover:bg-error hover:text-white transition-colors cursor-pointer">
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-paginador
+      [rango]="rangoPagina()"
+      [total]="localesFiltrados().length"
+      etiqueta="locales"
+      [paginaActual]="paginaActual()"
+      [totalPaginas]="totalPaginas()"
+      (cambioPagina)="paginaActual.set($event)"
+    />
+  </section>
+</div>
+
+<!-- Modal compacto: Local y Almacén (4 campos) -->
+<dialog
+  #branchDialog
+  aria-labelledby="branch-dialog-title"
+  class="m-auto w-[min(94vw,32rem)] rounded-2xl border border-border bg-surface p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-xs"
+>
+  <div class="theme-panel-card px-5 py-4 text-white flex items-center justify-between gap-3">
+    <h2 id="branch-dialog-title" class="text-lg font-bold">
+      {{ idEdicion() ? 'Editar local' : 'Registrar nuevo local' }}
+    </h2>
+    <button type="button" (click)="cerrarModal()" aria-label="Cerrar" class="h-8 w-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+  </div>
+  <form (submit)="guardarLocal($event)" class="p-5 space-y-4">
+    <div class="flex flex-col gap-1.5">
+      <label for="br-nombre" class="text-xs font-semibold text-ink">Nombre del local *</label>
+      <input id="br-nombre" name="descLocal" type="text" required [ngModel]="form().descLocal" (ngModelChange)="actualizarCampo('descLocal', $event)" placeholder="Ej. Sucursal Cusco Centro" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label for="br-almacen" class="text-xs font-semibold text-ink">Almacén asignado *</label>
+      <input id="br-almacen" name="descAlmacen" type="text" required [ngModel]="form().descAlmacen" (ngModelChange)="actualizarCampo('descAlmacen', $event)" placeholder="Ej. Almacén Cusco" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label for="br-dir" class="text-xs font-semibold text-ink">Dirección *</label>
+      <input id="br-dir" name="direccion" type="text" required [ngModel]="form().direccion" (ngModelChange)="actualizarCampo('direccion', $event)" placeholder="Av. El Sol 420" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+    </div>
+    <div class="flex flex-col gap-1.5">
+      <label for="br-dist" class="text-xs font-semibold text-ink">Distrito / Ciudad *</label>
+      <input id="br-dist" name="distrito" type="text" required [ngModel]="form().distrito" (ngModelChange)="actualizarCampo('distrito', $event)" placeholder="Cusco, Cusco" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" (click)="cerrarModal()" class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink cursor-pointer">Cancelar</button>
+      <button type="submit" class="touch-target rounded-xl bg-brand text-brand-ink px-5 py-2 text-sm font-semibold hover:bg-brand-hover cursor-pointer">
+        {{ idEdicion() ? 'Guardar cambios' : 'Registrar local' }}
+      </button>
+    </div>
+  </form>
+</dialog>

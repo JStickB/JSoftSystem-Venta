@@ -1,0 +1,206 @@
+<div class="erp-view-enter space-y-5">
+  <section class="theme-card bg-surface border border-border shadow-md p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-brand">Gestión de ofertas y descuentos</p>
+      <h2 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+        {{ idEdicion() ? 'Editar oferta' : 'Registrar nueva oferta' }}
+      </h2>
+    </div>
+    <a
+      routerLink="/ofertas"
+      class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2 text-sm font-semibold text-ink hover:bg-surface inline-flex items-center"
+    >
+      Volver al listado
+    </a>
+  </section>
+
+  <form (submit)="guardarOferta($event)" class="space-y-5">
+    <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+        1. Campaña y producto aplicado
+      </h3>
+
+      <div class="grid grid-cols-1 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="off-nombre" class="text-xs font-semibold text-ink">Nombre de la campaña *</label>
+          <input
+            id="off-nombre"
+            name="nombreOferta"
+            type="text"
+            required
+            [ngModel]="form().nombreOferta"
+            (ngModelChange)="actualizarCampo('nombreOferta', $event)"
+            placeholder="Ej. Campaña Corporativa Q4"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <!-- Buscador de producto con autocompletado (máx. 10 coincidencias) -->
+        <div class="flex flex-col gap-1.5">
+          <label for="off-buscar-prod" class="text-xs font-semibold text-ink">
+            Producto del catálogo * <span class="font-normal text-ink-muted">(escribe SKU, nombre o marca)</span>
+          </label>
+
+          @if (form().idProducto) {
+            <div class="rounded-xl border border-brand/35 bg-accent-soft/50 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p class="text-sm font-bold text-ink">{{ form().productoNombre }}</p>
+                <p class="text-xs text-ink-muted tabular-nums">SKU: {{ form().productoCodigo }}</p>
+              </div>
+              <button
+                type="button"
+                (click)="quitarProductoSeleccionado()"
+                class="rounded-lg border border-border-strong bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted cursor-pointer"
+              >
+                Cambiar producto
+              </button>
+            </div>
+          } @else {
+            <div class="relative">
+              <input
+                id="off-buscar-prod"
+                name="buscarProducto"
+                type="search"
+                autocomplete="off"
+                [ngModel]="textoBusqueda()"
+                (ngModelChange)="alEscribirBusqueda($event)"
+                (focus)="mostrarSugerencias.set(true)"
+                (blur)="cerrarSugerenciasConPausa()"
+                placeholder="Buscar entre {{ catalogoProductos().length }} productos por nombre, SKU o marca…"
+                class="login-input h-11 w-full rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+              />
+
+              @if (mostrarSugerencias()) {
+                <div
+                  role="listbox"
+                  aria-label="Resultados de productos"
+                  class="absolute start-0 end-0 top-[calc(100%+0.35rem)] z-30 max-h-64 overflow-y-auto rounded-xl border border-border-strong bg-surface shadow-xl divide-y divide-border"
+                >
+                  @if (productosSugeridos().length === 0) {
+                    <p class="px-4 py-3 text-xs text-ink-muted">
+                      No se encontraron productos para "{{ textoBusqueda() }}".
+                    </p>
+                  } @else {
+                    @for (p of productosSugeridos(); track p.idProducto) {
+                      <button
+                        type="button"
+                        role="option"
+                        (mousedown)="seleccionarProducto(p)"
+                        class="w-full px-4 py-2.5 text-start hover:bg-surface-muted transition-colors flex items-center justify-between gap-3 cursor-pointer"
+                      >
+                        <div class="min-w-0">
+                          <p class="text-sm font-semibold text-ink truncate">{{ p.descProducto }}</p>
+                          <p class="text-xs text-ink-muted tabular-nums">
+                            {{ p.codigoProducto }} · {{ p.marca }} · Stock: {{ p.stockActual }}
+                          </p>
+                        </div>
+                        <span class="shrink-0 text-xs font-bold tabular-nums text-brand">
+                          {{ p.precioVenta | currency: 'PEN' : 'S/ ' : '1.2-2' }}
+                        </span>
+                      </button>
+                    }
+                    <div class="px-4 py-1.5 bg-surface-muted/60 text-[11px] text-ink-muted">
+                      Mostrando hasta 10 coincidencias. Escribe más letras para afinar la búsqueda.
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="theme-card bg-surface border border-border shadow-md p-5 sm:p-6 space-y-4">
+      <h3 class="text-sm font-bold uppercase tracking-wide text-brand border-b border-border pb-2">
+        2. Condiciones y vigencia
+      </h3>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label for="off-desc" class="text-xs font-semibold text-ink">Descuento (%) *</label>
+          <input
+            id="off-desc"
+            name="porcentajeDescuento"
+            type="number"
+            min="1"
+            max="90"
+            step="0.5"
+            required
+            [ngModel]="form().porcentajeDescuento"
+            (ngModelChange)="actualizarCampo('porcentajeDescuento', +$event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="off-min" class="text-xs font-semibold text-ink">Cantidad mínima *</label>
+          <input
+            id="off-min"
+            name="cantidadMinima"
+            type="number"
+            min="1"
+            required
+            [ngModel]="form().cantidadMinima"
+            (ngModelChange)="actualizarCampo('cantidadMinima', +$event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="off-inicio" class="text-xs font-semibold text-ink">Fecha inicio *</label>
+          <input
+            id="off-inicio"
+            name="fechaInicio"
+            type="date"
+            required
+            [ngModel]="form().fechaInicio"
+            (ngModelChange)="actualizarCampo('fechaInicio', $event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label for="off-fin" class="text-xs font-semibold text-ink">Fecha fin *</label>
+          <input
+            id="off-fin"
+            name="fechaFin"
+            type="date"
+            required
+            [ngModel]="form().fechaFin"
+            (ngModelChange)="actualizarCampo('fechaFin', $event)"
+            class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2.5 pt-3 border-t border-border">
+        <a
+          routerLink="/ofertas"
+          class="touch-target rounded-xl border border-border-strong bg-surface-muted px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface inline-flex items-center"
+        >
+          Cancelar
+        </a>
+        <button
+          type="submit"
+          [disabled]="guardando()"
+          class="touch-target rounded-xl bg-brand text-brand-ink px-6 py-2.5 text-sm font-semibold hover:bg-brand-hover disabled:opacity-60 shadow-sm cursor-pointer"
+        >
+          {{ guardando() ? 'Guardando…' : idEdicion() ? 'Guardar cambios' : 'Registrar oferta' }}
+        </button>
+      </div>
+    </section>
+
+    <aside class="theme-panel-card rounded-2xl px-5 py-4 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-white/80">Seguridad y Auditoría Operativa</p>
+        <p class="text-xs text-white/85 mt-0.5">
+          Las ofertas activas aplican automáticamente sus reglas de descuento en el carrito de ventas.
+        </p>
+      </div>
+      <span class="rounded-xl bg-black/25 border border-white/15 px-3 py-1.5 text-xs font-semibold shrink-0">
+        SQL Server · API en vivo
+      </span>
+    </aside>
+  </form>
+</div>

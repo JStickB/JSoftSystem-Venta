@@ -16,6 +16,7 @@ export class OfertasService {
         idOferta: o.idOferta,
         codigoOferta: `OFE-${String(idx + 1).padStart(3, '0')}`,
         nombreOferta: o.descOferta || 'Campaña',
+        idProducto: firstProd?.idProducto || '',
         productoCodigo: firstProd?.codigoProducto || '',
         productoNombre: firstProd?.descProducto || 'Varios productos',
         porcentajeDescuento: Number(firstProd?.porcentajeDescuento ?? 0),
@@ -27,13 +28,33 @@ export class OfertasService {
     });
   }
 
-  // Registro una oferta nueva (POST) o actualizo una existente (PUT)
+  // Busco una oferta específica por su ID para cargarla en el formulario de edición
+  async obtenerPorId(idOferta: string): Promise<OfferRecord | null> {
+    const lista = await this.listar();
+    return lista.find((o) => o.idOferta === idOferta) ?? null;
+  }
+
+  // Registro una oferta nueva (POST) o actualizo una existente (PUT) enviando el producto y descuento real
   async guardar(input: Omit<OfferRecord, 'idOferta'> & { idOferta?: string }): Promise<void> {
+    const productos =
+      input.idProducto && this.esGuid(input.idProducto)
+        ? [
+            {
+              idProducto: input.idProducto,
+              cantidadMinima: Math.max(1, Number(input.cantidadMinima) || 1),
+              cantidadMaxima: 9999,
+              porcentajeDescuento: Number(input.porcentajeDescuento) || 5,
+              descObservacion: input.nombreOferta.trim(),
+            },
+          ]
+        : [];
+
     const body = {
       descOferta: input.nombreOferta.trim(),
       feInicio: input.fechaInicio,
       feFinal: input.fechaFin,
-      productos: [],
+      tiEstado: input.estado || 'ACT',
+      productos,
     };
     if (input.idOferta && this.esGuid(input.idOferta)) {
       await this.api.put(`/api/ofertas/${encodeURIComponent(input.idOferta)}`, body);

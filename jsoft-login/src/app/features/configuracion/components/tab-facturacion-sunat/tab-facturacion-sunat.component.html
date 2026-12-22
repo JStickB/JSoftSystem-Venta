@@ -1,0 +1,143 @@
+<div class="erp-view-enter space-y-4">
+  <section aria-labelledby="fiscal-config-heading" class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h3 id="fiscal-config-heading" class="text-lg font-bold text-ink">
+          Datos fiscales del emisor (SUNAT Perú · UBL 2.1)
+        </h3>
+        <p class="text-sm text-ink-muted">
+          Configura el RUC emisor, Ubigeo, entorno Beta/Producción y credenciales SOL o PSE.
+        </p>
+      </div>
+      <span
+        class="rounded-full px-3 py-1 text-xs font-bold"
+        [class]="
+          fiscalDraft().entornoSunat === 'PRODUCCION'
+            ? 'bg-success-bg text-success'
+            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+        "
+      >
+        Entorno: {{ fiscalDraft().entornoSunat }}
+      </span>
+    </div>
+
+    @if (avisoGuardado()) {
+      <div role="status" class="rounded-xl border border-success/40 bg-success-bg px-4 py-2.5 text-xs font-semibold text-success">
+        {{ avisoGuardado() }}
+      </div>
+    }
+
+    <form (submit)="guardarConfiguracionFiscal($event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="flex flex-col gap-1.5">
+        <label for="fiscal-ruc" class="text-xs font-semibold text-ink">RUC Emisor (11 dígitos)</label>
+        <input id="fiscal-ruc" name="fiscalRuc" type="text" maxlength="11" [ngModel]="fiscalDraft().ruc" (ngModelChange)="actualizarCampoFiscal('ruc', $event)" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5 sm:col-span-2">
+        <label for="fiscal-razon" class="text-xs font-semibold text-ink">Razón social</label>
+        <input id="fiscal-razon" name="fiscalRazon" type="text" [ngModel]="fiscalDraft().razonSocial" (ngModelChange)="actualizarCampoFiscal('razonSocial', $event)" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="fiscal-comercial" class="text-xs font-semibold text-ink">Nombre comercial</label>
+        <input id="fiscal-comercial" name="fiscalComercial" type="text" [ngModel]="fiscalDraft().nombreComercial" (ngModelChange)="actualizarCampoFiscal('nombreComercial', $event)" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="fiscal-ubigeo" class="text-xs font-semibold text-ink">Ubigeo INEI (6 dígitos)</label>
+        <input id="fiscal-ubigeo" name="fiscalUbigeo" type="text" maxlength="6" [ngModel]="fiscalDraft().ubigeo" (ngModelChange)="actualizarCampoFiscal('ubigeo', $event)" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm tabular-nums text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="fiscal-igv" class="text-xs font-semibold text-ink">Tasa IGV (%)</label>
+        <select id="fiscal-igv" name="fiscalIgv" [ngModel]="fiscalDraft().igvPorcentaje" (ngModelChange)="actualizarCampoFiscal('igvPorcentaje', +$event)" class="brand-select h-11 text-sm px-3">
+          <option [value]="18">18% — Régimen general</option>
+          <option [value]="10">10% — Ley MYPE</option>
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
+        <label for="fiscal-dir" class="text-xs font-semibold text-ink">Dirección fiscal</label>
+        <input id="fiscal-dir" name="fiscalDir" type="text" [ngModel]="fiscalDraft().direccionFiscal" (ngModelChange)="actualizarCampoFiscal('direccionFiscal', $event)" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="fiscal-env" class="text-xs font-semibold text-ink">Entorno SUNAT</label>
+        <select id="fiscal-env" name="fiscalEnv" [ngModel]="fiscalDraft().entornoSunat" (ngModelChange)="actualizarCampoFiscal('entornoSunat', $event)" class="brand-select h-11 text-sm px-3">
+          <option value="BETA">BETA (Pruebas)</option>
+          <option value="PRODUCCION">PRODUCCIÓN (Validez legal)</option>
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="fiscal-canal" class="text-xs font-semibold text-ink">Canal de envío</label>
+        <select id="fiscal-canal" name="fiscalCanal" [ngModel]="fiscalDraft().canalEmision" (ngModelChange)="actualizarCampoFiscal('canalEmision', $event)" class="brand-select h-11 text-sm px-3">
+          <option value="PSE">Vía PSE / OSE</option>
+          <option value="DIRECTO_SUNAT">Directo a SUNAT (.PFX)</option>
+        </select>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="fiscal-sol" class="text-xs font-semibold text-ink">Usuario SOL secundario</label>
+        <input id="fiscal-sol" name="fiscalSol" type="text" [ngModel]="fiscalDraft().usuarioSol" (ngModelChange)="actualizarCampoFiscal('usuarioSol', $event)" class="login-input h-11 rounded-xl border border-border-strong bg-surface-muted px-3.5 text-sm text-ink" />
+      </div>
+      <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-1">
+        <button type="submit" class="touch-target rounded-xl bg-brand text-brand-ink px-5 py-2.5 text-sm font-semibold hover:bg-brand-hover transition-colors cursor-pointer">
+          Guardar configuración fiscal
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="series-config-heading" class="theme-card bg-surface border border-border shadow-lg p-5 sm:p-6 space-y-4">
+    <div>
+      <h3 id="series-config-heading" class="text-lg font-bold text-ink">Series tributarias por local (Catálogo 01 SUNAT)</h3>
+      <p class="text-sm text-ink-muted">Series de 4 caracteres: Fxxx (Factura), Bxxx (Boleta), FCxx/BCxx (NC), FDxx/BDxx (ND).</p>
+    </div>
+
+    <form (submit)="agregarSerie($event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3 rounded-xl border border-border bg-surface-muted p-3.5">
+      <select aria-label="Local para la nueva serie" name="newSeriesLocal" [ngModel]="nuevaSerieLocalId()" (ngModelChange)="nuevaSerieLocalId.set(+$event)" class="brand-select h-10 text-xs sm:text-sm px-3">
+        @for (b of locales(); track b.idLocal) {
+          <option [value]="b.idLocal">{{ b.descLocal }}</option>
+        }
+      </select>
+      <select aria-label="Tipo de comprobante de la serie" name="newSeriesType" [ngModel]="nuevaSerieTipo()" (ngModelChange)="nuevaSerieTipo.set($event)" class="brand-select h-10 text-xs sm:text-sm px-3">
+        <option value="FAC">01 — Factura</option>
+        <option value="BOL">03 — Boleta</option>
+        <option value="NCR">07 — Nota de Crédito</option>
+        <option value="NDB">08 — Nota de Débito</option>
+      </select>
+      <input type="text" name="newSeriesCode" maxlength="4" [ngModel]="nuevaSerieCodigo()" (ngModelChange)="nuevaSerieCodigo.set($event)" placeholder="Ej. F004 o BC02" class="login-input h-10 rounded-xl border border-border-strong bg-surface px-3 text-xs sm:text-sm uppercase text-ink" />
+      <button type="submit" class="touch-target h-10 rounded-xl bg-brand text-brand-ink text-xs sm:text-sm font-semibold hover:bg-brand-hover cursor-pointer">
+        + Agregar serie
+      </button>
+    </form>
+
+    <div class="overflow-x-auto rounded-xl border border-border">
+      <table class="sales-table text-xs sm:text-sm">
+        <thead>
+          <tr>
+            <th>Serie</th>
+            <th>Documento SUNAT</th>
+            <th>Sucursal asignada</th>
+            <th>Correlativo actual</th>
+            <th>Estado</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ser of series(); track ser.idSerie) {
+            <tr>
+              <th scope="row" class="font-mono font-bold text-brand">{{ ser.serie }}</th>
+              <td>{{ ser.tipoDocumento }} · Cód. {{ ser.codigoSunat }}</td>
+              <td>{{ ser.localNombre }}</td>
+              <td class="font-mono tabular-nums">{{ ser.correlativoActual }}</td>
+              <td>
+                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold" [class]="ser.estado === 'ACT' ? 'bg-success-bg text-success' : 'bg-surface-muted text-ink-muted'">
+                  {{ ser.estado === 'ACT' ? 'Activa' : 'Inactiva' }}
+                </span>
+              </td>
+              <td>
+                <button type="button" (click)="cambiarEstadoSerie(ser.idSerie)" class="rounded-lg border border-border-strong bg-surface-muted px-2.5 py-1 text-xs font-semibold text-ink hover:bg-accent-soft hover:text-accent cursor-pointer">
+                  {{ ser.estado === 'ACT' ? 'Desactivar' : 'Activar' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
