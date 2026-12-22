@@ -247,6 +247,24 @@ export class LoginPage {
     this.showRegisterPassword.update((visible) => !visible);
   }
 
+  // Relleno el formulario con el usuario de evaluación para pruebas en portafolio
+  // (Quitar este método y su recuadro en login.page.html al desplegar para clientes reales)
+  protected completarCuentaPrueba(): void {
+    this.email.set('admin@jsoft.pe');
+    this.password.set('jsoft2026');
+    this.loginError.set('');
+
+    const controls = [
+      this.emailInput()?.nativeElement,
+      this.passwordInput()?.nativeElement,
+    ].filter((el): el is HTMLInputElement => Boolean(el));
+
+    for (const control of controls) {
+      clearControlValidity(control);
+    }
+    this.liveAnnouncement.set('Credenciales de evaluación completadas.');
+  }
+
   // Valido y proceso la creación de cuenta demo; si todo está bien la dejo lista para entrar
   protected onRegisterSubmit(event: SubmitEvent): void {
     event.preventDefault();

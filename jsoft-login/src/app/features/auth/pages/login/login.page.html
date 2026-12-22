@@ -252,7 +252,25 @@
                 </button>
               </form>
 
-              <p class="mt-5 text-center text-sm text-ink-muted">
+              <!-- Acceso de evaluación para portafolio (quitar al entregar el sistema a clientes reales) -->
+              <div class="mt-4 rounded-xl border border-border bg-surface-muted/80 px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="text-xs sm:text-[13px] text-ink-muted leading-snug">
+                  <p class="font-semibold text-ink">Acceso de evaluación</p>
+                  <p class="mt-0.5">
+                    Usuario: <strong class="text-ink select-all">admin&#64;jsoft.pe</strong> · Clave:
+                    <strong class="text-ink select-all">jsoft2026</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  (click)="completarCuentaPrueba()"
+                  class="shrink-0 rounded-lg border border-brand/35 bg-accent-soft px-3 py-1.5 text-xs font-semibold text-brand hover:bg-brand hover:text-brand-ink transition-colors cursor-pointer"
+                >
+                  Usar cuenta de prueba
+                </button>
+              </div>
+
+              <p class="mt-4 text-center text-sm text-ink-muted">
                 ¿No tienes una cuenta?
                 <button
                   type="button"
